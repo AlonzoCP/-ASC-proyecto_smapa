@@ -1,0 +1,17 @@
+# Dependencias de Node / PNPM
+node_modules/
+.pnpm-store/
+
+# Archivos de construcción / distribución
+dist/
+build/
+
+# Variables de entorno secretas
+.env
+.env.local
+
+# Configuración local de editores y SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
