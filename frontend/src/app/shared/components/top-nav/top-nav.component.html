@@ -1,0 +1,47 @@
+<header class="top-nav w-full">
+  <div class="flex items-center justify-between px-6 h-14">
+    <!-- Logo -->
+    <div class="flex items-center gap-3">
+      <div class="logo-circle w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C8 8 5 11 5 14.5a7 7 0 0 0 14 0C19 11 16 8 12 2z" fill="white" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title text-white font-bold text-sm leading-tight">SMAPA</div>
+        <div class="brand-subtitle text-xs leading-tight">MAIPÚ CHILE</div>
+      </div>
+    </div>
+
+    <!-- Nav tabs -->
+    <nav class="flex items-center gap-1">
+      @for (s of screens; track s.id) {
+        <button
+          type="button"
+          class="nav-tab px-4 py-1.5 text-sm font-medium rounded transition-all"
+          [class.nav-tab-active]="active === s.id"
+          (click)="select(s.id)"
+        >
+          {{ s.label }}
+        </button>
+      }
+    </nav>
+
+    <!-- User -->
+    <div class="flex items-center gap-3">
+      <button type="button" class="icon-btn p-2 rounded-full">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer">
+        <div class="avatar w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold">CM</div>
+        <div class="text-right">
+          <div class="text-white text-xs font-medium">Carlos Muñoz</div>
+          <div class="brand-subtitle text-xs">Módulo Comercial</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

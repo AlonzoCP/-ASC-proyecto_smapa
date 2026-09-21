@@ -1,0 +1,140 @@
+:host {
+  display: contents;
+}
+
+.mobile-frame {
+  border: 3px solid var(--c-navy);
+  background: var(--c-white);
+}
+
+.status-bar {
+  background: var(--c-navy);
+  color: var(--c-gray-300);
+}
+
+.status-title {
+  color: var(--c-white);
+  font-family: var(--font-display);
+}
+
+.mobile-body {
+  background: var(--c-gray-50);
+  min-height: 560px;
+}
+
+.route-card {
+  background: var(--c-navy);
+}
+
+.route-icon {
+  background: var(--c-blue-light);
+}
+
+.route-sub {
+  color: var(--c-gray-400);
+}
+
+.meter-card {
+  background: var(--c-white);
+  border: 1px solid var(--c-gray-200);
+}
+
+.meter-label {
+  color: var(--c-gray-500);
+}
+
+.meter-title {
+  font-family: var(--font-display);
+  color: var(--c-gray-900);
+}
+
+.meter-average {
+  color: var(--c-blue);
+}
+
+.field-label {
+  color: var(--c-gray-700);
+}
+
+.reading-input {
+  border: 2px solid var(--c-gray-200);
+  color: var(--c-gray-900);
+  font-family: monospace;
+  background: var(--c-white);
+  transition: border-color 0.15s;
+}
+
+.field-hint {
+  color: var(--c-gray-500);
+}
+
+.field-hint-strong {
+  color: var(--c-gray-900);
+}
+
+.alert-box {
+  border-width: 1px;
+  border-style: solid;
+}
+
+.alert-box-red {
+  background: var(--c-red-muted);
+  border-color: var(--c-red);
+}
+
+.alert-box-amber {
+  background: var(--c-amber-muted);
+  border-color: var(--c-amber);
+}
+
+.alert-title-red {
+  color: var(--c-red);
+}
+
+.alert-text-red {
+  color: #991b1b;
+}
+
+.alert-title-amber {
+  color: var(--c-amber);
+}
+
+.alert-text-amber {
+  color: #92400e;
+}
+
+.photo-btn {
+  border: 2px dashed var(--c-gray-300);
+  color: var(--c-gray-500);
+  background: var(--c-gray-50);
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &.photo-btn-active {
+    border-color: var(--c-green);
+    color: var(--c-green);
+    background: var(--c-green-muted);
+  }
+}
+
+.incident-select {
+  border: 1px solid var(--c-gray-200);
+  background: var(--c-white);
+  color: var(--c-gray-700);
+}
+
+.submit-btn {
+  background: var(--c-gray-300);
+  font-family: var(--font-display);
+  border: none;
+  cursor: not-allowed;
+
+  &.submit-btn-enabled {
+    background: var(--c-blue);
+    cursor: pointer;
+  }
+}
+
+.footer-note {
+  color: var(--c-gray-400);
+}

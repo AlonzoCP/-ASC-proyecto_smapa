@@ -1,0 +1,135 @@
+<app-page-shell
+  title="Facturación y Cuentas por Cobrar"
+  subtitle="Gestión de ciclos de cobro, conciliación bancaria y DTE"
+>
+  <!-- Action buttons -->
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex gap-2">
+      @for (f of filtros; track f) {
+        <button
+          type="button"
+          class="filter-chip px-4 py-1.5 rounded-full text-sm font-medium"
+          [class.filter-chip-active]="filtro() === f"
+          (click)="setFiltro(f)"
+        >
+          {{ f }}
+        </button>
+      }
+    </div>
+    <div class="flex gap-2">
+      <button type="button" class="btn-outline-blue px-4 py-2 rounded-lg text-sm font-semibold">
+        Emisión Masiva DTE
+      </button>
+      <button type="button" class="btn-solid-blue px-4 py-2 rounded-lg text-sm font-semibold text-white">
+        Procesar Conciliación Bancaria
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-3 gap-4">
+    <!-- Table -->
+    <div class="col-span-2">
+      <app-card>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="table-head-row">
+              @for (h of tableHeaders; track h) {
+                <th class="px-4 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of filtered(); track f.folio) {
+              <tr
+                (click)="select(f)"
+                class="table-row cursor-pointer"
+                [class.table-row-selected]="selected().folio === f.folio"
+              >
+                <td class="px-4 py-3 font-mono text-xs cell-ticket">{{ folioCorto(f.folio) }}</td>
+                <td class="px-4 py-3 font-medium text-sm cell-strong">{{ f.cliente }}</td>
+                <td class="px-4 py-3 font-bold text-sm cell-strong">{{ f.monto }}</td>
+                <td class="px-4 py-3 text-xs cell-muted">{{ f.fecha }}</td>
+                <td class="px-4 py-3 text-xs cell-muted">{{ f.vence }}</td>
+                <td class="px-4 py-3">
+                  <app-badge [label]="f.estado" [variant]="variant(f.estado)"></app-badge>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="px-4 py-3 flex items-center justify-between pagination-row">
+          <p class="text-xs cell-muted">
+            Mostrando {{ filtered().length }} de {{ facturasData.length }} registros
+          </p>
+          <div class="flex gap-1">
+            <button type="button" class="page-btn px-3 py-1 text-xs rounded">← Anterior</button>
+            <button type="button" class="page-btn page-btn-active px-3 py-1 text-xs rounded">1</button>
+            <button type="button" class="page-btn px-3 py-1 text-xs rounded">2</button>
+            <button type="button" class="page-btn px-3 py-1 text-xs rounded">Siguiente →</button>
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Detail panel -->
+    <div>
+      <app-card className="p-4">
+        <div class="flex items-center justify-between mb-4 pb-3 detail-header">
+          <p class="font-semibold text-sm cell-strong">Desglose de Cobro</p>
+          <app-badge [label]="selected().estado" [variant]="variant(selected().estado)"></app-badge>
+        </div>
+
+        <div class="mb-4">
+          <p class="text-xs font-mono cell-ticket">{{ selected().folio }}</p>
+          <p class="font-bold text-base mt-1 cell-strong">{{ selected().cliente }}</p>
+          <p class="text-xs mt-0.5 cell-muted">Cuenta: {{ selected().cuenta }}</p>
+        </div>
+
+        <div class="mb-4 flex flex-col gap-2">
+          @for (row of desglose; track row.label) {
+            <div class="flex justify-between items-center text-sm">
+              <span [class.desglose-sub]="row.sub" [class.cell-normal]="!row.sub">{{ row.label }}</span>
+              <span class="font-semibold" [class.desglose-sub]="row.sub" [class.cell-strong]="!row.sub">{{ row.val }}</span>
+            </div>
+          }
+          <div class="flex justify-between items-center text-base font-bold pt-2 mt-2 total-row">
+            <span class="cell-strong">Total</span>
+            <span class="cell-ticket">{{ selected().monto }}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button type="button" class="btn-outline-gray w-full py-2 rounded-lg text-sm font-semibold">
+            Ver DTE Completo
+          </button>
+          <button
+            type="button"
+            class="w-full py-2 rounded-lg text-sm font-semibold text-white"
+            [class.btn-solid-red]="selected().estado === 'Vencida'"
+            [class.btn-solid-blue]="selected().estado !== 'Vencida'"
+          >
+            {{ selected().estado === 'Vencida' ? 'Generar Aviso de Cobro' : 'Registrar Pago Manual' }}
+          </button>
+          @if (selected().estado === 'Vencida') {
+            <button type="button" class="btn-solid-amber w-full py-2 rounded-lg text-sm font-semibold text-white">
+              Generar Orden de Corte
+            </button>
+          }
+        </div>
+      </app-card>
+
+      <!-- Summary KPIs -->
+      <app-card className="p-4 mt-3">
+        <p class="text-xs font-semibold uppercase tracking-wider mb-3 cell-muted">Resumen Sep 2026</p>
+        <div class="flex flex-col gap-3">
+          @for (s of resumen; track s.label) {
+            <div class="flex justify-between items-center">
+              <span class="text-xs cell-muted">{{ s.label }}</span>
+              <span class="text-sm font-bold" [style.color]="s.color">{{ s.val }}</span>
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+  </div>
+</app-page-shell>

@@ -1,0 +1,121 @@
+:host {
+  display: contents;
+}
+
+.filter-chip {
+  background: var(--c-white);
+  color: var(--c-gray-700);
+  border: 1px solid var(--c-gray-200);
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &.filter-chip-active {
+    background: var(--c-navy);
+    color: var(--c-white);
+    border-color: var(--c-navy);
+  }
+}
+
+.btn-outline-blue {
+  border: 1px solid var(--c-blue);
+  color: var(--c-blue);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--c-blue-muted);
+  }
+}
+
+.btn-outline-gray {
+  border: 1px solid var(--c-gray-200);
+  color: var(--c-gray-700);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--c-gray-50);
+  }
+}
+
+.btn-solid-blue {
+  background: var(--c-blue);
+  border: none;
+  cursor: pointer;
+}
+
+.btn-solid-red {
+  background: var(--c-red);
+  border: none;
+  cursor: pointer;
+}
+
+.btn-solid-amber {
+  background: var(--c-amber);
+  border: none;
+  cursor: pointer;
+}
+
+.table-head-row {
+  background: var(--c-gray-50);
+}
+
+.table-head-cell {
+  color: var(--c-gray-500);
+}
+
+.table-row {
+  border-top: 1px solid var(--c-gray-200);
+  transition: background-color 0.15s;
+
+  &.table-row-selected {
+    background: var(--c-blue-muted);
+  }
+}
+
+.cell-ticket {
+  color: var(--c-blue);
+}
+
+.cell-strong {
+  color: var(--c-gray-900);
+}
+
+.cell-normal {
+  color: var(--c-gray-700);
+}
+
+.cell-muted {
+  color: var(--c-gray-500);
+}
+
+.pagination-row {
+  border-top: 1px solid var(--c-gray-200);
+}
+
+.page-btn {
+  border: 1px solid var(--c-gray-200);
+  color: var(--c-gray-500);
+  background: var(--c-white);
+  cursor: pointer;
+
+  &.page-btn-active {
+    background: var(--c-blue);
+    color: var(--c-white);
+    border-color: var(--c-blue);
+  }
+}
+
+.detail-header {
+  border-bottom: 1px solid var(--c-gray-200);
+}
+
+.desglose-sub {
+  color: var(--c-green);
+}
+
+.total-row {
+  border-top: 1px solid var(--c-gray-200);
+}

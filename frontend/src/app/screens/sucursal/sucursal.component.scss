@@ -1,0 +1,166 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sucursal-root {
+  background: var(--c-gray-100);
+  font-family: var(--font-body);
+}
+
+.portal-header {
+  background: var(--c-white);
+  border-bottom: 1px solid var(--c-gray-200);
+}
+
+.portal-logo {
+  background: var(--c-navy);
+}
+
+.portal-title {
+  font-family: var(--font-display);
+  color: var(--c-navy);
+}
+
+.portal-subtitle {
+  color: var(--c-gray-500);
+}
+
+.portal-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--c-gray-500);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+
+  &.portal-tab-active {
+    color: var(--c-blue);
+    border-bottom-color: var(--c-blue);
+  }
+}
+
+.portal-avatar {
+  background: var(--c-blue-light);
+}
+
+.portal-user-name {
+  color: var(--c-gray-900);
+}
+
+.portal-user-sub {
+  color: var(--c-gray-500);
+}
+
+.portal-note {
+  color: var(--c-gray-400);
+}
+
+.saldo-card {
+  background: var(--c-navy);
+}
+
+.saldo-glow {
+  background: var(--c-blue-light);
+  opacity: 0.1;
+  transform: translate(30%, -30%);
+}
+
+.saldo-label {
+  color: var(--c-gray-400);
+}
+
+.saldo-value {
+  font-family: var(--font-display);
+}
+
+.saldo-due {
+  background: var(--c-amber-muted);
+  color: var(--c-amber);
+}
+
+.saldo-due-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--c-amber);
+  display: inline-block;
+}
+
+.saldo-active {
+  color: var(--c-green);
+}
+
+.pay-btn {
+  background: var(--c-green);
+  color: var(--c-white);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.pay-hint {
+  color: var(--c-gray-500);
+}
+
+.convenio-btn {
+  border: 1px solid var(--c-navy-light);
+  color: var(--c-gray-300);
+  background: transparent;
+  cursor: pointer;
+}
+
+.chart-title {
+  font-family: var(--font-display);
+  color: var(--c-gray-900);
+}
+
+.chart-subtitle {
+  color: var(--c-gray-500);
+}
+
+.anomaly-chip {
+  background: var(--c-amber-muted);
+  color: var(--c-amber);
+}
+
+.chart-legend {
+  color: var(--c-gray-500);
+}
+
+.legend-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.125rem;
+  display: inline-block;
+}
+
+.legend-dot-normal {
+  background: var(--c-blue);
+}
+
+.legend-dot-atipico {
+  background: var(--c-red);
+}
+
+.quick-action {
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  }
+}
+
+.quick-action-label {
+  color: var(--c-gray-900);
+}
+
+.quick-action-sub {
+  color: var(--c-gray-500);
+}

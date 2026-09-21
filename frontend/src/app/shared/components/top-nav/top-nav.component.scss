@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.top-nav {
+  background: var(--c-navy);
+  font-family: var(--font-body);
+}
+
+.logo-circle {
+  background: var(--c-blue-light);
+}
+
+.brand-title {
+  font-family: var(--font-display);
+}
+
+.brand-subtitle {
+  color: var(--c-gray-400);
+}
+
+.nav-tab {
+  color: var(--c-gray-400);
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-family: var(--font-body);
+
+  &.nav-tab-active {
+    color: var(--c-white);
+    border-bottom-color: var(--c-blue-light);
+  }
+}
+
+.icon-btn {
+  color: var(--c-gray-400);
+}
+
+.avatar {
+  background: var(--c-blue-light);
+}

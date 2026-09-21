@@ -1,0 +1,19 @@
+<app-top-nav [active]="screen()" (activeChange)="onScreenChange($event)"></app-top-nav>
+
+@switch (screen()) {
+  @case ('dashboard') {
+    <app-dashboard-screen></app-dashboard-screen>
+  }
+  @case ('clientes') {
+    <app-cliente-screen></app-cliente-screen>
+  }
+  @case ('lecturas') {
+    <app-lecturas-screen></app-lecturas-screen>
+  }
+  @case ('facturacion') {
+    <app-facturacion-screen></app-facturacion-screen>
+  }
+  @case ('sucursal') {
+    <app-sucursal-screen></app-sucursal-screen>
+  }
+}

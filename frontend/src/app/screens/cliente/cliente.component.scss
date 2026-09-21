@@ -1,0 +1,137 @@
+:host {
+  display: contents;
+}
+
+.avatar-lg {
+  background: var(--c-blue);
+  font-family: var(--font-display);
+}
+
+.client-name {
+  font-family: var(--font-display);
+  color: var(--c-gray-900);
+}
+
+.meta-muted {
+  color: var(--c-gray-500);
+}
+
+.meta-strong {
+  color: var(--c-gray-700);
+}
+
+.btn-outline-red {
+  border: 1px solid var(--c-red);
+  color: var(--c-red);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--c-red-muted);
+  }
+}
+
+.btn-outline-blue {
+  border: 1px solid var(--c-blue);
+  color: var(--c-blue);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--c-blue-muted);
+  }
+}
+
+.btn-solid-blue {
+  background: var(--c-blue);
+  color: var(--c-white);
+  border: none;
+  cursor: pointer;
+}
+
+.summary-row {
+  border-top: 1px solid var(--c-gray-200);
+}
+
+.summary-label {
+  color: var(--c-gray-500);
+}
+
+.summary-value {
+  font-family: var(--font-display);
+}
+
+.summary-sub {
+  color: var(--c-gray-400);
+}
+
+.tabs-row {
+  border-bottom: 1px solid var(--c-gray-200);
+}
+
+.tab-btn {
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--c-gray-500);
+  background: transparent;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+
+  &.tab-btn-active {
+    color: var(--c-blue);
+    border-bottom-color: var(--c-blue);
+  }
+}
+
+.table-head-row {
+  background: var(--c-gray-50);
+}
+
+.table-head-cell {
+  color: var(--c-gray-500);
+}
+
+.table-row {
+  border-top: 1px solid var(--c-gray-200);
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--c-gray-50);
+  }
+}
+
+.cell-strong {
+  color: var(--c-gray-900);
+}
+
+.cell-normal {
+  color: var(--c-gray-700);
+}
+
+.cell-muted {
+  color: var(--c-gray-500);
+}
+
+.cell-faint {
+  color: var(--c-gray-400);
+}
+
+.cell-danger {
+  color: var(--c-red);
+}
+
+.cell-ticket {
+  color: var(--c-blue);
+}
+
+.convenio-card {
+  border: 1px solid var(--c-green);
+  background: var(--c-green-muted);
+}
+
+.convenio-icon {
+  background: var(--c-green);
+}

@@ -1,0 +1,124 @@
+<app-page-shell
+  title="Dashboard Comercial"
+  subtitle="Control y Gestión Operativa Comercial de Maipú"
+  date="Septiembre 2026"
+>
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-4 gap-4 mb-5">
+    @for (kpi of kpis; track kpi.label) {
+      <app-card
+        className="p-4"
+        [style.border-top]="kpi.topBorderColor ? '3px solid ' + kpi.topBorderColor : null"
+      >
+        <p class="kpi-label text-xs font-semibold tracking-widest uppercase mb-2">{{ kpi.label }}</p>
+        <p class="kpi-value text-3xl font-bold mb-1">{{ kpi.value }}</p>
+
+        @if (kpi.progressPercent) {
+          <div class="progress-track w-full h-1.5 rounded-full mb-1">
+            <div class="progress-fill h-1.5 rounded-full" [style.width.%]="kpi.progressPercent"></div>
+          </div>
+        }
+
+        @if (kpi.hint) {
+          <p class="text-xs kpi-hint">
+            @if (kpi.hintStrong) {
+              <span class="font-semibold" [style.color]="kpi.hintColor">{{ kpi.hintStrong }}</span>
+            }
+            {{ ' ' }}{{ kpi.hint }}
+          </p>
+        }
+      </app-card>
+    }
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid grid-cols-3 gap-4 mb-5">
+    <app-card className="col-span-1 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <p class="chart-title font-semibold text-sm">Consumo Mensual</p>
+        <div class="flex items-center gap-3 text-xs chart-legend">
+          <span class="flex items-center gap-1">
+            <span class="legend-dot legend-dot-actual"></span> Actual
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="legend-dot legend-dot-anterior"></span> Anterior
+          </span>
+        </div>
+      </div>
+      <app-bar-chart
+        [labels]="consumoLabels"
+        [datasets]="consumoDatasets"
+        [height]="180"
+        [showYAxis]="false"
+        unit=" m³"
+      ></app-bar-chart>
+    </app-card>
+
+    <app-card className="p-4">
+      <p class="chart-title font-semibold text-sm mb-3">Estado de Cuentas</p>
+      <div class="flex items-center gap-4">
+        <app-pie-chart [segments]="estadoCuentas" [size]="130" centerValue="206k" centerLabel="Clientes"></app-pie-chart>
+        <div class="flex flex-col gap-1.5">
+          @for (e of estadoCuentas; track e.name) {
+            <div class="flex items-center gap-2 text-xs">
+              <span class="legend-dot" [style.background]="e.color"></span>
+              <span class="legend-text">{{ e.name }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </app-card>
+
+    <app-card className="p-4">
+      <p class="chart-title font-semibold text-sm mb-4">Actividad Hoy</p>
+      <div class="flex flex-col gap-4">
+        @for (item of actividadHoy; track item.label) {
+          <div class="flex items-center gap-3">
+            <div class="activity-icon w-8 h-8 rounded-lg flex items-center justify-center text-base flex-shrink-0" [style.background]="item.color + '18'">
+              {{ item.icon }}
+            </div>
+            <div>
+              <p class="activity-value text-xl font-bold leading-none">{{ item.val }}</p>
+              <p class="activity-label text-xs">{{ item.label }}</p>
+            </div>
+          </div>
+        }
+      </div>
+    </app-card>
+  </div>
+
+  <!-- Reclamos table -->
+  <app-card>
+    <div class="flex items-center justify-between px-5 py-4 table-header-row">
+      <div>
+        <p class="chart-title font-semibold text-sm">Últimos Reclamos Recibidos</p>
+        <p class="text-xs mt-0.5 page-subtitle-muted">Detalle de reclamos ingresados hoy en Maipú</p>
+      </div>
+      <button type="button" class="link-btn text-xs font-semibold flex items-center gap-1">
+        Ver Todos los Reclamos →
+      </button>
+    </div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="table-head-row">
+          @for (h of tableHeaders; track h) {
+            <th class="px-5 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of reclamos; track r.ticket) {
+          <tr class="table-row">
+            <td class="px-5 py-3 font-mono text-xs font-medium cell-ticket">{{ r.ticket }}</td>
+            <td class="px-5 py-3 font-medium text-sm cell-strong">{{ r.cliente }}</td>
+            <td class="px-5 py-3 text-sm cell-normal">{{ r.tipo }}</td>
+            <td class="px-5 py-3 text-sm cell-muted">{{ r.fecha }}</td>
+            <td class="px-5 py-3">
+              <app-badge [label]="r.estado" [variant]="badgeVariant(r.estado)"></app-badge>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-card>
+</app-page-shell>

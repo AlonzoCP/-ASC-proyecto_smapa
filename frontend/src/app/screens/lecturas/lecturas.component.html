@@ -1,0 +1,147 @@
+<app-page-shell title="Captura de Lecturas" subtitle="Módulo de terreno — Registro y validación de consumos">
+  <div class="flex justify-center">
+    <div class="w-full max-w-sm">
+      <!-- Mobile frame -->
+      <div class="mobile-frame rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Mobile status bar -->
+        <div class="status-bar flex items-center justify-between px-5 py-2 text-xs">
+          <span>09:41</span>
+          <span class="status-title font-bold text-sm">SMAPA Terreno</span>
+          <span>⚡ 84%</span>
+        </div>
+
+        <div class="mobile-body p-5 overflow-auto">
+          <!-- Route info -->
+          <div class="route-card rounded-xl p-3 mb-4 flex items-center gap-3">
+            <div class="route-icon w-8 h-8 rounded-full flex items-center justify-center">
+              <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+              </svg>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs text-white font-semibold">Ruta 12-B · Sector Cerrillos Norte</p>
+              <p class="text-xs route-sub">18/45 medidores completados</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs font-bold text-white">40%</p>
+            </div>
+          </div>
+
+          <!-- Meter card -->
+          <div class="meter-card rounded-xl p-4 mb-3">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <p class="text-xs font-semibold tracking-widest uppercase mb-0.5 meter-label">Medidor</p>
+                <p class="text-base font-bold meter-title">MDR-48821-A</p>
+              </div>
+              <app-badge label="Activo" variant="green"></app-badge>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p class="text-xs meter-label">Cliente</p>
+                <p class="font-semibold text-sm meter-title">M. González</p>
+              </div>
+              <div>
+                <p class="text-xs meter-label">Dirección</p>
+                <p class="font-semibold text-sm meter-title">Pajaritos 3421</p>
+              </div>
+              <div>
+                <p class="text-xs meter-label">Lectura Anterior</p>
+                <p class="font-bold text-lg font-mono meter-title">{{ lecturaAnterior }} m³</p>
+              </div>
+              <div>
+                <p class="text-xs meter-label">Promedio Histórico</p>
+                <p class="font-bold text-lg meter-average">{{ promedio }} m³/mes</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Input field -->
+          <div class="mb-3">
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5 field-label">
+              Lectura Actual (m³)
+            </label>
+            <input
+              type="number"
+              placeholder="03847"
+              [ngModel]="lectura()"
+              (ngModelChange)="onLecturaChange($event)"
+              class="reading-input w-full rounded-xl px-4 py-3 text-2xl font-bold font-mono text-center outline-none"
+              [style.border-color]="inputBorderColor()"
+            />
+            @if (consumoActual() !== null) {
+              <p class="text-center text-sm mt-1.5 font-medium field-hint">
+                Consumo calculado: <strong class="field-hint-strong">{{ consumoActual() }} m³</strong>
+              </p>
+            }
+          </div>
+
+          <!-- Alert -->
+          @if (esAnomaliaAlta()) {
+            <div class="alert-box alert-box-red rounded-xl p-3 mb-3 flex items-start gap-3">
+              <span class="text-base mt-0.5">🔴</span>
+              <div>
+                <p class="text-xs font-bold alert-title-red">⚠ Consumo Atípico Alto</p>
+                <p class="text-xs mt-0.5 alert-text-red">
+                  El consumo registrado supera {{ porcentajePromedio() }}% del promedio histórico.
+                  Se requiere adjuntar fotografía como evidencia.
+                </p>
+              </div>
+            </div>
+          }
+          @if (esAnomaliaMedia()) {
+            <div class="alert-box alert-box-amber rounded-xl p-3 mb-3 flex items-start gap-3">
+              <span class="text-base mt-0.5">🟡</span>
+              <div>
+                <p class="text-xs font-bold alert-title-amber">Consumo Elevado</p>
+                <p class="text-xs mt-0.5 alert-text-amber">
+                  Consumo superior al 50% del promedio. Verifique lectura.
+                </p>
+              </div>
+            </div>
+          }
+
+          <!-- Photo button -->
+          <button
+            type="button"
+            (click)="toggleFoto()"
+            class="photo-btn w-full rounded-xl py-3 mb-3 flex items-center justify-center gap-2 text-sm font-semibold"
+            [class.photo-btn-active]="foto()"
+          >
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            {{ foto() ? '✓ Fotografía adjuntada' : 'Adjuntar Fotografía del Medidor' }}
+          </button>
+
+          <!-- Anomaly type select -->
+          <div class="mb-4">
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5 field-label">
+              Tipo de Incidencia (opcional)
+            </label>
+            <select class="incident-select w-full rounded-xl px-4 py-2.5 text-sm outline-none appearance-none">
+              <option value="">Sin incidencia</option>
+              <option>Medidor sin lectura visible</option>
+              <option>Medidor dañado</option>
+              <option>Acceso bloqueado</option>
+              <option>Posible fuga</option>
+            </select>
+          </div>
+
+          <!-- Submit -->
+          <button
+            type="button"
+            class="submit-btn w-full rounded-xl py-3 text-white font-bold text-base"
+            [class.submit-btn-enabled]="lectura()"
+            [disabled]="!lectura()"
+          >
+            Confirmar Lectura
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs mt-3 footer-note">Vista Móvil — Módulo de Terreno · SMAPA</p>
+    </div>
+  </div>
+</app-page-shell>

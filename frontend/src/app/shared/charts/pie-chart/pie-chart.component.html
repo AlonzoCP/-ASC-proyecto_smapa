@@ -1,0 +1,9 @@
+<div class="pie-chart-wrapper" [style.width.px]="size" [style.height.px]="size">
+  <canvas #canvasRef [width]="size" [height]="size"></canvas>
+  @if (centerValue || centerLabel) {
+    <div class="pie-chart-center">
+      <p class="pie-chart-center-value">{{ centerValue }}</p>
+      <p class="pie-chart-center-label">{{ centerLabel }}</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,158 @@
+<app-page-shell title="Ficha del Cliente" subtitle="Atención a Clientes — Información centralizada del suscriptor">
+  <!-- Client header -->
+  <app-card className="p-5 mb-4">
+    <div class="flex items-start justify-between">
+      <div class="flex items-center gap-4">
+        <div class="avatar-lg w-14 h-14 rounded-xl flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
+          MG
+        </div>
+        <div>
+          <div class="flex items-center gap-3">
+            <h2 class="client-name text-xl font-bold">María Isabel González Pérez</h2>
+            <app-badge label="Activo" variant="green"></app-badge>
+          </div>
+          <div class="flex items-center gap-6 mt-1.5">
+            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> 12.345.678-9</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">N° Cuenta:</strong> 106-024-8821</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> Av. Los Pajaritos 3421, Maipú</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">Medidor:</strong> MDR-48821-A</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <button type="button" class="btn-outline-red px-3 py-2 text-xs font-semibold rounded-lg">Registrar Reclamo</button>
+        <button type="button" class="btn-outline-blue px-3 py-2 text-xs font-semibold rounded-lg">Aplicar Descuento/Convenio</button>
+        <button type="button" class="btn-solid-blue px-3 py-2 text-xs font-semibold rounded-lg">Orden Cambio Medidor</button>
+      </div>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="grid grid-cols-4 gap-4 mt-5 pt-4 summary-row">
+      @for (s of summaryStats; track s.label) {
+        <div class="flex flex-col">
+          <p class="text-xs font-medium mb-1 summary-label">{{ s.label }}</p>
+          <p class="text-lg font-bold summary-value" [style.color]="s.color">{{ s.value }}</p>
+          <p class="text-xs mt-0.5 summary-sub">{{ s.sub }}</p>
+        </div>
+      }
+    </div>
+  </app-card>
+
+  <!-- Tabs -->
+  <div class="flex gap-0 tabs-row mb-4">
+    @for (t of tabs; track t.id) {
+      <button
+        type="button"
+        class="tab-btn px-5 py-2.5 text-sm font-medium"
+        [class.tab-btn-active]="tab() === t.id"
+        (click)="setTab(t.id)"
+      >
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Tab content -->
+  <app-card>
+    @switch (tab()) {
+      @case ('lecturas') {
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="table-head-row">
+              @for (h of ['FECHA LECTURA', 'LECTURA (m³)', 'CONSUMO DEL PERÍODO', 'OBSERVACIÓN']; track h) {
+                <th class="px-5 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lecturas; track l.fecha) {
+              <tr class="table-row">
+                <td class="px-5 py-3 text-sm cell-normal">{{ l.fecha }}</td>
+                <td class="px-5 py-3 font-mono font-bold cell-strong">{{ l.lectura }}</td>
+                <td class="px-5 py-3 font-semibold" [class.cell-danger]="l.anomalia" [class.cell-strong]="!l.anomalia">
+                  {{ l.consumo }}
+                </td>
+                <td class="px-5 py-3">
+                  @if (l.anomalia) {
+                    <app-badge label="Consumo Atípico Alto" variant="red"></app-badge>
+                  } @else {
+                    <span class="text-xs cell-faint">Normal</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @case ('facturas') {
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="table-head-row">
+              @for (h of ['FOLIO DTE', 'PERÍODO', 'MONTO', 'VENCIMIENTO', 'ESTADO']; track h) {
+                <th class="px-5 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of facturas; track f.folio) {
+              <tr class="table-row">
+                <td class="px-5 py-3 font-mono text-xs cell-ticket">{{ f.folio }}</td>
+                <td class="px-5 py-3 cell-normal">{{ f.periodo }}</td>
+                <td class="px-5 py-3 font-bold cell-strong">{{ f.monto }}</td>
+                <td class="px-5 py-3 text-xs cell-muted">{{ f.vence }}</td>
+                <td class="px-5 py-3">
+                  <app-badge [label]="f.estado" [variant]="facturaVariant(f.estado)"></app-badge>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @case ('convenios') {
+        <div class="p-5">
+          @for (c of convenios; track c.id) {
+            <div class="convenio-card flex items-center justify-between p-4 rounded-xl">
+              <div class="flex items-center gap-4">
+                <div class="convenio-icon w-10 h-10 rounded-lg flex items-center justify-center">
+                  <svg width="18" height="18" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+                    <rect x="9" y="3" width="6" height="4" rx="1" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="font-semibold text-sm cell-strong">{{ c.id }} — {{ c.tipo }}</p>
+                  <p class="text-xs mt-0.5 cell-normal">{{ c.cuotas }} · {{ c.monto }} · Saldo total: {{ c.saldo }}</p>
+                </div>
+              </div>
+              <app-badge [label]="c.estado" variant="green"></app-badge>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('reclamos') {
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="table-head-row">
+              @for (h of ['TICKET', 'TIPO', 'FECHA INGRESO', 'ESTADO']; track h) {
+                <th class="px-5 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of reclamosCliente; track r.ticket) {
+              <tr class="table-row">
+                <td class="px-5 py-3 font-mono text-xs cell-ticket">{{ r.ticket }}</td>
+                <td class="px-5 py-3 cell-normal">{{ r.tipo }}</td>
+                <td class="px-5 py-3 text-xs cell-muted">{{ r.fecha }}</td>
+                <td class="px-5 py-3"><app-badge [label]="r.estado" variant="green"></app-badge></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </app-card>
+</app-page-shell>
