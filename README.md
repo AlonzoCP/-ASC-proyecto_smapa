@@ -12,6 +12,8 @@ Este repositorio contiene el código del frontend (Angular) y backend para el pr
 ├── backend/        # Servidor backend (en desarrollo)
 └── README.md
 
+```
+
 ## Requisitos Previos
 - [Node.js](https://nodejs.org/) 18 o superior.
 - npm (incluido con Node.js) o un gestor compatible.
