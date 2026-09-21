@@ -1,64 +1,62 @@
 # Proyecto de Administración de Sistemas Computacionales
 
-Sistema de Gestión Comercial de la empresa SMAPA
-Este repositorio contiene el código del frontend y backend para el proyecto de ASC.
+Sistema de Gestión Comercial de la empresa SMAPA.
+
+Este repositorio contiene el código del frontend (Angular) y backend para el proyecto de ASC.
 
 ## Estructura del proyecto
 
 ```text
 .
-├── frontend/       # Aplicación React
+├── frontend/       # Aplicación Angular
+├── backend/        # Servidor backend (en desarrollo)
 └── README.md
 
-Aplicación frontend desarrollada con React y Vite.
-## Requisitos
+## Requisitos Previos
 - [Node.js](https://nodejs.org/) 18 o superior.
 - npm (incluido con Node.js) o un gestor compatible.
+- Angular CLI (pnpm add -g @angular/cli) (Opcional, pero recomendado)
 
-## Instalación
+## FrontEnd (Angular)
+# Instalación 
 
-1. Clona el repositorio y entra en su directorio:
-	```bash
-	git clone <URL_DEL_REPOSITORIO>
-	cd frontend
-	```
+1. Clona el repositorio e ingresa a la carpeta del proyecto:
 
-2. Instala las dependencias necesarias:
-	```bash
-	pnpm install
-	```
+git clone [https://github.com/AlonzoCP/-ASC-proyecto_smapa.git](https://github.com/AlonzoCP/-ASC-proyecto_smapa.git)
+cd -ASC-proyecto_smapa/frontend
 
-	Este comando instala React, React DOM, Vite y el resto de dependencias
-	declaradas en `package.json`.
+2. Instala las dependencias con PNPM:
 
-3. Si el proyecto utiliza variables de entorno, crea un archivo `.env` en la
-	raíz a partir de `.env.example` y completa sus valores.
+pnpm install
 
-## Levantar la aplicación en desarrollo
-Ejecuta:
+3. Levantar la aplicación en desarrollo
 
-```bash
-pnpm dev
-```
+pnpm start
 
-Luego abre en el navegador la URL mostrada por Vite, normalmente
-<http://localhost:5173>.
+Una vez compilado, abre tu navegador en http://localhost:4200. La aplicación se recargará automáticamente si cambias alguno de los archivos fuente.
 
-## Otros comandos
+## Comandos útiles
 
-```bash
-npm run build      # Genera la versión de producción
-npm run preview    # Previsualiza la compilación de producción
-```
+- Generar version de producción (Los archivos compilados se guardarán en el directorio dist/)
+	pnpm build
+
+- Ejecutar pruebas unitarias
+	pnpm test
 
 ## Estructura principal
 
-- `frontend/src/`: código fuente de la aplicación React.
-- `frontend/src/App.tsx`: componente principal.
-- `frontend/src/main.tsx`: punto de entrada de la aplicación.
+- `frontend/src/app/`: Componentes, servicios, módulos y lógica principal de la aplicación Angular.
+- `frontend/src/assets`: Archivos estáticos (imágenes, estilos globales, fuentes).
+- `frontend/src/environments/`: Configuraciones por entorno (desarrollo, producción).
+- `frontend/angular.json`: Configuración principal de CLI de Angular.
 
 ## Solución de problemas
 
-Si aparecen errores de dependencias, elimina `node_modules` y el archivo
-`package-lock.json`, vuelve a ejecutar `npm install` y levanta nuevamente el
-servidor con `npm run dev`.
+- Error de dependencias: Si ocurren problemas al instalar paquetes o levantar la app, borra la carpeta node_modules y el archivo de bloqueo, luego reinstala:
+
+	Remove-Item -Recurse -Force node_modules, pnpm-lock.yaml
+	pnpm install
+
+- Error de ejecución de scripts en Windows PowerShell: Si al ejecutar comandos te aparece un bloqueo de seguridad, abre PowerShell como Administrador y ejecuta:
+
+	Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
