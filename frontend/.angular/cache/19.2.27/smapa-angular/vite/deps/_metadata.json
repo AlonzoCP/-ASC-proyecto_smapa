@@ -1,31 +1,31 @@
 {
-  "hash": "6656ffc9",
-  "configHash": "09b9e5d3",
+  "hash": "9b0c1737",
+  "configHash": "5755c1de",
   "lockfileHash": "ec22d758",
-  "browserHash": "4df3b776",
+  "browserHash": "badb9ef5",
   "optimized": {
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "5d7a75ab",
+      "fileHash": "7dceabdc",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "f4f1ee78",
+      "fileHash": "92e39acd",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "46bdbcea",
+      "fileHash": "21fe7935",
       "needsInterop": false
     },
     "chart.js": {
       "src": "../../../../../../node_modules/chart.js/dist/chart.js",
       "file": "chart__js.js",
-      "fileHash": "3b55e5e5",
+      "fileHash": "f2ec27c1",
       "needsInterop": false
     }
   },
