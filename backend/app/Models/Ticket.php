@@ -18,6 +18,7 @@ class Ticket extends Model
         'numero_ticket',
         'tipo',
         'categoria',
+        'canal',
         'titulo',
         'descripcion',
         'prioridad',

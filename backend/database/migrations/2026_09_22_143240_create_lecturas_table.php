@@ -13,6 +13,18 @@ return new class extends Migration
     {
         Schema::create('lecturas', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('medidor_id')->constrained('medidores')->onDelete('cascade');
+            $table->foreignId('usuario_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->dateTime('fecha_lectura');
+            $table->decimal('valor', 10, 2);
+            $table->decimal('consumo', 10, 2);
+            $table->string('tipo_lectura');
+            $table->string('origen');
+            $table->string('imagen')->nullable();
+            $table->text('incidencia')->nullable();
+            $table->text('observacion')->nullable();
+            $table->string('estado_validacion')->default('Pendiente');
+            $table->boolean('es_atipica')->default(false);
             $table->timestamps();
         });
     }
