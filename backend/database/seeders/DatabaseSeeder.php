@@ -3,23 +3,44 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Usuario Administrador
+        User::create([
+            'nombre' => 'Admin',
+            'apellido' => 'Sistema',
+            'email' => 'admin@smapa.cl',
+            'password' => Hash::make('admin123'),
+            'rol' => 'Administrador',
+            'departamento' => 'DTI',
+            'estado' => true,
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Usuario Trabajador
+        User::create([
+            'nombre' => 'Juan',
+            'apellido' => 'Pérez',
+            'email' => 'operador@smapa.cl',
+            'password' => Hash::make('operador123'),
+            'rol' => 'Trabajador',
+            'departamento' => 'Lecturas y Operaciones',
+            'estado' => true,
+        ]);
+
+        // Usuario Cliente
+        User::create([
+            'nombre' => 'María',
+            'apellido' => 'González',
+            'email' => 'cliente@smapa.cl',
+            'password' => Hash::make('cliente123'),
+            'rol' => 'Cliente',
+            'departamento' => null,
+            'estado' => true,
         ]);
     }
 }

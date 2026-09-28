@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\TicketController;
@@ -10,7 +10,9 @@ use App\Http\Controllers\LecturaController;
 use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\SuscripcionPagoController;
 
-// Ruta de prueba para verificar disponibilidad de la API
+// -------------------------------------------------------------
+// Rutas Públicas
+// -------------------------------------------------------------
 Route::get('/ping', function () {
     return response()->json([
         'status' => 'ok',
@@ -18,11 +20,44 @@ Route::get('/ping', function () {
     ]);
 });
 
-// Rutas API tipo CRUD para cada recurso del módulo
-Route::apiResource('clientes', ClienteController::class);
-Route::apiResource('cuentas', CuentaController::class);
-Route::apiResource('tickets', TicketController::class);
-Route::apiResource('medidores', MedidorController::class);
-Route::apiResource('lecturas', LecturaController::class);
-Route::apiResource('facturas', FacturaController::class);
-Route::apiResource('suscripciones-pago', SuscripcionPagoController::class);
+Route::post('/login', [AuthController::class, 'apiLogin']);
+
+
+// -------------------------------------------------------------
+// Rutas Protegidas mediante Token (Sanctum)
+// -------------------------------------------------------------
+Route::middleware(['auth:sanctum'])->group(function () {
+
+    // Información del usuario autenticado y Cierre de Sesión
+    Route::get('/me', [AuthController::class, 'profile']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    // =========================================================
+    // 1. Rutas exclusivas para Administradores
+    // =========================================================
+    Route::middleware(['role:Administrador'])->group(function () {
+        // CRUD de Clientes (el Administrador puede administrar todo el sistema)
+        Route::apiResource('clientes', ClienteController::class);
+    });
+
+    // =========================================================
+    // 2. Rutas para Trabajadores y Administradores (Módulo Operativo)
+    // =========================================================
+    Route::middleware(['role:Trabajador,Administrador'])->group(function () {
+        Route::apiResource('cuentas', CuentaController::class);
+        Route::apiResource('medidores', MedidorController::class);
+        Route::apiResource('lecturas', LecturaController::class);
+        Route::apiResource('facturas', FacturaController::class);
+    });
+
+    // =========================================================
+    // 3. Rutas accesibles por Todos los Perfiles Autenticados 
+    //    (Clientes, Trabajadores y Administradores)
+    // =========================================================
+    Route::middleware(['role:Cliente,Trabajador,Administrador'])->group(function () {
+        // Tickets de soporte/consultas y Suscripciones de pago (Portal Virtual/Atención)
+        Route::apiResource('tickets', TicketController::class);
+        Route::apiResource('suscripciones-pago', SuscripcionPagoController::class);
+    });
+
+});
