@@ -13,6 +13,7 @@ use App\Http\Controllers\ConvenioPagoController;
 use App\Http\Controllers\SuscripcionPagoController;
 use App\Http\Controllers\OrdenCorteController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\ReporteController;
 
 // -------------------------------------------------------------
 // Rutas Públicas
@@ -70,6 +71,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('cuentas/alta', [CuentaController::class, 'altaServicio']);
         Route::post('cuentas/{id}/baja', [CuentaController::class, 'bajaServicio']);
 
+        // RU 02, RU 15, RU 16 y RU 28: Reportes y Sucursal Virtual
+        Route::get('reportes/dashboard', [ReporteController::class, 'dashboardKpis']);
+
         // RU 24 y RU 26: Pagos, Convenios y Reposición
         Route::post('pagos/registrar', [PagoController::class, 'registrarPago']);
         Route::post('convenios/crear', [ConvenioPagoController::class, 'crearConvenio']);
@@ -99,6 +103,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
         Route::get('tickets/estado/{numero_ticket}', [TicketController::class, 'consultarEstado']);
+
+        // RU 02, RU 15, RU 16 y RU 28: Reportes y Sucursal Virtual
+        Route::get('cuentas/{id}/consumos', [ReporteController::class, 'historialConsumos']);
 
         // RU 24 y RU 26: Pagos, Convenios y Reposición
         Route::get('pagos', [PagoController::class, 'index']);
