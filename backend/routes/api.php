@@ -56,6 +56,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('medidores', MedidorController::class);
         Route::apiResource('lecturas', LecturaController::class);
         Route::apiResource('facturas', FacturaController::class);
+
+        // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
+        Route::patch('tickets/{id}/asignar', [TicketController::class, 'asignar']);
+        Route::patch('tickets/{id}/resolver', [TicketController::class, 'resolver']);
     });
 
     // =========================================================
@@ -66,6 +70,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // Tickets de soporte/consultas y Suscripciones de pago (Portal Virtual/Atención)
         Route::apiResource('tickets', TicketController::class);
         Route::apiResource('suscripciones-pago', SuscripcionPagoController::class);
+        
+        // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
+        Route::get('tickets/estado/{numero_ticket}', [TicketController::class, 'consultarEstado']);
     });
 
 });

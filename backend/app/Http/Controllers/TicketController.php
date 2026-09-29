@@ -128,4 +128,102 @@ class TicketController extends Controller
             'message' => 'Ticket eliminado.'
         ], 200);
     }
+
+    /**
+     * RU 05: Asignar ticket a un departamento interno o usuario técnico.
+     */
+    public function asignar(Request $request, $id)
+    {
+        $request->validate([
+            'departamento_asignado' => 'required|string|max:100',
+            'usuario_id'            => 'nullable|exists:users,id',
+            'prioridad'             => 'nullable|in:Baja,Media,Alta,Urgente',
+        ]);
+
+        $ticket = Ticket::find($id);
+
+        if (!$ticket) {
+            return response()->json(['message' => 'Ticket no encontrado.'], 404);
+        }
+
+        $ticket->update([
+            'departamento_asignado' => $request->departamento_asignado,
+            'usuario_id'            => $request->usuario_id ?? $ticket->usuario_id,
+            'prioridad'             => $request->prioridad ?? $ticket->prioridad,
+            'estado'                => 'En Proceso',
+            'fecha_asignacion'      => now(),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Ticket asignado y pasado a estado "En Proceso".',
+            'data' => $ticket
+        ], 200);
+    }
+
+    /**
+     * RU 06: Actualizar avance del monitoreo o registrar resolución final.
+     */
+    public function resolver(Request $request, $id)
+    {
+        $request->validate([
+            'respuesta' => 'required|string|min:5',
+            'estado'    => 'required|in:En Proceso,Resuelto,Cerrado',
+        ]);
+
+        $ticket = Ticket::find($id);
+
+        if (!$ticket) {
+            return response()->json(['message' => 'Ticket no encontrado.'], 404);
+        }
+
+        $datosActualizacion = [
+            'respuesta' => $request->respuesta,
+            'estado'    => $request->estado,
+        ];
+
+        if ($request->estado === 'Resuelto') {
+            $datosActualizacion['fecha_resolucion'] = now();
+        } elseif ($request->estado === 'Cerrado') {
+            $datosActualizacion['fecha_cierre'] = now();
+        }
+
+        $ticket->update($datosActualizacion);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Progreso/Resolución de la incidencia registrada correctamente.',
+            'data' => $ticket
+        ], 200);
+    }
+
+    /**
+     * RU 06: Monitoreo de estado por número de ticket (público / cliente).
+     */
+    public function consultarEstado($numero_ticket)
+    {
+        $ticket = Ticket::with(['cliente', 'cuenta'])
+            ->where('numero_ticket', $numero_ticket)
+            ->first();
+
+        if (!$ticket) {
+            return response()->json(['message' => 'No existe registro para el número de ticket ingresado.'], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'numero_ticket'         => $ticket->numero_ticket,
+                'tipo'                  => $ticket->tipo,
+                'titulo'                => $ticket->titulo,
+                'estado'                => $ticket->estado,
+                'prioridad'             => $ticket->prioridad,
+                'departamento_asignado' => $ticket->departamento_asignado,
+                'fecha_creacion'        => $ticket->fecha_creacion,
+                'fecha_resolucion'      => $ticket->fecha_resolucion,
+                'respuesta'             => $ticket->respuesta,
+            ]
+        ], 200);
+    }
+
 }
