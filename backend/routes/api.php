@@ -73,6 +73,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // RU 27, RU 17 y RU 25: Corte por Morosidad y Notificaciones Masivas
         Route::post('cortes/generar', [OrdenCorteController::class, 'generarOrdenCorte']);
         Route::post('notificaciones/enviar', [NotificacionController::class, 'enviar']);
+
+        // // RU 30: Administración del Parque de Medidores e Historial
+        Route::apiResource('medidores', MedidorController::class);
+        Route::post('medidores/{id}/reemplazar', [MedidorController::class, 'reemplazar']);
+        Route::patch('medidores/{id}/calibrar', [MedidorController::class, 'calibrar']);
+        Route::get('medidores/{id}/historial', [MedidorController::class, 'historial']);
     });
 
     // =========================================================
