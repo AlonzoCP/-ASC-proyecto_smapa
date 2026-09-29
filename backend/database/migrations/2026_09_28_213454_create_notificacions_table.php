@@ -6,22 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('notificacions', function (Blueprint $table) {
+        Schema::create('notificaciones', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('cliente_id')->constrained('clientes')->onDelete('cascade');
+            $table->enum('tipo', ['Cobranza', 'Mantenimiento', 'Informativo']);
+            $table->enum('canal', ['Correo Electrónico', 'SMS', 'Sucursal Virtual']);
+            $table->string('titulo');
+            $table->text('mensaje');
+            $table->string('estado')->default('Enviado');
+            $table->dateTime('fecha_envio')->useCurrent();
+            $table->dateTime('fecha_lectura')->nullable();
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('notificacions');
+        Schema::dropIfExists('notificaciones');
     }
 };
