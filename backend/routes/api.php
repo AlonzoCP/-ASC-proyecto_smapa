@@ -32,9 +32,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/me', [AuthController::class, 'profile']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // =========================================================
     // RU 04: Búsqueda y Verificación de Identidad del Cliente
-    // =========================================================
     Route::middleware(['role:Cliente,Trabajador,Administrador'])->group(function () {
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
         Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
@@ -55,7 +53,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('cuentas', CuentaController::class);
         Route::apiResource('medidores', MedidorController::class);
         Route::apiResource('lecturas', LecturaController::class);
-        Route::apiResource('facturas', FacturaController::class);
+
+        // RU 21 y RU 22: Facturacion y Ajustes/Notas de Crédito
+        Route::post('facturas/generar', [FacturaController::class, 'generarFactura']);
+        Route::patch('facturas/{id}/anular', [FacturaController::class, 'anularConNotaCredito']);
 
         // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
         Route::patch('tickets/{id}/asignar', [TicketController::class, 'asignar']);
@@ -71,6 +72,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('tickets', TicketController::class);
         Route::apiResource('suscripciones-pago', SuscripcionPagoController::class);
         
+        // RU 21 y RU 22: Facturacion y Ajustes/Notas de Crédito
+        Route::apiResource('facturas', FacturaController::class)->only(['index', 'show']);
+
         // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
         Route::get('tickets/estado/{numero_ticket}', [TicketController::class, 'consultarEstado']);
     });

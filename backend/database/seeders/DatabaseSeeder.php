@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Cliente;
 use App\Models\Cuenta;
 use App\Models\Medidor;
+use App\Models\Tarifa;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -84,6 +85,18 @@ class DatabaseSeeder extends Seeder
             'fecha_instalacion' => '2025-01-15',
             'lectura_inicial' => 100.00,
             'lectura_actual' => 150.00, // Histórico actual
+        ]);
+
+        // Crear Tarifa base para cálculo de consumo de agua potable
+        Tarifa::create([
+            'nombre' => 'Tarifa Residencial Agua Potable y Alcantarillado',
+            'tipo_servicio' => 'Residencial',
+            'tramo_desde' => 0.00,
+            'tramo_hasta' => 50.00,
+            'valor_unitario' => 650.00, // Valor por m3
+            'cargo_fijo' => 1200.00,
+            'fecha_inicio' => '2026-01-01',
+            'estado' => true,
         ]);
     }
 }
