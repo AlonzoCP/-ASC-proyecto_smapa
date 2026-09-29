@@ -66,6 +66,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::patch('tickets/{id}/asignar', [TicketController::class, 'asignar']);
         Route::patch('tickets/{id}/resolver', [TicketController::class, 'resolver']);
 
+        // RU 09 y RU 10: Altas y Bajas de Servicio
+        Route::post('cuentas/alta', [CuentaController::class, 'altaServicio']);
+        Route::post('cuentas/{id}/baja', [CuentaController::class, 'bajaServicio']);
+
         // RU 24 y RU 26: Pagos, Convenios y Reposición
         Route::post('pagos/registrar', [PagoController::class, 'registrarPago']);
         Route::post('convenios/crear', [ConvenioPagoController::class, 'crearConvenio']);

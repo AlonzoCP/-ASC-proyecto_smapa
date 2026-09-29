@@ -33,25 +33,33 @@ class TicketController extends Controller
     }
 
     /**
-     * Capturar nueva solicitud, reclamo o consulta (RU 03).
+     * Capturar nueva solicitud, reclamo o consulta con derivación automática (RU 03 / RU 14).
      */
     public function store(StoreTicketRequest $request)
     {
         $validated = $request->validated();
 
-        // Autogenerar correlativo único para el ticket
+        // RU 14: Matriz de derivación automática entre departamentos internos
+        $departamentoAsignado = match ($validated['categoria'] ?? '') {
+            'Cobro Excesivo', 'Facturación', 'Ajuste de Cuenta' => 'Departamento de Facturación y Cobranzas',
+            'Fuga en Red', 'Baja Presión', 'Calidad de Agua'     => 'Departamento de Operaciones y Redes',
+            'Cambio de Medidor', 'Corte y Reposición'          => 'Departamento de Mantenimiento y Terreno',
+            default                                            => 'Atención al Cliente General',
+        };
+
         $correlativo = 'TCK-' . date('Y') . '-' . str_pad(Ticket::count() + 1, 5, '0', STR_PAD_LEFT);
-        
+
         $ticket = new Ticket($validated);
         $ticket->numero_ticket = $correlativo;
-        $ticket->usuario_id = $request->user()->id; // Usuario que registra la solicitud
+        $ticket->usuario_id = $request->user()->id;
+        $ticket->departamento_asignado = $departamentoAsignado; // Derivación automática
         $ticket->estado = 'Pendiente';
         $ticket->fecha_creacion = now();
         $ticket->save();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Solicitud/Reclamo ingresado correctamente.',
+            'message' => 'Solicitud/Reclamo ingresado y derivado automáticamente al área correspondiente.',
             'data' => $ticket
         ], 201);
     }
