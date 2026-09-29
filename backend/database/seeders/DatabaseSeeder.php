@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Models\Cliente;
 use App\Models\Cuenta;
+use App\Models\Medidor;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -70,6 +71,19 @@ class DatabaseSeeder extends Seeder
             'saldo_vencido' => 0.00,
             'estado' => 'Activa',
             'fecha_alta' => now(),
+        ]);
+
+        // Crear Medidor de prueba asignado a la Cuenta 1
+        Medidor::create([
+            'cuenta_id' => 1,
+            'numero_serie' => 'MED-998877',
+            'marca' => 'Elster',
+            'modelo' => 'V100',
+            'tipo' => 'Domiciliario',
+            'estado' => 'Operativo',
+            'fecha_instalacion' => '2025-01-15',
+            'lectura_inicial' => 100.00,
+            'lectura_actual' => 150.00, // Histórico actual
         ]);
     }
 }

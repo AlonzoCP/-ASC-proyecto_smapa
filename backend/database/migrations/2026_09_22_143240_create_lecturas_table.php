@@ -6,32 +6,30 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('lecturas', function (Blueprint $table) {
             $table->id();
             $table->foreignId('medidor_id')->constrained('medidores')->onDelete('cascade');
-            $table->foreignId('usuario_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->foreignId('usuario_id')->nullable()->constrained('users')->onDelete('set null'); // Operador en terreno
+            
             $table->dateTime('fecha_lectura');
-            $table->decimal('valor', 10, 2);
-            $table->decimal('consumo', 10, 2);
-            $table->string('tipo_lectura');
-            $table->string('origen');
-            $table->string('imagen')->nullable();
-            $table->text('incidencia')->nullable();
+            $table->decimal('valor', 10, 2); // Lectura en m3 registrada
+            $table->decimal('consumo', 10, 2); // Diferencia con la lectura anterior
+            $table->enum('tipo_lectura', ['Manual', 'Telemedición', 'Estimada'])->default('Manual'); // RU 18 / RU 19
+            $table->enum('origen', ['Dispositivo Móvil', 'Sistema Central', 'Sensor AMR/AMI'])->default('Dispositivo Móvil');
+            
+            $table->string('imagen')->nullable(); // Ruta o URL de evidencia fotográfica (RU 18)
+            $table->text('incidencia')->nullable(); // Sin acceso, medidor trabado, fuga (RU 18)
             $table->text('observacion')->nullable();
-            $table->string('estado_validacion')->default('Pendiente');
-            $table->boolean('es_atipica')->default(false);
+            
+            $table->string('estado_validacion')->default('Valida'); // Valida, Pendiente, Rechazada
+            $table->boolean('es_atipica')->default(false); // Algoritmo RU 20
+            
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('lecturas');
