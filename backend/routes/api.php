@@ -8,6 +8,8 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\MedidorController;
 use App\Http\Controllers\LecturaController;
 use App\Http\Controllers\FacturaController;
+use App\Http\Controllers\PagoController;
+use App\Http\Controllers\ConvenioPagoController;
 use App\Http\Controllers\SuscripcionPagoController;
 
 // -------------------------------------------------------------
@@ -61,6 +63,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
         Route::patch('tickets/{id}/asignar', [TicketController::class, 'asignar']);
         Route::patch('tickets/{id}/resolver', [TicketController::class, 'resolver']);
+
+        // RU 24, RU 26 y RU 27: Pagos, Convenios y Reposición
+        Route::post('pagos/registrar', [PagoController::class, 'registrarPago']);
+        Route::post('convenios/crear', [ConvenioPagoController::class, 'crearConvenio']);
     });
 
     // =========================================================
@@ -77,6 +83,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // RU 05 y RU 06: Asignación y Monitoreo de Incidencias/Tickets
         Route::get('tickets/estado/{numero_ticket}', [TicketController::class, 'consultarEstado']);
+
+        // RU 24, RU 26 y RU 27: Pagos, Convenios y Reposición
+        Route::get('pagos', [PagoController::class, 'index']);
     });
 
 });
