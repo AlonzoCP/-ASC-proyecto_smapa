@@ -33,6 +33,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // =========================================================
+    // RU 04: Búsqueda y Verificación de Identidad del Cliente
+    // =========================================================
+    Route::middleware(['role:Cliente,Trabajador,Administrador'])->group(function () {
+        Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
+        Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
+    });
+
+    // =========================================================
     // 1. Rutas exclusivas para Administradores
     // =========================================================
     Route::middleware(['role:Administrador'])->group(function () {
