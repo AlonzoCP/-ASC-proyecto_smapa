@@ -1,135 +1,295 @@
-<app-page-shell
-  title="Facturación y Cuentas por Cobrar"
-  subtitle="Gestión de ciclos de cobro, conciliación bancaria y DTE"
->
-  <!-- Action buttons -->
-  <div class="flex items-center justify-between mb-4">
-    <div class="flex gap-2">
+<app-page-shell title="Facturación y Cobranza" subtitle="RU 21, RU 22 — Emisión masiva de boletas DTE e interconexión SII, notas de crédito">
+
+  <!-- Feedback Banner -->
+  @if (feedback()) {
+    <div class="mb-4 p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl text-xs font-semibold flex items-center gap-2 animate-fadeIn">
+      <span>✅</span>
+      <span>{{ feedback() }}</span>
+    </div>
+  }
+
+  <!-- Resumen KPIs -->
+  <div class="grid grid-cols-4 gap-4 mb-4">
+    @for (r of resumen(); track r.label) {
+      <app-card className="p-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ r.label }}</p>
+        <p class="text-2xl font-bold" [style.color]="r.color">{{ r.val }}</p>
+      </app-card>
+    }
+  </div>
+
+  <!-- Header de acciones y filtros -->
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+    <!-- Filter tabs -->
+    <div class="flex items-center gap-1">
       @for (f of filtros; track f) {
         <button
           type="button"
-          class="filter-chip px-4 py-1.5 rounded-full text-sm font-medium"
-          [class.filter-chip-active]="filtro() === f"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+          [class.bg-blue-600]="filtro() === f"
+          [class.text-white]="filtro() === f"
+          [class.bg-slate-100]="filtro() !== f"
+          [class.text-slate-600]="filtro() !== f"
+          [class.hover:bg-slate-200]="filtro() !== f"
           (click)="setFiltro(f)"
         >
           {{ f }}
         </button>
       }
     </div>
-    <div class="flex gap-2">
-      <button type="button" class="btn-outline-blue px-4 py-2 rounded-lg text-sm font-semibold">
-        Emisión Masiva DTE
-      </button>
-      <button type="button" class="btn-solid-blue px-4 py-2 rounded-lg text-sm font-semibold text-white">
-        Procesar Conciliación Bancaria
-      </button>
-    </div>
+
+    <!-- Botón Emitir Boleta / DTE (RU 21) -->
+    <button
+      type="button"
+      (click)="modalEmitirAbierto.set(true)"
+      class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors shadow flex items-center gap-1.5"
+    >
+      <span>⚡</span> Emitir Boleta DTE (RU 21)
+    </button>
   </div>
 
   <div class="grid grid-cols-3 gap-4">
-    <!-- Table -->
-    <div class="col-span-2">
-      <app-card>
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="table-head-row">
-              @for (h of tableHeaders; track h) {
-                <th class="px-4 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (f of filtered(); track f.folio) {
-              <tr
-                (click)="select(f)"
-                class="table-row cursor-pointer"
-                [class.table-row-selected]="selected().folio === f.folio"
-              >
-                <td class="px-4 py-3 font-mono text-xs cell-ticket">{{ folioCorto(f.folio) }}</td>
-                <td class="px-4 py-3 font-medium text-sm cell-strong">{{ f.cliente }}</td>
-                <td class="px-4 py-3 font-bold text-sm cell-strong">{{ f.monto }}</td>
-                <td class="px-4 py-3 text-xs cell-muted">{{ f.fecha }}</td>
-                <td class="px-4 py-3 text-xs cell-muted">{{ f.vence }}</td>
-                <td class="px-4 py-3">
-                  <app-badge [label]="f.estado" [variant]="variant(f.estado)"></app-badge>
-                </td>
-              </tr>
+    <!-- Tabla de facturas -->
+    <app-card className="col-span-2 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="table-head-row bg-slate-50 border-b border-slate-200">
+            @for (h of tableHeaders; track h) {
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600 tracking-wider">{{ h }}</th>
             }
-          </tbody>
-        </table>
-        <div class="px-4 py-3 flex items-center justify-between pagination-row">
-          <p class="text-xs cell-muted">
-            Mostrando {{ filtered().length }} de {{ facturasData.length }} registros
-          </p>
-          <div class="flex gap-1">
-            <button type="button" class="page-btn px-3 py-1 text-xs rounded">← Anterior</button>
-            <button type="button" class="page-btn page-btn-active px-3 py-1 text-xs rounded">1</button>
-            <button type="button" class="page-btn px-3 py-1 text-xs rounded">2</button>
-            <button type="button" class="page-btn px-3 py-1 text-xs rounded">Siguiente →</button>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filtered(); track f.id) {
+            <tr
+              class="table-row border-b border-slate-100 hover:bg-blue-50/50 cursor-pointer transition-colors"
+              [class.bg-blue-50]="selected()?.id === f.id"
+              (click)="select(f)"
+            >
+              <td class="px-4 py-3 font-mono text-xs font-bold text-blue-700">
+                {{ f.numero || f.folio }}
+              </td>
+              <td class="px-4 py-3 text-xs font-medium text-slate-800">
+                {{ f.cuenta?.cliente?.nombre }} {{ f.cuenta?.cliente?.apellido_paterno }}
+                <div class="text-[10px] text-slate-400 font-mono">{{ f.cuenta?.numero_cuenta }}</div>
+              </td>
+              <td class="px-4 py-3 font-bold text-slate-900">
+                ${{ f.total | number:'1.0-0' }}
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-500">
+                {{ f.fecha_emision }}
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-500">
+                {{ f.fecha_vencimiento }}
+              </td>
+              <td class="px-4 py-3">
+                <app-badge [label]="f.estado" [variant]="variant(f.estado)"></app-badge>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="p-8 text-center text-slate-400 text-xs">
+                No hay facturas registradas en este estado.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-card>
+
+    <!-- Detalle de Factura Seleccionada y DTE SII -->
+    @if (selected(); as sel) {
+      <app-card className="p-5 flex flex-col justify-between">
+        <div>
+          <!-- Header detalle -->
+          <div class="flex items-start justify-between pb-3 border-b border-slate-200 mb-3">
+            <div>
+              <p class="text-xs font-bold text-blue-600 uppercase tracking-widest">
+                {{ sel.tipo_documento || 'Boleta Electrónica' }}
+              </p>
+              <h3 class="text-lg font-bold text-slate-900 font-mono">{{ sel.numero || sel.folio }}</h3>
+              <p class="text-xs text-slate-500">Período: {{ sel.periodo }}</p>
+            </div>
+            <app-badge [label]="sel.estado" [variant]="variant(sel.estado)"></app-badge>
           </div>
-        </div>
-      </app-card>
-    </div>
 
-    <!-- Detail panel -->
-    <div>
-      <app-card className="p-4">
-        <div class="flex items-center justify-between mb-4 pb-3 detail-header">
-          <p class="font-semibold text-sm cell-strong">Desglose de Cobro</p>
-          <app-badge [label]="selected().estado" [variant]="variant(selected().estado)"></app-badge>
-        </div>
+          <!-- Datos del cliente -->
+          <div class="space-y-1.5 text-xs text-slate-600 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <p><strong class="text-slate-800">Cliente:</strong> {{ sel.cuenta?.cliente?.nombre }} {{ sel.cuenta?.cliente?.apellido_paterno }}</p>
+            <p><strong class="text-slate-800">RUT:</strong> {{ sel.cuenta?.cliente?.rut }}</p>
+            <p><strong class="text-slate-800">N° Cuenta:</strong> {{ sel.cuenta?.numero_cuenta }}</p>
+            <p><strong class="text-slate-800">Dirección:</strong> {{ sel.cuenta?.direccion_servicio }}</p>
+          </div>
 
-        <div class="mb-4">
-          <p class="text-xs font-mono cell-ticket">{{ selected().folio }}</p>
-          <p class="font-bold text-base mt-1 cell-strong">{{ selected().cliente }}</p>
-          <p class="text-xs mt-0.5 cell-muted">Cuenta: {{ selected().cuenta }}</p>
-        </div>
+          <!-- Desglose de Cobros -->
+          <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Desglose de Facturación</p>
+          <div class="space-y-2 mb-4 text-xs">
+            @for (row of desglose(); track row.label) {
+              <div class="flex justify-between items-center py-1 border-b border-dashed border-slate-100">
+                <span class="text-slate-600" [class.text-emerald-700]="row.sub">{{ row.label }}</span>
+                <span class="font-semibold" [class.text-emerald-700]="row.sub">{{ row.val }}</span>
+              </div>
+            }
+            <div class="flex justify-between items-center pt-2 text-sm font-bold text-slate-900">
+              <span>Total a Pagar:</span>
+              <span class="text-blue-700 text-lg">${{ sel.total | number:'1.0-0' }}</span>
+            </div>
+          </div>
 
-        <div class="mb-4 flex flex-col gap-2">
-          @for (row of desglose; track row.label) {
-            <div class="flex justify-between items-center text-sm">
-              <span [class.desglose-sub]="row.sub" [class.cell-normal]="!row.sub">{{ row.label }}</span>
-              <span class="font-semibold" [class.desglose-sub]="row.sub" [class.cell-strong]="!row.sub">{{ row.val }}</span>
+          <!-- Interconexión SII / DTE (RU 21) -->
+          <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs mb-4">
+            <p class="font-bold text-emerald-900 flex items-center gap-1.5 mb-1">
+              <span>🏛️</span> DTE Interconectado con SII
+            </p>
+            <p class="text-emerald-800 text-[11px] font-mono">
+              Folio SII: {{ sel.folio }} · Tipo: 39 (Boleta Elec.)
+            </p>
+            <p class="text-emerald-700 text-[10px] font-mono mt-0.5 truncate">
+              Track ID: {{ sel.dte?.track_id || 'TRACK-SII-CONFIRMED' }}
+            </p>
+          </div>
+
+          @if (sel.estado === 'Anulada') {
+            <div class="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-800">
+              <p class="font-bold">⚠️ Factura Anulada con Nota de Crédito (Tipo 61)</p>
+              <p class="text-[11px] mt-0.5">Motivo: {{ sel.motivo_anulacion }}</p>
             </div>
           }
-          <div class="flex justify-between items-center text-base font-bold pt-2 mt-2 total-row">
-            <span class="cell-strong">Total</span>
-            <span class="cell-ticket">{{ selected().monto }}</span>
-          </div>
         </div>
 
-        <div class="flex flex-col gap-2">
-          <button type="button" class="btn-outline-gray w-full py-2 rounded-lg text-sm font-semibold">
-            Ver DTE Completo
+        <!-- Acciones: RU 22 Anulación con Nota de Crédito -->
+        @if (sel.estado !== 'Anulada') {
+          <div class="pt-4 border-t border-slate-200">
+            <button
+              type="button"
+              (click)="modalAnularAbierto.set(true)"
+              class="w-full py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
+            >
+              <span>🧾</span> Anular Factura y Emitir Nota de Crédito (RU 22)
+            </button>
+          </div>
+        }
+      </app-card>
+    }
+  </div>
+</app-page-shell>
+
+<!-- MODAL EMITIR BOLETA DTE (RU 21) -->
+@if (modalEmitirAbierto()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Generar Factura / Boleta Electrónica</h3>
+          <p class="text-xs text-slate-300">RU 21: Aplicación de tarifas, subsidios y envío a SII</p>
+        </div>
+        <button (click)="modalEmitirAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Período de Facturación</label>
+          <input
+            type="text"
+            placeholder="Ej: 2026-09"
+            [ngModel]="periodoEmision()"
+            (ngModelChange)="periodoEmision.set($event)"
+            class="w-full text-sm border border-slate-300 rounded-lg p-2 font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Subsidio Municipal / Estatal ($)</label>
+          <input
+            type="number"
+            [ngModel]="subsidioEmision()"
+            (ngModelChange)="subsidioEmision.set($event)"
+            class="w-full text-sm border border-slate-300 rounded-lg p-2 font-mono"
+          />
+        </div>
+
+        <div class="p-3 bg-blue-50 rounded-xl text-xs text-blue-900 border border-blue-100">
+          <p class="font-semibold">Reglas automáticas aplicadas por backend:</p>
+          <ul class="list-disc list-inside text-[11px] text-blue-800 mt-1 space-y-0.5">
+            <li>Cálculo por m³ según tarifa vigente ($650/m³).</li>
+            <li>Cargo fijo domiciliario ($1.200).</li>
+            <li>Generación automática de XML DTE y enlace directo con SII.</li>
+          </ul>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalEmitirAbierto.set(false)"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+          >
+            Cancelar
           </button>
           <button
             type="button"
-            class="w-full py-2 rounded-lg text-sm font-semibold text-white"
-            [class.btn-solid-red]="selected().estado === 'Vencida'"
-            [class.btn-solid-blue]="selected().estado !== 'Vencida'"
+            (click)="emitirFactura()"
+            class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow"
           >
-            {{ selected().estado === 'Vencida' ? 'Generar Aviso de Cobro' : 'Registrar Pago Manual' }}
+            Emitir y Enviar al SII
           </button>
-          @if (selected().estado === 'Vencida') {
-            <button type="button" class="btn-solid-amber w-full py-2 rounded-lg text-sm font-semibold text-white">
-              Generar Orden de Corte
-            </button>
-          }
         </div>
-      </app-card>
-
-      <!-- Summary KPIs -->
-      <app-card className="p-4 mt-3">
-        <p class="text-xs font-semibold uppercase tracking-wider mb-3 cell-muted">Resumen Sep 2026</p>
-        <div class="flex flex-col gap-3">
-          @for (s of resumen; track s.label) {
-            <div class="flex justify-between items-center">
-              <span class="text-xs cell-muted">{{ s.label }}</span>
-              <span class="text-sm font-bold" [style.color]="s.color">{{ s.val }}</span>
-            </div>
-          }
-        </div>
-      </app-card>
+      </div>
     </div>
   </div>
-</app-page-shell>
+}
+
+<!-- MODAL ANULAR FACTURA (RU 22) -->
+@if (modalAnularAbierto()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-red-700 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Anular Factura con Nota de Crédito</h3>
+          <p class="text-xs text-red-200">RU 22: Ajuste contable y emisión DTE Tipo 61</p>
+        </div>
+        <button (click)="modalAnularAbierto.set(false)" class="text-red-200 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Motivo de la Anulación (Obligatorio para auditoría SII)
+          </label>
+          <textarea
+            rows="3"
+            placeholder="Ingrese el motivo de ajuste o anulación..."
+            [ngModel]="motivoAnulacion()"
+            (ngModelChange)="motivoAnulacion.set($event)"
+            class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none"
+          ></textarea>
+        </div>
+
+        <div class="p-3 bg-red-50 rounded-xl text-xs text-red-800 border border-red-200">
+          <p class="font-bold">Efectos de esta operación:</p>
+          <ul class="list-disc list-inside text-[11px] mt-1 space-y-0.5">
+            <li>El saldo pendiente de la factura pasará a $0.</li>
+            <li>Se rebajará automáticamente la deuda de la cuenta asociada.</li>
+            <li>Se creará el DTE Nota de Crédito en el SII con Track ID de auditoría.</li>
+          </ul>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalAnularAbierto.set(false)"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="anularFactura()"
+            class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow"
+          >
+            Confirmar Anulación y Emitir NC
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,34 +1,85 @@
-<app-page-shell title="Ficha del Cliente" subtitle="Atención a Clientes — Información centralizada del suscriptor">
+<app-page-shell title="Ficha del Cliente" subtitle="RU 04, RU 05, RU 14, RU 26 — Información centralizada, verificación de identidad y solicitudes">
+
+  <!-- Barra de Búsqueda y Verificación (RU 04) -->
+  <app-card className="p-4 mb-4 bg-slate-50 border border-slate-200">
+    <div class="flex items-center gap-3">
+      <div class="flex-1 flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-300">
+        <span class="text-slate-400">🔍</span>
+        <input
+          type="text"
+          placeholder="Buscar por RUT, Nombre o N° de Cuenta (Ej: 12345678-9 o CTA-001234)..."
+          [ngModel]="terminoBusqueda()"
+          (ngModelChange)="terminoBusqueda.set($event)"
+          (keyup.enter)="buscarCliente()"
+          class="w-full text-sm outline-none bg-transparent"
+        />
+      </div>
+      <button
+        type="button"
+        (click)="buscarCliente()"
+        [disabled]="buscando()"
+        class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg transition-colors shadow disabled:opacity-50"
+      >
+        {{ buscando() ? 'Buscando...' : 'Buscar Cliente' }}
+      </button>
+    </div>
+  </app-card>
+
+  <!-- Banner de Feedback -->
+  @if (feedbackMsg()) {
+    <div class="mb-4 p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl text-xs font-semibold flex items-center gap-2 animate-fadeIn">
+      <span>✅</span>
+      <span>{{ feedbackMsg() }}</span>
+    </div>
+  }
+
   <!-- Client header -->
   <app-card className="p-5 mb-4">
     <div class="flex items-start justify-between">
       <div class="flex items-center gap-4">
         <div class="avatar-lg w-14 h-14 rounded-xl flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
-          MG
+          {{ clienteActual() ? (clienteActual()!.nombre.charAt(0) + clienteActual()!.apellido_paterno.charAt(0)) : 'JP' }}
         </div>
         <div>
           <div class="flex items-center gap-3">
-            <h2 class="client-name text-xl font-bold">María Isabel González Pérez</h2>
+            <h2 class="client-name text-xl font-bold">
+              @if (clienteActual(); as cli) {
+                {{ cli.nombre }} {{ cli.apellido_paterno }} {{ cli.apellido_materno }}
+              } @else {
+                Juan Pérez Gómez
+              }
+            </h2>
             <app-badge label="Activo" variant="green"></app-badge>
           </div>
-          <div class="flex items-center gap-6 mt-1.5">
-            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> 12.345.678-9</span>
-            <span class="text-sm meta-muted"><strong class="meta-strong">N° Cuenta:</strong> 106-024-8821</span>
-            <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> Av. Los Pajaritos 3421, Maipú</span>
-            <span class="text-sm meta-muted"><strong class="meta-strong">Medidor:</strong> MDR-48821-A</span>
+          <div class="flex items-center gap-6 mt-1.5 flex-wrap">
+            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> {{ clienteActual()?.rut || '12345678-9' }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">N° Cuenta:</strong> {{ numeroCuenta() }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> {{ clienteActual()?.direccion || 'Av. Pajaritos 1234, Maipú' }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">Medidor:</strong> {{ medidorSerie() }}</span>
           </div>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap justify-end">
-        <button type="button" class="btn-outline-red px-3 py-2 text-xs font-semibold rounded-lg">Registrar Reclamo</button>
-        <button type="button" class="btn-outline-blue px-3 py-2 text-xs font-semibold rounded-lg">Aplicar Descuento/Convenio</button>
-        <button type="button" class="btn-solid-blue px-3 py-2 text-xs font-semibold rounded-lg">Orden Cambio Medidor</button>
+        <button
+          type="button"
+          (click)="modalReclamoAbierto.set(true)"
+          class="btn-outline-red px-3 py-2 text-xs font-semibold rounded-lg hover:bg-red-50 transition-colors"
+        >
+          + Registrar Reclamo (RU 03/14)
+        </button>
+        <button
+          type="button"
+          (click)="modalConvenioAbierto.set(true)"
+          class="btn-outline-blue px-3 py-2 text-xs font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+        >
+          Suscribir Convenio Cuotas (RU 26)
+        </button>
       </div>
     </div>
 
     <!-- Summary stats -->
     <div class="grid grid-cols-4 gap-4 mt-5 pt-4 summary-row">
-      @for (s of summaryStats; track s.label) {
+      @for (s of summaryStats(); track s.label) {
         <div class="flex flex-col">
           <p class="text-xs font-medium mb-1 summary-label">{{ s.label }}</p>
           <p class="text-lg font-bold summary-value" [style.color]="s.color">{{ s.value }}</p>
@@ -65,7 +116,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (l of lecturas; track l.fecha) {
+            @for (l of lecturas(); track l.fecha) {
               <tr class="table-row">
                 <td class="px-5 py-3 text-sm cell-normal">{{ l.fecha }}</td>
                 <td class="px-5 py-3 font-mono font-bold cell-strong">{{ l.lectura }}</td>
@@ -74,7 +125,7 @@
                 </td>
                 <td class="px-5 py-3">
                   @if (l.anomalia) {
-                    <app-badge label="Consumo Atípico Alto" variant="red"></app-badge>
+                    <app-badge label="Consumo Atípico Alto (RU 20)" variant="red"></app-badge>
                   } @else {
                     <span class="text-xs cell-faint">Normal</span>
                   }
@@ -95,7 +146,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (f of facturas; track f.folio) {
+            @for (f of facturas(); track f.folio) {
               <tr class="table-row">
                 <td class="px-5 py-3 font-mono text-xs cell-ticket">{{ f.folio }}</td>
                 <td class="px-5 py-3 cell-normal">{{ f.periodo }}</td>
@@ -112,8 +163,8 @@
 
       @case ('convenios') {
         <div class="p-5">
-          @for (c of convenios; track c.id) {
-            <div class="convenio-card flex items-center justify-between p-4 rounded-xl">
+          @for (c of convenios(); track c.id) {
+            <div class="convenio-card flex items-center justify-between p-4 rounded-xl mb-3">
               <div class="flex items-center gap-4">
                 <div class="convenio-icon w-10 h-10 rounded-lg flex items-center justify-center">
                   <svg width="18" height="18" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
@@ -136,13 +187,13 @@
         <table class="w-full text-sm">
           <thead>
             <tr class="table-head-row">
-              @for (h of ['TICKET', 'TIPO', 'FECHA INGRESO', 'ESTADO']; track h) {
+              @for (h of ['TICKET', 'TIPO / ASUNTO', 'FECHA INGRESO', 'ESTADO']; track h) {
                 <th class="px-5 py-3 text-left text-xs font-semibold tracking-wider table-head-cell">{{ h }}</th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (r of reclamosCliente; track r.ticket) {
+            @for (r of reclamosCliente(); track r.ticket) {
               <tr class="table-row">
                 <td class="px-5 py-3 font-mono text-xs cell-ticket">{{ r.ticket }}</td>
                 <td class="px-5 py-3 cell-normal">{{ r.tipo }}</td>
@@ -156,3 +207,179 @@
     }
   </app-card>
 </app-page-shell>
+
+<!-- MODAL REGISTRO DE RECLAMO (RU 03, RU 05, RU 14) -->
+@if (modalReclamoAbierto()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Registrar Solicitud / Reclamo</h3>
+          <p class="text-xs text-slate-300">RU 03 / RU 14: Derivación automática según categoría</p>
+        </div>
+        <button (click)="modalReclamoAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Ingreso</label>
+            <select
+              [ngModel]="reclamoForm().tipo"
+              (ngModelChange)="reclamoForm().tipo = $event"
+              class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none"
+            >
+              <option value="Reclamo">Reclamo</option>
+              <option value="Solicitud">Solicitud</option>
+              <option value="Consulta">Consulta</option>
+              <option value="Sugerencia">Sugerencia</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoría</label>
+            <select
+              [ngModel]="reclamoForm().categoria"
+              (ngModelChange)="reclamoForm().categoria = $event"
+              class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none font-medium"
+            >
+              <option value="Fuga en Red">Fuga en Red (Operaciones)</option>
+              <option value="Cobro Excesivo">Cobro Excesivo (Cobranzas)</option>
+              <option value="Baja Presión">Baja Presión (Operaciones)</option>
+              <option value="Cambio de Medidor">Cambio de Medidor (Terreno)</option>
+              <option value="Calidad de Agua">Calidad de Agua (Operaciones)</option>
+              <option value="Facturación">Facturación (Facturación)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título del Reclamo</label>
+          <input
+            type="text"
+            placeholder="Ej: Fuga de agua en vereda frontal"
+            [ngModel]="reclamoForm().titulo"
+            (ngModelChange)="reclamoForm().titulo = $event"
+            class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descripción Detallada</label>
+          <textarea
+            rows="3"
+            placeholder="Detalle la situación reportada por el cliente..."
+            [ngModel]="reclamoForm().descripcion"
+            (ngModelChange)="reclamoForm().descripcion = $event"
+            class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Prioridad</label>
+          <select
+            [ngModel]="reclamoForm().prioridad"
+            (ngModelChange)="reclamoForm().prioridad = $event"
+            class="w-full text-xs border border-slate-300 rounded-lg p-2 outline-none"
+          >
+            <option value="Baja">Baja</option>
+            <option value="Media">Media</option>
+            <option value="Alta">Alta</option>
+            <option value="Urgente">Urgente</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalReclamoAbierto.set(false)"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarReclamo()"
+            class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow"
+          >
+            Registrar y Derivar Ticket
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONVENIO DE PAGO EN CUOTAS (RU 26) -->
+@if (modalConvenioAbierto()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Suscripción de Convenio de Pago</h3>
+          <p class="text-xs text-slate-300">RU 26: Cálculo y fraccionamiento de deuda en cuotas</p>
+        </div>
+        <button (click)="modalConvenioAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Monto Total a Convenio ($)</label>
+          <input
+            type="number"
+            [ngModel]="convenioForm().monto_total"
+            (ngModelChange)="convenioForm().monto_total = $event"
+            class="w-full text-sm border border-slate-300 rounded-lg p-2 font-mono font-bold"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pie Inicial ($)</label>
+          <input
+            type="number"
+            [ngModel]="convenioForm().pie_inicial"
+            (ngModelChange)="convenioForm().pie_inicial = $event"
+            class="w-full text-sm border border-slate-300 rounded-lg p-2 font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad de Cuotas Mensuales</label>
+          <select
+            [ngModel]="convenioForm().cantidad_cuotas"
+            (ngModelChange)="convenioForm().cantidad_cuotas = $event"
+            class="w-full text-sm border border-slate-300 rounded-lg p-2"
+          >
+            <option [value]="3">3 cuotas</option>
+            <option [value]="6">6 cuotas</option>
+            <option [value]="12">12 cuotas</option>
+            <option [value]="24">24 cuotas</option>
+          </select>
+        </div>
+
+        <div class="p-3 bg-blue-50 rounded-xl border border-blue-100 text-xs">
+          <p class="text-blue-900 font-semibold">Valor Cuota Estimada:</p>
+          <p class="text-lg font-bold text-blue-700">
+            ${{ ((convenioForm().monto_total - convenioForm().pie_inicial) / convenioForm().cantidad_cuotas | number:'1.0-0') }}/mes
+          </p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalConvenioAbierto.set(false)"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarConvenio()"
+            class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow"
+          >
+            Suscribir Convenio
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

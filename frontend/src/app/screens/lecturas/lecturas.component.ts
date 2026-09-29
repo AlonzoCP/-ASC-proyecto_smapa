@@ -1,10 +1,20 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PageShellComponent } from '../../shared/components/page-shell/page-shell.component';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { LecturasService } from '../../core/services/lecturas.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
-const PROMEDIO = 19.6;
-const LECTURA_ANTERIOR = 3829;
+interface MedidorActivo {
+  id: number;
+  numero_serie: string;
+  cliente: string;
+  direccion: string;
+  lectura_anterior: number;
+  promedio_historico: number;
+  estado: string;
+}
 
 @Component({
   selector: 'app-lecturas-screen',
@@ -13,33 +23,51 @@ const LECTURA_ANTERIOR = 3829;
   templateUrl: './lecturas.component.html',
   styleUrl: './lecturas.component.scss',
 })
-export class LecturasComponent {
-  readonly promedio = PROMEDIO;
-  readonly lecturaAnterior = LECTURA_ANTERIOR;
+export class LecturasComponent implements OnInit {
+  private readonly lecturasService = inject(LecturasService);
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
 
-  /** Valor del input, como string tal como en el formulario original */
+  readonly medidor = signal<MedidorActivo>({
+    id: 1,
+    numero_serie: 'MED-998877',
+    cliente: 'Juan Pérez Gómez',
+    direccion: 'Av. Pajaritos 1234, Maipú',
+    lectura_anterior: 150,
+    promedio_historico: 20.0,
+    estado: 'Operativo',
+  });
+
+  /** Valor del input de lectura */
   readonly lectura = signal('');
-  readonly foto = signal(false);
+  readonly fotoFile = signal<File | null>(null);
+  readonly incidencia = signal('');
+  readonly enviando = signal(false);
+  readonly mensajeRespuesta = signal<{ tipo: 'success' | 'warning' | 'error'; texto: string } | null>(null);
+
+  readonly promedio = computed(() => this.medidor().promedio_historico);
+  readonly lecturaAnterior = computed(() => this.medidor().lectura_anterior);
 
   readonly consumoActual = computed<number | null>(() => {
     const raw = this.lectura();
     if (!raw) return null;
-    return parseInt(raw, 10) - LECTURA_ANTERIOR;
+    const num = parseFloat(raw);
+    return isNaN(num) ? null : num - this.lecturaAnterior();
   });
 
   readonly esAnomaliaAlta = computed(() => {
     const c = this.consumoActual();
-    return c !== null && c > PROMEDIO * 2;
+    return c !== null && c > this.promedio() * 2;
   });
 
   readonly esAnomaliaMedia = computed(() => {
     const c = this.consumoActual();
-    return c !== null && c > PROMEDIO * 1.5 && !this.esAnomaliaAlta();
+    return c !== null && c > this.promedio() * 1.5 && !this.esAnomaliaAlta();
   });
 
   readonly porcentajePromedio = computed(() => {
     const c = this.consumoActual();
-    return c !== null ? Math.round((c / PROMEDIO) * 100) : 0;
+    return c !== null && this.promedio() > 0 ? Math.round((c / this.promedio()) * 100) : 0;
   });
 
   readonly inputBorderColor = computed(() => {
@@ -49,11 +77,104 @@ export class LecturasComponent {
     return 'var(--c-gray-200)';
   });
 
-  onLecturaChange(value: string): void {
-    this.lectura.set(value);
+  ngOnInit(): void {
+    this.cargarMedidorActivo();
   }
 
-  toggleFoto(): void {
-    this.foto.update((v) => !v);
+  cargarMedidorActivo(): void {
+    this.http.get<any>(`${this.baseUrl}/medidores`).subscribe({
+      next: (res) => {
+        const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        if (items.length > 0) {
+          const m = items[0];
+          const cuenta = m.cuenta;
+          const cliente = cuenta?.cliente;
+          this.medidor.set({
+            id: m.id,
+            numero_serie: m.numero_serie,
+            cliente: cliente ? `${cliente.nombre} ${cliente.apellido_paterno}` : 'Juan Pérez',
+            direccion: cuenta ? cuenta.direccion_servicio : 'Av. Pajaritos 1234',
+            lectura_anterior: parseFloat(m.lectura_actual || m.lectura_inicial || 150),
+            promedio_historico: 20.0,
+            estado: m.estado || 'Operativo',
+          });
+        }
+      },
+      error: (e) => console.warn('Usando medidor predeterminado por error de conexión:', e),
+    });
+  }
+
+  onLecturaChange(value: string): void {
+    this.lectura.set(value);
+    this.mensajeRespuesta.set(null);
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      this.fotoFile.set(input.files[0]);
+    }
+  }
+
+  quitarFoto(): void {
+    this.fotoFile.set(null);
+  }
+
+  confirmarLectura(): void {
+    const valorNum = parseFloat(this.lectura());
+    if (isNaN(valorNum)) {
+      this.mensajeRespuesta.set({ tipo: 'error', texto: 'Ingrese una lectura numérica válida.' });
+      return;
+    }
+
+    if (valorNum < this.lecturaAnterior()) {
+      this.mensajeRespuesta.set({
+        tipo: 'error',
+        texto: `La lectura (${valorNum} m³) no puede ser menor a la lectura anterior (${this.lecturaAnterior()} m³).`,
+      });
+      return;
+    }
+
+    this.enviando.set(true);
+    this.mensajeRespuesta.set(null);
+
+    this.lecturasService
+      .registrarLectura({
+        medidor_id: this.medidor().id,
+        valor: valorNum,
+        tipo_lectura: 'Manual',
+        origen: 'Dispositivo Móvil',
+        incidencia: this.incidencia() || undefined,
+        observacion: this.esAnomaliaAlta() ? 'Consumo fuera de rango detectado en terreno' : undefined,
+        imagen: this.fotoFile(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.enviando.set(false);
+          const esAtipica = res.data?.es_atipica;
+          this.mensajeRespuesta.set({
+            tipo: esAtipica ? 'warning' : 'success',
+            texto: res.message || 'Lectura registrada correctamente.',
+          });
+
+          // Actualizar medidor
+          this.medidor.update((prev) => ({
+            ...prev,
+            lectura_anterior: valorNum,
+          }));
+
+          // Resetear formulario
+          this.lectura.set('');
+          this.fotoFile.set(null);
+          this.incidencia.set('');
+        },
+        error: (err) => {
+          this.enviando.set(false);
+          this.mensajeRespuesta.set({
+            tipo: 'error',
+            texto: err.error?.message || 'Error al comunicar con el backend de SMAPA.',
+          });
+        },
+      });
   }
 }

@@ -1,0 +1,104 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+export interface ClienteBackend {
+  id: number;
+  rut: string;
+  nombre: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  email: string;
+  telefono: string;
+  direccion: string;
+  comuna: string;
+  estado: boolean;
+  cuentas?: CuentaBackend[];
+}
+
+export interface MedidorBackend {
+  id: number;
+  cuenta_id: number;
+  numero_serie: string;
+  marca: string;
+  modelo: string;
+  tipo: string;
+  estado: string;
+  fecha_instalacion: string;
+  fecha_ultima_calibracion?: string;
+  lectura_inicial: number;
+  lectura_actual: number;
+  lecturas?: any[];
+}
+
+export interface CuentaBackend {
+  id: number;
+  cliente_id: number;
+  numero_cuenta: string;
+  direccion_servicio: string;
+  comuna: string;
+  tipo_servicio: string;
+  saldo_actual: number;
+  saldo_vencido: number;
+  estado: string;
+  fecha_alta: string;
+  fecha_baja?: string;
+  cliente?: ClienteBackend;
+  medidor?: MedidorBackend;
+  facturas?: any[];
+  pagos?: any[];
+}
+
+export interface VerificarClienteResponse {
+  status: string;
+  verified: boolean;
+  message: string;
+  cliente: ClienteBackend;
+  cuenta_asociada?: CuentaBackend;
+  detalle_verificacion: {
+    rut: { ingresado: string; registrado: string; valido: boolean };
+    nombre: { ingresado: string; registrado: string; valido: boolean };
+    direccion: { ingresado: string; registrado: string; valido: boolean };
+  };
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ClienteService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
+
+  buscar(termino: string): Observable<{ status: string; data: ClienteBackend[] }> {
+    const params = new HttpParams().set('termino', termino);
+    return this.http.get<{ status: string; data: ClienteBackend[] }>(`${this.baseUrl}/clientes/buscar`, { params });
+  }
+
+  verificar(payload: {
+    numero_cuenta?: string;
+    rut?: string;
+    nombre?: string;
+    direccion?: string;
+  }): Observable<VerificarClienteResponse> {
+    return this.http.post<VerificarClienteResponse>(`${this.baseUrl}/clientes/verificar`, payload);
+  }
+
+  getCuenta(id: number | string): Observable<{ status: string; data: CuentaBackend }> {
+    return this.http.get<{ status: string; data: CuentaBackend }>(`${this.baseUrl}/cuentas/${id}`);
+  }
+
+  altaServicio(payload: {
+    cliente_id: number;
+    direccion_servicio: string;
+    comuna: string;
+    tipo_servicio: string;
+    numero_serie_medidor?: string;
+  }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/cuentas/alta`, payload);
+  }
+
+  bajaServicio(cuentaId: number | string, motivo_cierre: string): Observable<any> {
+    return this.http.post(`${this.baseUrl}/cuentas/${cuentaId}/baja`, { motivo_cierre });
+  }
+}

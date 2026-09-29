@@ -1,8 +1,12 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { PageShellComponent } from '../../shared/components/page-shell/page-shell.component';
 import { CardComponent } from '../../shared/components/card/card.component';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { Factura, EstadoFactura } from '../../shared/models/models';
+import { FacturasService, FacturaBackend } from '../../core/services/facturas.service';
+import { ReportesService } from '../../core/services/reportes.service';
 
 interface DesgloseRow {
   label: string;
@@ -16,69 +20,157 @@ interface ResumenKpi {
   color: string;
 }
 
-const FACTURAS_DATA: Factura[] = [
-  { folio: 'BL-2026-09-05120', cliente: 'Pedro Soto Muñoz', cuenta: '106-031-0042', monto: '$28.900', fecha: '09/09/2026', vence: '25/09/2026', estado: 'Pendiente' },
-  { folio: 'BL-2026-09-05119', cliente: 'Rosa Valdés Ibáñez', cuenta: '106-028-7891', monto: '$156.200', fecha: '09/09/2026', vence: '25/09/2026', estado: 'Vencida' },
-  { folio: 'BL-2026-09-05118', cliente: 'Jorge Canales Trigo', cuenta: '106-045-2213', monto: '$41.500', fecha: '08/09/2026', vence: '25/09/2026', estado: 'Pagada' },
-  { folio: 'BL-2026-09-05117', cliente: 'Marcela Fuentes Díaz', cuenta: '106-012-9934', monto: '$33.100', fecha: '08/09/2026', vence: '25/09/2026', estado: 'Pendiente' },
-  { folio: 'BL-2026-09-05116', cliente: 'Tomás Arenas Leal', cuenta: '106-067-1108', monto: '$29.750', fecha: '07/09/2026', vence: '25/09/2026', estado: 'Anulada' },
-  { folio: 'BL-2026-09-05115', cliente: 'Sandra Reyes Cruz', cuenta: '106-019-5572', monto: '$38.400', fecha: '07/09/2026', vence: '25/09/2026', estado: 'Pagada' },
-];
-
-const FILTROS: (EstadoFactura | 'Todos')[] = ['Todos', 'Pendiente', 'Pagada', 'Vencida', 'Anulada'];
-
-const DESGLOSE: DesgloseRow[] = [
-  { label: 'Agua Potable', val: '$21.400' },
-  { label: 'Alcantarillado', val: '$8.300' },
-  { label: 'Tratamiento Aguas Servidas', val: '$6.200' },
-  { label: 'Subsidio Aplicado', val: '-$7.100', sub: true },
-];
-
-const RESUMEN: ResumenKpi[] = [
-  { label: 'Total Emitido', val: '$1.245M', color: 'var(--c-gray-900)' },
-  { label: 'Recaudado', val: '$1.085M', color: 'var(--c-green)' },
-  { label: 'Pendiente', val: '$112.500', color: 'var(--c-amber)' },
-  { label: 'Vencido', val: '$47.300', color: 'var(--c-red)' },
-];
-
 @Component({
   selector: 'app-facturacion-screen',
   standalone: true,
-  imports: [PageShellComponent, CardComponent, BadgeComponent],
+  imports: [CommonModule, FormsModule, PageShellComponent, CardComponent, BadgeComponent],
   templateUrl: './facturacion.component.html',
   styleUrl: './facturacion.component.scss',
 })
-export class FacturacionComponent {
-  readonly facturasData = FACTURAS_DATA;
-  readonly filtros = FILTROS;
-  readonly desglose = DESGLOSE;
-  readonly resumen = RESUMEN;
-  readonly tableHeaders = ['FOLIO', 'CLIENTE', 'MONTO', 'EMISIÓN', 'VENCIMIENTO', 'ESTADO'];
+export class FacturacionComponent implements OnInit {
+  private readonly facturasService = inject(FacturasService);
+  private readonly reportesService = inject(ReportesService);
+
+  readonly facturasData = signal<FacturaBackend[]>([]);
+  readonly filtros: (EstadoFactura | 'Todos')[] = ['Todos', 'Pendiente', 'Pagada', 'Vencida', 'Anulada'];
+  readonly tableHeaders = ['FOLIO DTE', 'CLIENTE / CUENTA', 'MONTO TOTAL', 'EMISIÓN', 'VENCIMIENTO', 'ESTADO'];
 
   readonly filtro = signal<EstadoFactura | 'Todos'>('Todos');
-  readonly selected = signal<Factura>(FACTURAS_DATA[1]);
+  readonly selected = signal<FacturaBackend | null>(null);
+
+  readonly resumen = signal<ResumenKpi[]>([
+    { label: 'Total Facturado', val: '$0', color: 'var(--c-gray-900)' },
+    { label: 'Recaudado', val: '$0', color: 'var(--c-green)' },
+    { label: 'Deuda por Cobrar', val: '$0', color: 'var(--c-amber)' },
+    { label: 'Boletas Emitidas', val: '0', color: 'var(--c-blue)' },
+  ]);
+
+  // Modal para Anular con Nota de Crédito (RU 22)
+  readonly modalAnularAbierto = signal(false);
+  readonly motivoAnulacion = signal('Lectura errónea en medidor o reclamo comercial fundado');
+  readonly feedback = signal<string | null>(null);
+
+  // Modal para Emitir Boleta (RU 21)
+  readonly modalEmitirAbierto = signal(false);
+  readonly periodoEmision = signal('2026-09');
+  readonly subsidioEmision = signal(0);
 
   readonly filtered = computed(() => {
     const f = this.filtro();
-    return f === 'Todos' ? this.facturasData : this.facturasData.filter((x) => x.estado === f);
+    const data = this.facturasData();
+    if (f === 'Todos') return data;
+    return data.filter((x) => {
+      const estadoNorm = x.estado === 'Emitida' ? 'Pendiente' : x.estado;
+      return estadoNorm === f;
+    });
   });
+
+  readonly desglose = computed<DesgloseRow[]>(() => {
+    const s = this.selected();
+    if (!s) return [];
+    return [
+      { label: `Agua Potable (${s.consumo || 0} m³)`, val: `$${(s.subtotal || 0).toLocaleString('es-CL')}` },
+      { label: 'Alcantarillado y Tratamiento', val: '$0' },
+      { label: 'IVA (19%)', val: `$${(s.iva || 0).toLocaleString('es-CL')}` },
+      { label: 'Subsidio Aplicado', val: `-$${(s.subsidio || 0).toLocaleString('es-CL')}`, sub: true },
+    ];
+  });
+
+  ngOnInit(): void {
+    this.cargarFacturas();
+    this.cargarResumenFinanciero();
+  }
+
+  cargarFacturas(): void {
+    this.facturasService.getFacturas().subscribe({
+      next: (res) => {
+        const items: FacturaBackend[] = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        if (items.length > 0) {
+          this.facturasData.set(items);
+          if (!this.selected()) {
+            this.selected.set(items[0]);
+          } else {
+            // Actualizar la seleccionada con los nuevos datos
+            const updated = items.find((i) => i.id === this.selected()?.id) || items[0];
+            this.selected.set(updated);
+          }
+        }
+      },
+      error: (e) => console.warn('Error cargando facturas:', e),
+    });
+  }
+
+  cargarResumenFinanciero(): void {
+    this.reportesService.getDashboardKpis().subscribe({
+      next: (res) => {
+        if (res.status === 'success' && res.data) {
+          const fin = res.data.finanzas;
+          this.resumen.set([
+            { label: 'Total Facturado', val: `$${fin.monto_facturado.toLocaleString('es-CL')}`, color: 'var(--c-gray-900)' },
+            { label: 'Recaudado (Conciliado)', val: `$${fin.monto_recaudado.toLocaleString('es-CL')}`, color: 'var(--c-green)' },
+            { label: 'Deuda Pendiente', val: `$${fin.monto_morosidad.toLocaleString('es-CL')}`, color: 'var(--c-amber)' },
+            { label: 'Facturas en Sistema', val: String(this.facturasData().length || 1), color: 'var(--c-blue)' },
+          ]);
+        }
+      },
+    });
+  }
 
   setFiltro(f: EstadoFactura | 'Todos'): void {
     this.filtro.set(f);
   }
 
-  select(factura: Factura): void {
+  select(factura: FacturaBackend): void {
     this.selected.set(factura);
   }
 
-  variant(estado: EstadoFactura): 'green' | 'amber' | 'red' | 'gray' {
+  variant(estado: string): 'green' | 'amber' | 'red' | 'gray' {
     if (estado === 'Pagada') return 'green';
-    if (estado === 'Pendiente') return 'amber';
+    if (estado === 'Pendiente' || estado === 'Emitida') return 'amber';
     if (estado === 'Vencida') return 'red';
     return 'gray';
   }
 
-  folioCorto(folio: string): string {
-    return folio.slice(-8);
+  // RU 22: Anulación con Nota de Crédito
+  anularFactura(): void {
+    const sel = this.selected();
+    if (!sel) return;
+
+    this.facturasService.anularConNotaCredito(sel.id, this.motivoAnulacion()).subscribe({
+      next: (res) => {
+        this.modalAnularAbierto.set(false);
+        this.feedback.set(
+          `Factura ${sel.numero || sel.folio} anulada correctamente. Se emitió Nota de Crédito SII (Track: ${res.nota_credito_dte?.track_id || 'OK'}).`
+        );
+        setTimeout(() => this.feedback.set(null), 7000);
+        this.cargarFacturas();
+        this.cargarResumenFinanciero();
+      },
+      error: (err) => alert(err.error?.message || 'Error al anular la factura.'),
+    });
+  }
+
+  // RU 21: Emisión Masiva / Individual de Boleta y DTE
+  emitirFactura(): void {
+    const cuentaId = this.selected()?.cuenta_id || 1;
+
+    this.facturasService
+      .generarFactura({
+        cuenta_id: cuentaId,
+        periodo: this.periodoEmision(),
+        subsidio: this.subsidioEmision(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.modalEmitirAbierto.set(false);
+          this.feedback.set(
+            `Boleta generada con éxito: ${res.data.numero}. DTE Sincronizado con SII (${res.data.dte?.estado_sii || 'Aceptado'}).`
+          );
+          setTimeout(() => this.feedback.set(null), 7000);
+          this.cargarFacturas();
+          this.cargarResumenFinanciero();
+        },
+        error: (err) => alert(err.error?.message || 'Error al emitir factura: Verifique que exista una lectura válida.'),
+      });
   }
 }

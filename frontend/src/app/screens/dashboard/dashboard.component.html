@@ -5,7 +5,7 @@
 >
   <!-- KPI Cards -->
   <div class="grid grid-cols-4 gap-4 mb-5">
-    @for (kpi of kpis; track kpi.label) {
+    @for (kpi of kpis(); track kpi.label) {
       <app-card
         className="p-4"
         [style.border-top]="kpi.topBorderColor ? '3px solid ' + kpi.topBorderColor : null"
@@ -55,9 +55,9 @@
     </app-card>
 
     <app-card className="p-4">
-      <p class="chart-title font-semibold text-sm mb-3">Estado de Cuentas</p>
+      <p class="chart-title font-semibold text-sm mb-3">Distribución de Solicitudes</p>
       <div class="flex items-center gap-4">
-        <app-pie-chart [segments]="estadoCuentas" [size]="130" centerValue="206k" centerLabel="Clientes"></app-pie-chart>
+        <app-pie-chart [segments]="estadoCuentas" [size]="130" centerValue="SMAPA" centerLabel="Gestión"></app-pie-chart>
         <div class="flex flex-col gap-1.5">
           @for (e of estadoCuentas; track e.name) {
             <div class="flex items-center gap-2 text-xs">
@@ -72,7 +72,7 @@
     <app-card className="p-4">
       <p class="chart-title font-semibold text-sm mb-4">Actividad Hoy</p>
       <div class="flex flex-col gap-4">
-        @for (item of actividadHoy; track item.label) {
+        @for (item of actividadHoy(); track item.label) {
           <div class="flex items-center gap-3">
             <div class="activity-icon w-8 h-8 rounded-lg flex items-center justify-center text-base flex-shrink-0" [style.background]="item.color + '18'">
               {{ item.icon }}
@@ -92,10 +92,10 @@
     <div class="flex items-center justify-between px-5 py-4 table-header-row">
       <div>
         <p class="chart-title font-semibold text-sm">Últimos Reclamos Recibidos</p>
-        <p class="text-xs mt-0.5 page-subtitle-muted">Detalle de reclamos ingresados hoy en Maipú</p>
+        <p class="text-xs mt-0.5 page-subtitle-muted">RU 03 / RU 05 — Captura y asignación de incidencias en Maipú</p>
       </div>
-      <button type="button" class="link-btn text-xs font-semibold flex items-center gap-1">
-        Ver Todos los Reclamos →
+      <button type="button" (click)="cargarDatosBackend()" class="link-btn text-xs font-semibold flex items-center gap-1 hover:underline">
+        🔄 Refrescar datos
       </button>
     </div>
     <table class="w-full text-sm">
@@ -107,7 +107,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (r of reclamos; track r.ticket) {
+        @for (r of reclamos(); track r.ticket) {
           <tr class="table-row">
             <td class="px-5 py-3 font-mono text-xs font-medium cell-ticket">{{ r.ticket }}</td>
             <td class="px-5 py-3 font-medium text-sm cell-strong">{{ r.cliente }}</td>
