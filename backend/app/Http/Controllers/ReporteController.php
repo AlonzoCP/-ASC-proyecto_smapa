@@ -7,6 +7,7 @@ use App\Models\Factura;
 use App\Models\Pago;
 use App\Models\Lectura;
 use App\Models\Cuenta;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -56,7 +57,13 @@ class ReporteController extends Controller
      */
     public function historialConsumos($cuenta_id)
     {
-        $cuenta = Cuenta::with('medidor')->find($cuenta_id);
+        $query = Cuenta::with('medidor')->whereKey($cuenta_id);
+
+        if ($request->user() instanceof Cliente) {
+            $query->where('cliente_id', $request->user()->id);
+        }
+
+        $cuenta = $query->first();
 
         if (!$cuenta || !$cuenta->medidor) {
             return response()->json(['message' => 'Cuenta o medidor no encontrado.'], 404);

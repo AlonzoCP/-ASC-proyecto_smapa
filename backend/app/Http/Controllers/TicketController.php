@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use App\Models\Cliente;
+use App\Models\Cuenta;
 use App\Http\Requests\StoreTicketRequest;
 use Illuminate\Http\Request;
 
@@ -18,10 +20,8 @@ class TicketController extends Controller
         $query = Ticket::with(['cliente', 'cuenta', 'usuario']);
 
         // Si es cliente, solo retorna los tickets asociados a su cuenta/perfil
-        if ($user->rol === 'Cliente') {
-            $query->whereHas('cliente', function ($q) use ($user) {
-                $q->where('email', $user->email);
-            });
+        if ($user instanceof Cliente) {
+            $query->where('cliente_id', $user->id);
         }
 
         $tickets = $query->orderBy('created_at', 'desc')->paginate(15);
@@ -39,6 +39,23 @@ class TicketController extends Controller
     {
         $validated = $request->validated();
 
+        if ($request->user() instanceof Cliente) {
+            $validated['cliente_id'] = $request->user()->id;
+
+            if (!empty($validated['cuenta_id'])) {
+                $ownsAccount = Cuenta::whereKey($validated['cuenta_id'])
+                    ->where('cliente_id', $request->user()->id)
+                    ->exists();
+
+                if (!$ownsAccount) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'La cuenta indicada no pertenece al cliente autenticado.',
+                    ], 403);
+                }
+            }
+        }
+
         // RU 14: Matriz de derivación automática entre departamentos internos
         $departamentoAsignado = match ($validated['categoria'] ?? '') {
             'Cobro Excesivo', 'Facturación', 'Ajuste de Cuenta' => 'Departamento de Facturación y Cobranzas',
@@ -51,7 +68,9 @@ class TicketController extends Controller
 
         $ticket = new Ticket($validated);
         $ticket->numero_ticket = $correlativo;
-        $ticket->usuario_id = $request->user()->id;
+        $ticket->usuario_id = $request->user() instanceof Cliente
+            ? null
+            : $request->user()->id;
         $ticket->departamento_asignado = $departamentoAsignado; // Derivación automática
         $ticket->estado = 'Pendiente';
         $ticket->fecha_creacion = now();
@@ -67,9 +86,15 @@ class TicketController extends Controller
     /**
      * Mostrar detalle de un ticket específico.
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $ticket = Ticket::with(['cliente', 'cuenta', 'usuario'])->find($id);
+        $query = Ticket::with(['cliente', 'cuenta', 'usuario']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->where('cliente_id', $request->user()->id);
+        }
+
+        $ticket = $query->find($id);
 
         if (!$ticket) {
             return response()->json(['message' => 'Ticket no encontrado.'], 404);
@@ -86,6 +111,13 @@ class TicketController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if ($request->user() instanceof Cliente) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Los clientes no pueden modificar tickets existentes.',
+            ], 403);
+        }
+
         $ticket = Ticket::find($id);
 
         if (!$ticket) {
@@ -123,6 +155,13 @@ class TicketController extends Controller
      */
     public function destroy($id)
     {
+        if (request()->user() instanceof Cliente) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Los clientes no pueden eliminar tickets.',
+            ], 403);
+        }
+
         $ticket = Ticket::find($id);
 
         if (!$ticket) {
@@ -208,11 +247,16 @@ class TicketController extends Controller
     /**
      * RU 06: Monitoreo de estado por número de ticket (público / cliente).
      */
-    public function consultarEstado($numero_ticket)
+    public function consultarEstado(Request $request, $numero_ticket)
     {
-        $ticket = Ticket::with(['cliente', 'cuenta'])
-            ->where('numero_ticket', $numero_ticket)
-            ->first();
+        $query = Ticket::with(['cliente', 'cuenta'])
+            ->where('numero_ticket', $numero_ticket);
+
+        if ($request->user() instanceof Cliente) {
+            $query->where('cliente_id', $request->user()->id);
+        }
+
+        $ticket = $query->first();
 
         if (!$ticket) {
             return response()->json(['message' => 'No existe registro para el número de ticket ingresado.'], 404);

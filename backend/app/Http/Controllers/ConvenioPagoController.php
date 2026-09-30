@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ConvenioPago;
 use App\Models\CuotaConvenio;
 use App\Models\Cuenta;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 
 class ConvenioPagoController extends Controller
@@ -20,7 +21,20 @@ class ConvenioPagoController extends Controller
             'cantidad_cuotas' => 'required|integer|min:2|max:36',
         ]);
 
-        $cuenta = Cuenta::find($request->cuenta_id);
+        $cuentaQuery = Cuenta::whereKey($request->cuenta_id);
+
+        if ($request->user() instanceof Cliente) {
+            $cuentaQuery->where('cliente_id', $request->user()->id);
+        }
+
+        $cuenta = $cuentaQuery->first();
+
+        if (!$cuenta) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'La cuenta no pertenece al cliente autenticado.',
+            ], 403);
+        }
 
         if ($cuenta->saldo_actual <= 0) {
             return response()->json(['message' => 'La cuenta no posee deuda para pactar un convenio.'], 422);

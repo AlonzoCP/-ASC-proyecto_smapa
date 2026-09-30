@@ -85,10 +85,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // RU 02, RU 15, RU 16 y RU 28: Reportes y Sucursal Virtual
         Route::get('reportes/dashboard', [ReporteController::class, 'dashboardKpis']);
 
-        // RU 24 y RU 26: Pagos, Convenios y Reposición
-        Route::post('pagos/registrar', [PagoController::class, 'registrarPago']);
-        Route::post('convenios/crear', [ConvenioPagoController::class, 'crearConvenio']);
-
         // RU 27, RU 17 y RU 25: Corte por Morosidad y Notificaciones Masivas
         Route::post('cortes/generar', [OrdenCorteController::class, 'generarOrdenCorte']);
         Route::post('notificaciones/enviar', [NotificacionController::class, 'enviar']);
@@ -120,6 +116,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // RU 24 y RU 26: Pagos, Convenios y Reposición
         Route::get('pagos', [PagoController::class, 'index']);
+        Route::post('pagos/registrar', [PagoController::class, 'registrarPago']);
+        Route::post('convenios/crear', [ConvenioPagoController::class, 'crearConvenio']);
 
         // RU 27, RU 17 y RU 25: Corte por Morosidad y Notificaciones Masivas
         Route::get('cortes', [OrdenCorteController::class, 'index']);

@@ -4,13 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\OrdenCorte;
 use App\Models\Cuenta;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 
 class OrdenCorteController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $ordenes = OrdenCorte::with('cuenta.cliente')
+        $query = OrdenCorte::with('cuenta.cliente');
+
+        if ($request->user() instanceof Cliente) {
+            $query->whereHas('cuenta', function ($q) use ($request) {
+                $q->where('cliente_id', $request->user()->id);
+            });
+        }
+
+        $ordenes = $query
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 

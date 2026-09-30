@@ -14,10 +14,8 @@ class NotificacionController extends Controller
 
         $query = Notificacion::with('cliente');
 
-        if ($user->rol === 'Cliente') {
-            $query->whereHas('cliente', function ($q) use ($user) {
-                $q->where('email', $user->email);
-            });
+        if ($user instanceof Cliente) {
+            $query->where('cliente_id', $user->id);
         }
 
         return response()->json(['status' => 'success', 'data' => $query->paginate(15)]);

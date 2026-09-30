@@ -6,14 +6,23 @@ use App\Models\Pago;
 use App\Models\Cuenta;
 use App\Models\Factura;
 use App\Models\OrdenCorte;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class PagoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pagos = Pago::with(['cuenta.cliente', 'factura'])
+        $query = Pago::with(['cuenta.cliente', 'factura']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->whereHas('cuenta', function ($q) use ($request) {
+                $q->where('cliente_id', $request->user()->id);
+            });
+        }
+
+        $pagos = $query
             ->orderBy('fecha_pago', 'desc')
             ->paginate(15);
 
@@ -32,8 +41,29 @@ class PagoController extends Controller
             'medio_pago'  => 'required|in:Webpay,Transferencia,Caja,Servipag',
         ]);
 
-        $cuenta = Cuenta::find($request->cuenta_id);
+        $cuentaQuery = Cuenta::whereKey($request->cuenta_id);
+
+        if ($request->user() instanceof Cliente) {
+            $cuentaQuery->where('cliente_id', $request->user()->id);
+        }
+
+        $cuenta = $cuentaQuery->first();
+
+        if (!$cuenta) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'La cuenta no pertenece al cliente autenticado.',
+            ], 403);
+        }
+
         $factura = $request->factura_id ? Factura::find($request->factura_id) : null;
+
+        if ($factura && $factura->cuenta_id !== $cuenta->id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'La factura no pertenece a la cuenta indicada.',
+            ], 403);
+        }
 
         // 1. Crear Registro de Pago y Conciliación
         $pago = Pago::create([

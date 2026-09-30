@@ -7,14 +7,23 @@ use App\Models\Cuenta;
 use App\Models\Lectura;
 use App\Models\Tarifa;
 use App\Models\Dte;
+use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class FacturaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $facturas = Factura::with(['cuenta.cliente', 'dte'])
+        $query = Factura::with(['cuenta.cliente', 'dte']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->whereHas('cuenta', function ($q) use ($request) {
+                $q->where('cliente_id', $request->user()->id);
+            });
+        }
+
+        $facturas = $query
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
@@ -159,9 +168,17 @@ class FacturaController extends Controller
         ], 200);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $factura = Factura::with(['cuenta.cliente', 'dte', 'pagos'])->find($id);
+        $query = Factura::with(['cuenta.cliente', 'dte', 'pagos']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->whereHas('cuenta', function ($q) use ($request) {
+                $q->where('cliente_id', $request->user()->id);
+            });
+        }
+
+        $factura = $query->find($id);
         if (!$factura) return response()->json(['message' => 'Factura no encontrada.'], 404);
         return response()->json(['status' => 'success', 'data' => $factura]);
     }
