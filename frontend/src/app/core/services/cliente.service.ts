@@ -110,6 +110,10 @@ export class ClienteService {
     return this.http.put<{ status: string; message: string; data: ClienteBackend }>(`${this.baseUrl}/clientes/${id}`, payload);
   }
 
+  actualizarDetallado(id: number, payload: Record<string, string | number>): Observable<{ status: string; message: string; data: ClienteBackend }> {
+    return this.http.put<{ status: string; message: string; data: ClienteBackend }>(`${this.baseUrl}/clientes/${id}/detallado`, payload);
+  }
+
   verificar(payload: {
     numero_cuenta?: string;
     rut?: string;

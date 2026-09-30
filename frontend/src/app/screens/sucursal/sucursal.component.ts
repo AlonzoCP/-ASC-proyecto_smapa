@@ -12,6 +12,7 @@ import { ReportesService } from '../../core/services/reportes.service';
 import { FacturasService, FacturaBackend } from '../../core/services/facturas.service';
 import { PagosService } from '../../core/services/pagos.service';
 import { TicketBackend, TicketsService } from '../../core/services/tickets.service';
+import { ProfileModalComponent } from '../../shared/components/profile-modal/profile-modal.component';
 
 type TabId = 'inicio' | 'facturas' | 'consumo' | 'convenio' | 'solicitudes';
 
@@ -25,7 +26,7 @@ interface QuickAction {
 @Component({
   selector: 'app-sucursal-screen',
   standalone: true,
-  imports: [CommonModule, FormsModule, CardComponent, BadgeComponent, BarChartComponent],
+  imports: [CommonModule, FormsModule, CardComponent, BadgeComponent, BarChartComponent, ProfileModalComponent],
   templateUrl: './sucursal.component.html',
   styleUrl: './sucursal.component.scss',
 })
@@ -60,6 +61,7 @@ export class SucursalComponent implements OnInit {
   readonly feedback = signal<string | null>(null);
   readonly tickets = signal<TicketBackend[]>([]);
   readonly modalSolicitudAbierta = signal(false);
+  readonly profileOpen = signal(false);
   readonly solicitudForm = signal({ tipo: 'Reclamo' as 'Solicitud' | 'Reclamo' | 'Consulta', categoria: 'Fuga en Red', titulo: '', descripcion: '', prioridad: 'Media' });
 
   // Formulario de pago.

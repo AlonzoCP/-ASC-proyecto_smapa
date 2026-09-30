@@ -1,4 +1,6 @@
-<app-top-nav [active]="screen()" (activeChange)="onScreenChange($event)"></app-top-nav>
+@if (authService.portal() !== 'sucursal_virtual') {
+  <app-top-nav [active]="screen()" (activeChange)="onScreenChange($event)"></app-top-nav>
+}
 
 @if (authService.isAuthenticated()) {
 @switch (screen()) {
@@ -31,7 +33,7 @@
   <main class="landing-page flex-1">
     <section class="landing-hero">
       <div class="landing-copy">
-        <div class="landing-mark" aria-hidden="true">SM</div>
+        <div class="landing-mark"><img src="https://images.seeklogo.com/logo-png/47/1/smapa-logo-png_seeklogo-474837.png" alt="Logo SMAPA" /></div>
         <p class="landing-kicker">Servicio Municipal de Agua Potable y Alcantarillado</p>
         <h1>Gestión de agua conectada para Maipú</h1>
         <p class="landing-description">Accede al entorno que corresponde a tu operación: administra servicios desde el panel interno o consulta tus cuentas en la Sucursal Virtual.</p>

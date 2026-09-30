@@ -103,6 +103,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('medidores/buscar', [MedidorController::class, 'buscar']);
         Route::get('clientes', [ClienteController::class, 'index']);
         Route::put('clientes/{cliente}', [ClienteController::class, 'update']);
+        Route::put('clientes/{cliente}/detallado', [ClienteController::class, 'updateDetailed']);
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
         Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
     });

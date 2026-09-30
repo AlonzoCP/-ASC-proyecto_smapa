@@ -31,12 +31,13 @@
         <div class="portal-avatar w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold">
           {{ authService.currentUser() ? authService.currentUser()!.nombre.charAt(0) : '?' }}
         </div>
-        <div>
+        <button type="button" class="text-left" (click)="profileOpen.set(true)" title="Ver perfil">
           <p class="text-sm font-medium portal-user-name">
             {{ authService.currentUser() ? (authService.currentUser()!.nombre + ' ' + authService.currentUser()!.apellido) : 'Cliente' }}
           </p>
           <p class="text-xs portal-user-sub">Cta. {{ cuenta()?.numero_cuenta || 'Sin cuenta asociada' }}</p>
-        </div>
+        </button>
+        <button type="button" class="portal-logout" (click)="authService.logout().subscribe()" title="Cerrar sesión" aria-label="Cerrar sesión">↪</button>
       </div>
     </div>
   </div>
@@ -231,6 +232,8 @@
     }
   </div>
 </div>
+
+@if (profileOpen()) { <app-profile-modal (close)="profileOpen.set(false)"></app-profile-modal> }
 
 @if (modalSolicitudAbierta()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"><div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6"><div class="flex justify-between items-center mb-5"><h3 class="font-bold text-lg text-slate-900">Nueva solicitud o reclamo</h3><button type="button" (click)="modalSolicitudAbierta.set(false)">×</button></div><div class="space-y-3"><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().tipo" (ngModelChange)="updateSolicitud('tipo', $event)"><option value="Reclamo">Reclamo</option><option value="Solicitud">Solicitud</option><option value="Consulta">Consulta</option></select><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().categoria" (ngModelChange)="updateSolicitud('categoria', $event)"><option>Fuga en Red</option><option>Facturación</option><option>Baja Presión</option><option>Cambio de Medidor</option><option>Calidad de Agua</option></select><input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Título" [ngModel]="solicitudForm().titulo" (ngModelChange)="updateSolicitud('titulo', $event)" /><textarea class="w-full border border-slate-300 rounded-lg p-2 text-sm" rows="5" placeholder="Describe el problema o solicitud (mínimo 10 caracteres)" [ngModel]="solicitudForm().descripcion" (ngModelChange)="updateSolicitud('descripcion', $event)"></textarea><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().prioridad" (ngModelChange)="updateSolicitud('prioridad', $event)"><option>Baja</option><option>Media</option><option>Alta</option><option>Urgente</option></select></div><div class="flex justify-end gap-2 mt-6"><button type="button" class="px-4 py-2 text-sm" (click)="modalSolicitudAbierta.set(false)">Cancelar</button><button type="button" class="pay-btn px-4 py-2 rounded-lg text-sm font-bold text-white" (click)="enviarSolicitud()">Enviar solicitud</button></div></div></div>

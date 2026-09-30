@@ -250,7 +250,8 @@
 @if (modalEdicionAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
-      <div class="flex items-center justify-between mb-5"><h3 class="text-lg font-bold text-slate-900">Editar información del cliente</h3><button type="button" (click)="modalEdicionAbierto.set(false)" class="text-slate-400 text-xl">×</button></div>
+      <div class="flex items-center justify-between mb-5"><div><h3 class="text-lg font-bold text-slate-900">Editar información del cliente</h3><p class="text-xs text-slate-500 mt-1">{{ modoEdicionDetallada() ? 'Edición completa de cuenta y medidor' : 'Datos personales' }}</p></div><button type="button" (click)="modalEdicionAbierto.set(false)" class="text-slate-400 text-xl">×</button></div>
+      @if (!modoEdicionDetallada()) {
       <div class="grid grid-cols-2 gap-3">
         <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Nombre" [ngModel]="edicionForm().nombre" (ngModelChange)="updateEdicion('nombre', $event)" />
         <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Apellido paterno" [ngModel]="edicionForm().apellido_paterno" (ngModelChange)="updateEdicion('apellido_paterno', $event)" />
@@ -260,6 +261,32 @@
         <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Comuna" [ngModel]="edicionForm().comuna" (ngModelChange)="updateEdicion('comuna', $event)" />
         <input class="col-span-2 w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Dirección" [ngModel]="edicionForm().direccion" (ngModelChange)="updateEdicion('direccion', $event)" />
       </div>
+      <button type="button" class="mt-4 text-xs font-bold text-blue-700" (click)="modoEdicionDetallada.set(true)">Abrir edición detallada de cuenta y medidor</button>
+      } @else {
+      <div class="grid grid-cols-2 gap-3">
+        <input class="field" placeholder="Nombre" [ngModel]="edicionDetallada().nombre" (ngModelChange)="updateEdicionDetallada('nombre', $event)" />
+        <input class="field" placeholder="Apellido paterno" [ngModel]="edicionDetallada().apellido_paterno" (ngModelChange)="updateEdicionDetallada('apellido_paterno', $event)" />
+        <input class="field" placeholder="Apellido materno" [ngModel]="edicionDetallada().apellido_materno" (ngModelChange)="updateEdicionDetallada('apellido_materno', $event)" />
+        <input class="field" type="email" placeholder="Correo" [ngModel]="edicionDetallada().email" (ngModelChange)="updateEdicionDetallada('email', $event)" />
+        <input class="field" placeholder="Teléfono" [ngModel]="edicionDetallada().telefono" (ngModelChange)="updateEdicionDetallada('telefono', $event)" />
+        <input class="field" placeholder="Comuna" [ngModel]="edicionDetallada().comuna" (ngModelChange)="updateEdicionDetallada('comuna', $event)" />
+        <input class="field col-span-2" placeholder="Dirección" [ngModel]="edicionDetallada().direccion" (ngModelChange)="updateEdicionDetallada('direccion', $event)" />
+        <input class="field col-span-2" placeholder="Dirección del servicio" [ngModel]="edicionDetallada().direccion_servicio" (ngModelChange)="updateEdicionDetallada('direccion_servicio', $event)" />
+        <input class="field" placeholder="Comuna del servicio" [ngModel]="edicionDetallada().comuna_servicio" (ngModelChange)="updateEdicionDetallada('comuna_servicio', $event)" />
+        <select class="field" [ngModel]="edicionDetallada().tipo_servicio" (ngModelChange)="updateEdicionDetallada('tipo_servicio', $event)"><option>Residencial</option><option>Comercial</option><option>Industrial</option></select>
+        <input class="field" placeholder="N° factibilidad" [ngModel]="edicionDetallada().numero_factibilidad" (ngModelChange)="updateEdicionDetallada('numero_factibilidad', $event)" />
+        <input class="field" placeholder="Proyecto aprobado" [ngModel]="edicionDetallada().proyecto_aprobado" (ngModelChange)="updateEdicionDetallada('proyecto_aprobado', $event)" />
+        <input class="field" placeholder="N° aprobación" [ngModel]="edicionDetallada().numero_aprobacion" (ngModelChange)="updateEdicionDetallada('numero_aprobacion', $event)" />
+        <input class="field" type="date" [ngModel]="edicionDetallada().fecha_aprobacion" (ngModelChange)="updateEdicionDetallada('fecha_aprobacion', $event)" />
+        <input class="field" placeholder="Serie del medidor" [ngModel]="edicionDetallada().numero_serie" (ngModelChange)="updateEdicionDetallada('numero_serie', $event)" />
+        <input class="field" placeholder="Marca" [ngModel]="edicionDetallada().marca" (ngModelChange)="updateEdicionDetallada('marca', $event)" />
+        <input class="field" placeholder="Modelo" [ngModel]="edicionDetallada().modelo" (ngModelChange)="updateEdicionDetallada('modelo', $event)" />
+        <input class="field" placeholder="Tipo de medidor" [ngModel]="edicionDetallada().tipo_medidor" (ngModelChange)="updateEdicionDetallada('tipo_medidor', $event)" />
+        <input class="field" type="date" [ngModel]="edicionDetallada().fecha_instalacion" (ngModelChange)="updateEdicionDetallada('fecha_instalacion', $event)" />
+        <input class="field" type="number" min="0" placeholder="Lectura inicial" [ngModel]="edicionDetallada().lectura_inicial" (ngModelChange)="updateEdicionDetallada('lectura_inicial', +$event)" />
+      </div>
+      <button type="button" class="mt-4 text-xs font-bold text-blue-700" (click)="modoEdicionDetallada.set(false)">← Volver a edición básica</button>
+      }
       <div class="flex justify-end gap-2 mt-6"><button type="button" class="px-4 py-2 text-sm text-slate-600" (click)="modalEdicionAbierto.set(false)">Cancelar</button><button type="button" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg" [disabled]="guardandoEdicion()" (click)="guardarEdicion()">{{ guardandoEdicion() ? 'Guardando...' : 'Guardar cambios' }}</button></div>
     </div>
   </div>

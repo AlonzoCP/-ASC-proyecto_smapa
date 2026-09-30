@@ -23,7 +23,7 @@ class ClienteController extends Controller
         $termino = $request->query('termino');
 
         // Búsqueda flexible por RUT, nombre o email en Cliente, o por Número de Cuenta
-        $clientes = Cliente::with('cuentas')
+        $clientes = Cliente::with('cuentas.medidor')
             ->where('rut', 'LIKE', "%{$termino}%")
             ->orWhere('email', 'LIKE', "%{$termino}%")
             ->orWhere('nombre', 'LIKE', "%{$termino}%")
@@ -112,13 +112,13 @@ class ClienteController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => Cliente::with('cuentas')->paginate(15),
+            'data' => Cliente::with('cuentas.medidor')->paginate(15),
         ]);
     }
 
     public function show($id)
     {
-        $cliente = Cliente::with('cuentas')->find($id);
+        $cliente = Cliente::with('cuentas.medidor')->find($id);
         if (!$cliente) return response()->json(['message' => 'Cliente no encontrado'], 404);
         return response()->json($cliente);
     }
@@ -153,6 +153,65 @@ class ClienteController extends Controller
             'status' => 'success',
             'message' => 'Información del cliente actualizada correctamente.',
             'data' => $cliente->fresh()->load('cuentas'),
+        ]);
+    }
+
+    public function updateDetailed(Request $request, Cliente $cliente)
+    {
+        $validated = $request->validate([
+            'nombre' => 'required|string|max:100',
+            'apellido_paterno' => 'required|string|max:100',
+            'apellido_materno' => 'required|string|max:100',
+            'email' => ['required', 'email', 'max:150', Rule::unique('clientes')->ignore($cliente->id)],
+            'telefono' => 'required|string|max:30',
+            'direccion' => 'required|string|max:200',
+            'comuna' => 'required|string|max:100',
+            'direccion_servicio' => 'required|string|max:200',
+            'comuna_servicio' => 'required|string|max:100',
+            'tipo_servicio' => 'required|in:Residencial,Comercial,Industrial',
+            'numero_factibilidad' => 'nullable|string|max:100',
+            'proyecto_aprobado' => 'nullable|string|max:150',
+            'numero_aprobacion' => 'nullable|string|max:100',
+            'fecha_aprobacion' => 'nullable|date',
+            'numero_serie' => 'required|string|max:100',
+            'marca' => 'required|string|max:100',
+            'modelo' => 'required|string|max:100',
+            'tipo_medidor' => 'required|string|max:100',
+            'fecha_instalacion' => 'required|date',
+            'lectura_inicial' => 'required|numeric|min:0',
+        ]);
+
+        $cliente->update(collect($validated)->only([
+            'nombre', 'apellido_paterno', 'apellido_materno', 'email', 'telefono', 'direccion', 'comuna',
+        ])->all());
+
+        $cuenta = $cliente->cuentas()->with('medidor')->first();
+        if (!$cuenta) {
+            return response()->json(['message' => 'El cliente no tiene una cuenta asociada.'], 422);
+        }
+
+        $cuenta->update(collect($validated)->only([
+            'direccion_servicio', 'comuna_servicio', 'tipo_servicio', 'numero_factibilidad',
+            'proyecto_aprobado', 'numero_aprobacion', 'fecha_aprobacion',
+        ])->mapWithKeys(fn ($value, $key) => [$key === 'comuna_servicio' ? 'comuna' : $key])->all());
+
+        if (!$cuenta->medidor) {
+            return response()->json(['message' => 'La cuenta no tiene un medidor asociado.'], 422);
+        }
+
+        $cuenta->medidor->update([
+            'numero_serie' => $validated['numero_serie'],
+            'marca' => $validated['marca'],
+            'modelo' => $validated['modelo'],
+            'tipo' => $validated['tipo_medidor'],
+            'fecha_instalacion' => $validated['fecha_instalacion'],
+            'lectura_inicial' => $validated['lectura_inicial'],
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Información detallada actualizada correctamente.',
+            'data' => $cliente->fresh()->load('cuentas.medidor'),
         ]);
     }
 

@@ -20,6 +20,13 @@ interface SummaryStat {
   color: string;
 }
 
+interface DetailedClientForm {
+  nombre: string; apellido_paterno: string; apellido_materno: string; email: string; telefono: string; direccion: string; comuna: string;
+  direccion_servicio: string; comuna_servicio: string; tipo_servicio: string; numero_factibilidad: string; proyecto_aprobado: string;
+  numero_aprobacion: string; fecha_aprobacion: string; numero_serie: string; marca: string; modelo: string; tipo_medidor: string;
+  fecha_instalacion: string; lectura_inicial: number;
+}
+
 @Component({
   selector: 'app-cliente-screen',
   standalone: true,
@@ -50,6 +57,7 @@ export class ClienteComponent implements OnInit {
   readonly modalReclamoAbierto = signal(false);
   readonly modalConvenioAbierto = signal(false);
   readonly modalEdicionAbierto = signal(false);
+  readonly modoEdicionDetallada = signal(false);
   readonly guardandoEdicion = signal(false);
 
   // Formulario Reclamo
@@ -70,6 +78,9 @@ export class ClienteComponent implements OnInit {
 
   readonly feedbackMsg = signal<string | null>(null);
   readonly edicionForm = signal({ nombre: '', apellido_paterno: '', apellido_materno: '', email: '', telefono: '', direccion: '', comuna: '' });
+  readonly edicionDetallada = signal<DetailedClientForm>({
+    nombre: '', apellido_paterno: '', apellido_materno: '', email: '', telefono: '', direccion: '', comuna: '', direccion_servicio: '', comuna_servicio: '', tipo_servicio: 'Residencial', numero_factibilidad: '', proyecto_aprobado: '', numero_aprobacion: '', fecha_aprobacion: '', numero_serie: '', marca: '', modelo: '', tipo_medidor: '', fecha_instalacion: '', lectura_inicial: 0,
+  });
 
   readonly tabs: { id: TabId; label: string }[] = [
     { id: 'lecturas', label: 'Historial de Lecturas' },
@@ -166,6 +177,14 @@ export class ClienteComponent implements OnInit {
       direccion: cliente.direccion,
       comuna: cliente.comuna,
     });
+    const cuenta = cliente.cuentas?.[0];
+    this.edicionDetallada.set({
+      ...this.edicionForm(),
+      direccion_servicio: cuenta?.direccion_servicio || '', comuna_servicio: cuenta?.comuna || '', tipo_servicio: cuenta?.tipo_servicio || 'Residencial',
+      numero_factibilidad: (cuenta as any)?.numero_factibilidad || '', proyecto_aprobado: (cuenta as any)?.proyecto_aprobado || '', numero_aprobacion: (cuenta as any)?.numero_aprobacion || '', fecha_aprobacion: (cuenta as any)?.fecha_aprobacion || '',
+      numero_serie: cuenta?.medidor?.numero_serie || '', marca: cuenta?.medidor?.marca || '', modelo: cuenta?.medidor?.modelo || '', tipo_medidor: cuenta?.medidor?.tipo || '', fecha_instalacion: cuenta?.medidor?.fecha_instalacion || '', lectura_inicial: Number(cuenta?.medidor?.lectura_inicial || 0),
+    });
+    this.modoEdicionDetallada.set(false);
     this.modalEdicionAbierto.set(true);
   }
 
@@ -173,7 +192,10 @@ export class ClienteComponent implements OnInit {
     const cliente = this.clienteActual();
     if (!cliente) return;
     this.guardandoEdicion.set(true);
-    this.clienteService.actualizar(cliente.id, this.edicionForm()).subscribe({
+    const request = this.modoEdicionDetallada()
+      ? this.clienteService.actualizarDetallado(cliente.id, { ...this.edicionDetallada() })
+      : this.clienteService.actualizar(cliente.id, this.edicionForm());
+    request.subscribe({
       next: (res) => {
         this.guardandoEdicion.set(false);
         this.modalEdicionAbierto.set(false);
@@ -190,6 +212,10 @@ export class ClienteComponent implements OnInit {
 
   updateEdicion(field: keyof ReturnType<typeof this.edicionForm>, value: string): void {
     this.edicionForm.update((current) => ({ ...current, [field]: value }));
+  }
+
+  updateEdicionDetallada(field: keyof DetailedClientForm, value: string | number): void {
+    this.edicionDetallada.update((current) => ({ ...current, [field]: value }));
   }
 
   cargarDatosCliente(clienteId: number): void {

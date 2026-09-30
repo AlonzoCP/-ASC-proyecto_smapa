@@ -37,7 +37,7 @@ type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion
 export class AppComponent implements OnInit {
   readonly authService = inject(AuthService);
 
-  readonly screen = signal<ScreenId>('dashboard');
+  readonly screen = signal<ScreenId>(this.getStoredScreen());
   readonly landingLoginOpen = signal(false);
   readonly landingPortal = signal<'interno' | 'cliente'>('interno');
 
@@ -65,10 +65,25 @@ export class AppComponent implements OnInit {
     if (this.authService.portal() === 'gestion_interna' && requestedScreen === 'sucursal') return;
     if (requestedScreen === 'personal' && this.authService.role() !== 'Administrador') return;
     this.screen.set(requestedScreen);
+    this.persistScreen(requestedScreen);
   }
 
   openLandingLogin(portal: 'interno' | 'cliente'): void {
     this.landingPortal.set(portal);
     this.landingLoginOpen.set(true);
+  }
+
+  private getStoredScreen(): ScreenId {
+    try {
+      const stored = localStorage.getItem('smapa_active_screen');
+      const valid: ScreenId[] = ['dashboard', 'clientes', 'tickets', 'lecturas', 'facturacion', 'personal', 'enrolamiento', 'sucursal'];
+      return stored && valid.includes(stored as ScreenId) ? stored as ScreenId : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  }
+
+  private persistScreen(screen: ScreenId): void {
+    try { localStorage.setItem('smapa_active_screen', screen); } catch { /* storage unavailable */ }
   }
 }

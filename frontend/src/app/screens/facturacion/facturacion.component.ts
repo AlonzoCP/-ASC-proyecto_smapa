@@ -7,6 +7,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { Factura, EstadoFactura } from '../../shared/models/models';
 import { FacturasService, FacturaBackend } from '../../core/services/facturas.service';
 import { ReportesService } from '../../core/services/reportes.service';
+import { ClienteService, CuentaBackend } from '../../core/services/cliente.service';
 
 interface DesgloseRow {
   label: string;
@@ -30,6 +31,7 @@ interface ResumenKpi {
 export class FacturacionComponent implements OnInit {
   private readonly facturasService = inject(FacturasService);
   private readonly reportesService = inject(ReportesService);
+  private readonly clienteService = inject(ClienteService);
 
   readonly facturasData = signal<FacturaBackend[]>([]);
   readonly filtros: (EstadoFactura | 'Todos')[] = ['Todos', 'Pendiente', 'Pagada', 'Vencida', 'Anulada'];
@@ -54,6 +56,8 @@ export class FacturacionComponent implements OnInit {
   readonly modalEmitirAbierto = signal(false);
   readonly periodoEmision = signal(new Date().toISOString().slice(0, 7));
   readonly subsidioEmision = signal(0);
+  readonly cuentas = signal<CuentaBackend[]>([]);
+  readonly cuentaEmision = signal<number | null>(null);
 
   readonly filtered = computed(() => {
     const f = this.filtro();
@@ -79,6 +83,14 @@ export class FacturacionComponent implements OnInit {
   ngOnInit(): void {
     this.cargarFacturas();
     this.cargarResumenFinanciero();
+    this.cargarCuentas();
+  }
+
+  cargarCuentas(): void {
+    this.clienteService.listar().subscribe({
+      next: (res) => this.cuentas.set(res.data?.data?.flatMap((cliente: any) => cliente.cuentas || []) || []),
+      error: () => this.cuentas.set([]),
+    });
   }
 
   cargarFacturas(): void {
@@ -152,7 +164,7 @@ export class FacturacionComponent implements OnInit {
 
   // Emisión masiva o individual de boleta y DTE.
   emitirFactura(): void {
-    const cuentaId = this.selected()?.cuenta_id;
+    const cuentaId = this.cuentaEmision() || this.selected()?.cuenta_id;
     if (!cuentaId) return;
 
     this.facturasService
