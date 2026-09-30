@@ -1,0 +1,43 @@
+<app-page-shell title="Atención de Tickets" subtitle="Asignación, seguimiento y resolución de solicitudes de clientes">
+  @if (feedback()) { <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm">{{ feedback() }}</div> }
+  @if (error()) { <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">{{ error() }}</div> }
+
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex gap-2">
+      <select class="field" [ngModel]="estadoFilter()" (ngModelChange)="estadoFilter.set($event); cargar()">
+        <option value="">Todos los estados</option><option value="Pendiente">Pendiente</option><option value="En Proceso">En Proceso</option><option value="Resuelto">Resuelto</option><option value="Cerrado">Cerrado</option>
+      </select>
+      <button type="button" class="btn-secondary" (click)="cargar()">Actualizar</button>
+    </div>
+    @if (loading()) { <span class="text-xs text-slate-500">Cargando...</span> }
+  </div>
+
+  <div class="grid grid-cols-5 gap-4">
+    <app-card className="col-span-3 overflow-hidden">
+      <table class="w-full text-sm"><thead><tr class="table-head-row"><th class="cell-head">TICKET</th><th class="cell-head">CLIENTE</th><th class="cell-head">ASUNTO</th><th class="cell-head">ESTADO</th></tr></thead><tbody>
+        @for (ticket of tickets(); track ticket.id) {
+          <tr class="table-row cursor-pointer" [class.selected-row]="selected()?.id === ticket.id" (click)="seleccionar(ticket)">
+            <td class="cell-ticket">{{ ticket.numero_ticket }}</td>
+            <td class="cell-main">{{ ticket.cliente?.nombre }} {{ ticket.cliente?.apellido_paterno }}<small>{{ ticket.cuenta?.numero_cuenta || 'Sin cuenta' }}</small></td>
+            <td class="cell-muted">{{ ticket.titulo }}<small>{{ ticket.categoria }}</small></td>
+            <td><app-badge [label]="ticket.estado" [variant]="ticket.estado === 'Resuelto' || ticket.estado === 'Cerrado' ? 'green' : ticket.estado === 'Pendiente' ? 'amber' : 'blue'"></app-badge></td>
+          </tr>
+        } @empty { <tr><td colspan="4" class="empty">No hay tickets para este filtro.</td></tr> }
+      </tbody></table>
+    </app-card>
+
+    <app-card className="col-span-2 p-5">
+      @if (selected(); as ticket) {
+        <div class="mb-4"><p class="text-xs font-bold text-blue-600 uppercase">{{ ticket.numero_ticket }}</p><h2 class="text-lg font-bold text-slate-900 mt-1">{{ ticket.titulo }}</h2><p class="text-xs text-slate-500 mt-1">{{ ticket.descripcion }}</p></div>
+        <div class="space-y-3">
+          <label class="field-label">Departamento</label><input class="field w-full" [ngModel]="departamento()" (ngModelChange)="departamento.set($event)" placeholder="Área responsable" />
+          <label class="field-label">Prioridad</label><select class="field w-full" [ngModel]="prioridad()" (ngModelChange)="prioridad.set($event)"><option>Baja</option><option>Media</option><option>Alta</option><option>Urgente</option></select>
+          <button type="button" class="btn-primary w-full" (click)="asignar()">Asignar ticket</button>
+          <label class="field-label">Respuesta / avance</label><textarea class="field w-full" rows="4" [ngModel]="respuesta()" (ngModelChange)="respuesta.set($event)" placeholder="Describe la gestión realizada"></textarea>
+          <select class="field w-full" [ngModel]="estadoResolucion()" (ngModelChange)="estadoResolucion.set($event)"><option>En Proceso</option><option>Resuelto</option><option>Cerrado</option></select>
+          <button type="button" class="btn-secondary w-full" (click)="resolver()">Guardar avance</button>
+        </div>
+      } @else { <div class="empty detail-empty">Selecciona un ticket para gestionarlo.</div> }
+    </app-card>
+  </div>
+</app-page-shell>

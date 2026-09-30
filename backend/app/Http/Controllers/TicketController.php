@@ -162,6 +162,13 @@ class TicketController extends Controller
             ], 403);
         }
 
+        if (request()->user()->rol !== 'Administrador') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Solo un Administrador puede eliminar tickets.',
+            ], 403);
+        }
+
         $ticket = Ticket::find($id);
 
         if (!$ticket) {

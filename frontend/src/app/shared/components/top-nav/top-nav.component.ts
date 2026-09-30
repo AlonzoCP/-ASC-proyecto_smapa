@@ -22,7 +22,8 @@ export class TopNavComponent {
       return SCREENS.filter((screen) => screen.id === 'sucursal');
     }
     if (portal === 'gestion_interna') {
-      return SCREENS.filter((screen) => screen.id !== 'sucursal');
+      const role = this.authService.role();
+      return SCREENS.filter((screen) => screen.id !== 'sucursal' && (screen.id !== 'personal' || role === 'Administrador'));
     }
     return [];
   });

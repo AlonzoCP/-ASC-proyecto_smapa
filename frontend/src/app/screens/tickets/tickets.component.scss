@@ -1,0 +1,16 @@
+:host { display: contents; }
+.field { border: 1px solid var(--c-gray-200); border-radius: 0.6rem; padding: 0.55rem 0.7rem; font-size: 0.8rem; background: var(--c-white); color: var(--c-gray-900); }
+.field-label { display: block; color: var(--c-gray-500); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.btn-primary { background: var(--c-blue); color: white; border-radius: 0.6rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 700; }
+.btn-secondary { background: var(--c-gray-100); color: var(--c-gray-700); border-radius: 0.6rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 600; }
+.table-head-row { background: var(--c-gray-50); }
+.cell-head { padding: 0.8rem 1rem; text-align: left; font-size: 0.68rem; color: var(--c-gray-500); }
+.table-row { border-top: 1px solid var(--c-gray-100); }
+.table-row:hover, .selected-row { background: var(--c-blue-muted); }
+.table-row td { padding: 0.8rem 1rem; }
+.cell-ticket { color: var(--c-blue); font-family: monospace; font-size: 0.75rem; font-weight: 700; }
+.cell-main { color: var(--c-gray-900); font-weight: 700; }
+.cell-muted { color: var(--c-gray-600); }
+small { display: block; color: var(--c-gray-400); font-size: 0.68rem; font-weight: 400; margin-top: 0.2rem; }
+.empty { padding: 2rem; text-align: center; color: var(--c-gray-400); font-size: 0.8rem; }
+.detail-empty { min-height: 20rem; display: flex; align-items: center; justify-content: center; }

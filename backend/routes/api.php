@@ -14,6 +14,7 @@ use App\Http\Controllers\SuscripcionPagoController;
 use App\Http\Controllers\OrdenCorteController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\PersonalController;
 
 // -------------------------------------------------------------
 // Rutas Públicas
@@ -67,6 +68,29 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('tickets/{id}', [TicketController::class, 'show']);
         Route::get('notificaciones', [NotificacionController::class, 'index']);
         Route::get('cortes', [OrdenCorteController::class, 'index']);
+    });
+
+    // =========================================================
+    // Panel Interno: tickets operativos
+    // =========================================================
+    Route::prefix('interno')->middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
+        Route::get('tickets', [TicketController::class, 'index']);
+        Route::get('tickets/{id}', [TicketController::class, 'show']);
+        Route::patch('tickets/{id}', [TicketController::class, 'update']);
+        Route::patch('tickets/{id}/asignar', [TicketController::class, 'asignar']);
+        Route::patch('tickets/{id}/resolver', [TicketController::class, 'resolver']);
+    });
+
+    // =========================================================
+    // Panel Interno: administración de personal
+    // =========================================================
+    Route::prefix('interno/personal')->middleware(['portal:interno', 'role:Administrador'])->group(function () {
+        Route::get('/', [PersonalController::class, 'index']);
+        Route::post('/', [PersonalController::class, 'store']);
+        Route::get('/{id}', [PersonalController::class, 'show']);
+        Route::put('/{id}', [PersonalController::class, 'update']);
+        Route::patch('/{id}/estado', [PersonalController::class, 'toggleEstado']);
+        Route::delete('/{id}', [PersonalController::class, 'destroy']);
     });
 
     // RU 04: Búsqueda y Verificación de Identidad del Cliente

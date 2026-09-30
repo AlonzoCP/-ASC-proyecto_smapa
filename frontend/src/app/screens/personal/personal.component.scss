@@ -1,0 +1,15 @@
+:host { display: contents; }
+.field { border: 1px solid var(--c-gray-200); border-radius: 0.6rem; padding: 0.55rem 0.7rem; font-size: 0.8rem; background: var(--c-white); color: var(--c-gray-900); }
+.btn-primary { background: var(--c-blue); color: white; border-radius: 0.6rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 700; }
+.btn-secondary { background: var(--c-gray-100); color: var(--c-gray-700); border-radius: 0.6rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 600; }
+.table-head-row { background: var(--c-gray-50); }
+.cell-head { padding: 0.8rem 1rem; text-align: left; font-size: 0.68rem; color: var(--c-gray-500); letter-spacing: 0.04em; }
+.table-row { border-top: 1px solid var(--c-gray-100); }
+.table-row td { padding: 0.8rem 1rem; }
+.cell-main { color: var(--c-gray-900); font-weight: 700; }
+.cell-muted { color: var(--c-gray-500); font-size: 0.78rem; }
+.action-link { color: var(--c-blue); font-size: 0.75rem; font-weight: 700; margin-left: 0.8rem; }
+.empty { padding: 2rem; text-align: center; color: var(--c-gray-400); font-size: 0.8rem; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgb(15 23 42 / 0.55); padding: 1rem; }
+.modal-panel { width: min(100%, 34rem); background: white; border-radius: 1rem; padding: 1.4rem; box-shadow: 0 20px 50px rgb(15 23 42 / 0.2); }
+.close-btn { color: var(--c-gray-500); font-size: 1.5rem; line-height: 1; }

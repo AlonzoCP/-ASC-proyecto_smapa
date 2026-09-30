@@ -45,6 +45,10 @@ export class TicketsService {
     return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/tickets`);
   }
 
+  getInternalTickets(): Observable<{ status: string; data: { data: TicketBackend[] } | TicketBackend[] }> {
+    return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/interno/tickets`);
+  }
+
   getPortalTickets(): Observable<{ status: string; data: { data: TicketBackend[] } | TicketBackend[] }> {
     return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/cliente/tickets`);
   }
@@ -108,6 +112,26 @@ export class TicketsService {
   ): Observable<{ status: string; message: string; data: TicketBackend }> {
     return this.http.patch<{ status: string; message: string; data: TicketBackend }>(
       `${this.baseUrl}/tickets/${id}/resolver`,
+      payload
+    );
+  }
+
+  asignarInternal(
+    id: number | string,
+    payload: { departamento_asignado: string; usuario_id?: number; prioridad?: string }
+  ): Observable<{ status: string; message: string; data: TicketBackend }> {
+    return this.http.patch<{ status: string; message: string; data: TicketBackend }>(
+      `${this.baseUrl}/interno/tickets/${id}/asignar`,
+      payload
+    );
+  }
+
+  resolverInternal(
+    id: number | string,
+    payload: { respuesta: string; estado: 'En Proceso' | 'Resuelto' | 'Cerrado' }
+  ): Observable<{ status: string; message: string; data: TicketBackend }> {
+    return this.http.patch<{ status: string; message: string; data: TicketBackend }>(
+      `${this.baseUrl}/interno/tickets/${id}/resolver`,
       payload
     );
   }

@@ -1,0 +1,60 @@
+<app-page-shell title="Administración de Personal" subtitle="Altas, edición y estado de usuarios internos">
+  @if (feedback()) {
+    <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm">{{ feedback() }}</div>
+  }
+  @if (error()) {
+    <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">{{ error() }}</div>
+  }
+
+  <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+    <div class="flex gap-2">
+      <input class="field" placeholder="Buscar nombre, correo o área" [ngModel]="search()" (ngModelChange)="search.set($event)" (keyup.enter)="cargar()" />
+      <select class="field" [ngModel]="rolFilter()" (ngModelChange)="rolFilter.set($event); cargar()">
+        <option value="">Todos los roles</option>
+        <option value="Administrador">Administrador</option>
+        <option value="Trabajador">Trabajador</option>
+      </select>
+      <button type="button" class="btn-secondary" (click)="cargar()">Buscar</button>
+    </div>
+    <button type="button" class="btn-primary" (click)="nuevo()">+ Nuevo usuario</button>
+  </div>
+
+  <app-card className="overflow-hidden">
+    <table class="w-full text-sm">
+      <thead><tr class="table-head-row">
+        <th class="cell-head">PERSONA</th><th class="cell-head">CORREO</th><th class="cell-head">ROL</th><th class="cell-head">DEPARTAMENTO</th><th class="cell-head">ESTADO</th><th class="cell-head text-right">ACCIONES</th>
+      </tr></thead>
+      <tbody>
+        @for (user of personal(); track user.id) {
+          <tr class="table-row">
+            <td class="cell-main">{{ user.nombre }} {{ user.apellido }}</td>
+            <td class="cell-muted">{{ user.email }}</td>
+            <td><app-badge [label]="user.rol" [variant]="user.rol === 'Administrador' ? 'blue' : 'gray'"></app-badge></td>
+            <td class="cell-muted">{{ user.departamento }}</td>
+            <td><app-badge [label]="user.estado ? 'Activo' : 'Inactivo'" [variant]="user.estado ? 'green' : 'red'"></app-badge></td>
+            <td class="text-right"><button type="button" class="action-link" (click)="editar(user)">Editar</button><button type="button" class="action-link" (click)="cambiarEstado(user)">{{ user.estado ? 'Desactivar' : 'Activar' }}</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">No hay usuarios que coincidan con los filtros.</td></tr>
+        }
+      </tbody>
+    </table>
+  </app-card>
+</app-page-shell>
+
+@if (modalOpen()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between mb-5"><h2 class="text-lg font-bold text-slate-900">{{ selected() ? 'Editar usuario' : 'Nuevo usuario interno' }}</h2><button type="button" class="close-btn" (click)="modalOpen.set(false)">×</button></div>
+      <div class="grid grid-cols-2 gap-3">
+        <input class="field" placeholder="Nombre" [ngModel]="form().nombre" (ngModelChange)="updateField('nombre', $event)" />
+        <input class="field" placeholder="Apellido" [ngModel]="form().apellido" (ngModelChange)="updateField('apellido', $event)" />
+        <input class="field col-span-2" type="email" placeholder="Correo institucional" [ngModel]="form().email" (ngModelChange)="updateField('email', $event)" />
+        @if (!selected()) { <input class="field col-span-2" type="password" placeholder="Contraseña inicial" [ngModel]="form().password" (ngModelChange)="updateField('password', $event)" /> }
+        <select class="field" [ngModel]="form().rol" (ngModelChange)="updateField('rol', $event)"><option value="Trabajador">Trabajador</option><option value="Administrador">Administrador</option></select>
+        <input class="field" placeholder="Departamento" [ngModel]="form().departamento" (ngModelChange)="updateField('departamento', $event)" />
+      </div>
+      <div class="flex justify-end gap-2 mt-6"><button type="button" class="btn-secondary" (click)="modalOpen.set(false)">Cancelar</button><button type="button" class="btn-primary" [disabled]="saving()" (click)="guardar()">{{ saving() ? 'Guardando...' : 'Guardar usuario' }}</button></div>
+    </div>
+  </div>
+}

@@ -38,7 +38,9 @@ export interface ScreenDef {
 export const SCREENS: ScreenDef[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'clientes', label: 'Clientes' },
+  { id: 'tickets', label: 'Tickets' },
   { id: 'lecturas', label: 'Medidores' },
   { id: 'facturacion', label: 'Facturación' },
+  { id: 'personal', label: 'Personal' },
   { id: 'sucursal', label: 'Sucursal Virtual' },
 ];

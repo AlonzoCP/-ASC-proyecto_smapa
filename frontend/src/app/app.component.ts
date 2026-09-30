@@ -5,9 +5,11 @@ import { ClienteComponent } from './screens/cliente/cliente.component';
 import { LecturasComponent } from './screens/lecturas/lecturas.component';
 import { FacturacionComponent } from './screens/facturacion/facturacion.component';
 import { SucursalComponent } from './screens/sucursal/sucursal.component';
+import { TicketsComponent } from './screens/tickets/tickets.component';
+import { PersonalComponent } from './screens/personal/personal.component';
 import { AuthService } from './core/services/auth.service';
 
-type ScreenId = 'dashboard' | 'clientes' | 'lecturas' | 'facturacion' | 'sucursal';
+type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion' | 'personal' | 'sucursal';
 
 /**
  * Componente raíz: mantiene qué pantalla está activa y gestiona la sesión inicial.
@@ -22,6 +24,8 @@ type ScreenId = 'dashboard' | 'clientes' | 'lecturas' | 'facturacion' | 'sucursa
     LecturasComponent,
     FacturacionComponent,
     SucursalComponent,
+    TicketsComponent,
+    PersonalComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -36,7 +40,10 @@ export class AppComponent implements OnInit {
       const portal = this.authService.portal();
       if (portal === 'sucursal_virtual') {
         this.screen.set('sucursal');
-      } else if (portal === 'gestion_interna' && this.screen() === 'sucursal') {
+      } else if (
+        portal === 'gestion_interna' &&
+        (this.screen() === 'sucursal' || (this.screen() === 'personal' && this.authService.role() !== 'Administrador'))
+      ) {
         this.screen.set('dashboard');
       }
     });
@@ -50,6 +57,7 @@ export class AppComponent implements OnInit {
     const requestedScreen = id as ScreenId;
     if (this.authService.portal() === 'sucursal_virtual' && requestedScreen !== 'sucursal') return;
     if (this.authService.portal() === 'gestion_interna' && requestedScreen === 'sucursal') return;
+    if (requestedScreen === 'personal' && this.authService.role() !== 'Administrador') return;
     this.screen.set(requestedScreen);
   }
 }
