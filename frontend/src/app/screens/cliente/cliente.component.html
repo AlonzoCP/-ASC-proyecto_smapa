@@ -1,6 +1,6 @@
 <app-page-shell title="Clientes" subtitle="Consulta de clientes registrados, cuentas, servicios y solicitudes">
 
-  <!-- Barra de Búsqueda y Verificación (RU 04) -->
+  <!-- Barra de búsqueda y verificación -->
   <app-card className="p-4 mb-4 bg-slate-50 border border-slate-200">
     <div class="flex items-center gap-3">
       <div class="flex-1 flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-300">
@@ -102,12 +102,8 @@
         >
           ← Volver a clientes
         </button>
-        <button
-          type="button"
-          (click)="modalReclamoAbierto.set(true)"
-          class="btn-outline-red px-3 py-2 text-xs font-semibold rounded-lg hover:bg-red-50 transition-colors"
-        >
-          + Registrar Reclamo
+        <button type="button" (click)="editarCliente()" class="btn-outline-blue px-3 py-2 text-xs font-semibold rounded-lg transition-colors">
+          Editar información
         </button>
         <button
           type="button"
@@ -251,7 +247,25 @@
   }
 </app-page-shell>
 
-<!-- MODAL REGISTRO DE RECLAMO -->
+@if (modalEdicionAbierto()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
+      <div class="flex items-center justify-between mb-5"><h3 class="text-lg font-bold text-slate-900">Editar información del cliente</h3><button type="button" (click)="modalEdicionAbierto.set(false)" class="text-slate-400 text-xl">×</button></div>
+      <div class="grid grid-cols-2 gap-3">
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Nombre" [ngModel]="edicionForm().nombre" (ngModelChange)="updateEdicion('nombre', $event)" />
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Apellido paterno" [ngModel]="edicionForm().apellido_paterno" (ngModelChange)="updateEdicion('apellido_paterno', $event)" />
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Apellido materno" [ngModel]="edicionForm().apellido_materno" (ngModelChange)="updateEdicion('apellido_materno', $event)" />
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" type="email" placeholder="Correo" [ngModel]="edicionForm().email" (ngModelChange)="updateEdicion('email', $event)" />
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Teléfono" [ngModel]="edicionForm().telefono" (ngModelChange)="updateEdicion('telefono', $event)" />
+        <input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Comuna" [ngModel]="edicionForm().comuna" (ngModelChange)="updateEdicion('comuna', $event)" />
+        <input class="col-span-2 w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Dirección" [ngModel]="edicionForm().direccion" (ngModelChange)="updateEdicion('direccion', $event)" />
+      </div>
+      <div class="flex justify-end gap-2 mt-6"><button type="button" class="px-4 py-2 text-sm text-slate-600" (click)="modalEdicionAbierto.set(false)">Cancelar</button><button type="button" class="px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg" [disabled]="guardandoEdicion()" (click)="guardarEdicion()">{{ guardandoEdicion() ? 'Guardando...' : 'Guardar cambios' }}</button></div>
+    </div>
+  </div>
+}
+
+<!-- Formulario de reclamo histórico conservado para compatibilidad -->
 @if (modalReclamoAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">

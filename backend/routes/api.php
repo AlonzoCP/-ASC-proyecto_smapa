@@ -102,6 +102,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
         Route::get('medidores/buscar', [MedidorController::class, 'buscar']);
         Route::get('clientes', [ClienteController::class, 'index']);
+        Route::put('clientes/{cliente}', [ClienteController::class, 'update']);
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
         Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
     });
@@ -111,7 +112,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // =========================================================
     Route::middleware(['portal:interno', 'role:Administrador'])->group(function () {
         // CRUD de Clientes (el Administrador puede administrar todo el sistema)
-        Route::apiResource('clientes', ClienteController::class)->except(['index']);
+        Route::apiResource('clientes', ClienteController::class)->except(['index', 'update']);
     });
 
     // =========================================================

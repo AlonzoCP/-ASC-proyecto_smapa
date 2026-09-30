@@ -11,8 +11,9 @@ import { ClienteService, CuentaBackend } from '../../core/services/cliente.servi
 import { ReportesService } from '../../core/services/reportes.service';
 import { FacturasService, FacturaBackend } from '../../core/services/facturas.service';
 import { PagosService } from '../../core/services/pagos.service';
+import { TicketBackend, TicketsService } from '../../core/services/tickets.service';
 
-type TabId = 'inicio' | 'facturas' | 'consumo' | 'convenio';
+type TabId = 'inicio' | 'facturas' | 'consumo' | 'convenio' | 'solicitudes';
 
 interface QuickAction {
   icon: string;
@@ -34,6 +35,7 @@ export class SucursalComponent implements OnInit {
   private readonly reportesService = inject(ReportesService);
   private readonly facturasService = inject(FacturasService);
   private readonly pagosService = inject(PagosService);
+  private readonly ticketsService = inject(TicketsService);
 
   readonly tab = signal<TabId>('inicio');
 
@@ -42,6 +44,7 @@ export class SucursalComponent implements OnInit {
     { id: 'facturas', label: 'Mis Boletas (DTE)' },
     { id: 'consumo', label: 'Mi Consumo Histórico' },
     { id: 'convenio', label: 'Convenios' },
+    { id: 'solicitudes', label: 'Solicitudes y reclamos' },
   ];
 
   // Datos de cuenta y cliente
@@ -55,12 +58,15 @@ export class SucursalComponent implements OnInit {
   readonly modalConvenioAbierto = signal(false);
   readonly procesandoPago = signal(false);
   readonly feedback = signal<string | null>(null);
+  readonly tickets = signal<TicketBackend[]>([]);
+  readonly modalSolicitudAbierta = signal(false);
+  readonly solicitudForm = signal({ tipo: 'Reclamo' as 'Solicitud' | 'Reclamo' | 'Consulta', categoria: 'Fuga en Red', titulo: '', descripcion: '', prioridad: 'Media' });
 
-  // Formulario Pago (RU 24 / RU 28)
+  // Formulario de pago.
   readonly medioPago = signal<'Webpay' | 'Transferencia' | 'Servipag'>('Webpay');
   readonly montoPago = signal(0);
 
-  // Formulario Convenio (RU 26)
+  // Formulario de convenio.
   readonly cuotasConvenio = signal(6);
 
   readonly consumoLabels = computed(() => this.consumos().map((c) => c.mes));
@@ -73,8 +79,8 @@ export class SucursalComponent implements OnInit {
 
   readonly quickActions: QuickAction[] = [
     { icon: '📄', label: 'Descargar Boleta', sub: 'Septiembre 2026', action: () => this.tab.set('facturas') },
-    { icon: '💰', label: 'Historial de Pagos', sub: 'RU 24: Conciliados', action: () => this.abrirHistorialPagos() },
-    { icon: '🤝', label: 'Convenio de Pago', sub: 'RU 26: Hasta 24 cuotas', action: () => this.modalConvenioAbierto.set(true) },
+    { icon: '💰', label: 'Historial de Pagos', sub: 'Pagos conciliados', action: () => this.abrirHistorialPagos() },
+    { icon: '🤝', label: 'Convenio de Pago', sub: 'Hasta 24 cuotas', action: () => this.modalConvenioAbierto.set(true) },
   ];
 
   ngOnInit(): void {
@@ -117,6 +123,39 @@ export class SucursalComponent implements OnInit {
       },
       error: () => this.facturas.set([]),
     });
+
+    this.cargarSolicitudes();
+  }
+
+  cargarSolicitudes(): void {
+    this.ticketsService.getPortalTickets().subscribe({
+      next: (res) => this.tickets.set(Array.isArray(res.data) ? res.data : (res.data?.data || [])),
+      error: () => this.tickets.set([]),
+    });
+  }
+
+  abrirSolicitud(): void {
+    this.solicitudForm.set({ tipo: 'Reclamo', categoria: 'Fuga en Red', titulo: '', descripcion: '', prioridad: 'Media' });
+    this.modalSolicitudAbierta.set(true);
+  }
+
+  enviarSolicitud(): void {
+    const form = this.solicitudForm();
+    if (!form.titulo.trim() || form.descripcion.trim().length < 10) return;
+    this.ticketsService.crearTicketPortal(form).subscribe({
+      next: (res) => {
+        this.modalSolicitudAbierta.set(false);
+        this.feedback.set(`Solicitud ${res.data.numero_ticket} registrada correctamente.`);
+        this.cargarSolicitudes();
+        this.tab.set('solicitudes');
+        setTimeout(() => this.feedback.set(null), 6000);
+      },
+      error: (err) => this.feedback.set(err.error?.message || 'No fue posible registrar la solicitud.'),
+    });
+  }
+
+  updateSolicitud(field: keyof ReturnType<typeof this.solicitudForm>, value: string): void {
+    this.solicitudForm.update((current) => ({ ...current, [field]: value }));
   }
 
   private cargarHistorialConsumos(cuentaId: number): void {
@@ -137,7 +176,7 @@ export class SucursalComponent implements OnInit {
     this.tab.set(id);
   }
 
-  // RU 24 y RU 28: Pago en línea
+  // Pago en línea.
   ejecutarPago(): void {
     const cuentaId = this.cuenta()?.id;
     const monto = this.montoPago();
@@ -159,7 +198,7 @@ export class SucursalComponent implements OnInit {
 
           let mensaje = `¡Pago exitoso! Transacción ${res.pago.numero_transaccion} procesada y conciliada automáticamente vía ${this.medioPago()}.`;
           if (res.orden_reposicion) {
-            mensaje += ` RU 27: Se generó Orden de Reposición Prioritaria (${res.orden_reposicion.numero_orden}) tras regularizar la deuda.`;
+            mensaje += ` Se generó la orden de reposición prioritaria (${res.orden_reposicion.numero_orden}) tras regularizar la deuda.`;
           }
 
           this.feedback.set(mensaje);
@@ -175,7 +214,7 @@ export class SucursalComponent implements OnInit {
       });
   }
 
-  // RU 26: Suscribir convenio desde sucursal
+  // Suscribir convenio desde sucursal.
   suscribirConvenio(): void {
     const cuentaId = this.cuenta()?.id;
     const monto = this.saldoActual();

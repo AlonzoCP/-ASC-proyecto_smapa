@@ -66,7 +66,7 @@ export class DashboardComponent implements OnInit {
   }
 
   cargarDatosBackend(): void {
-    // 1. RU 02 / RU 15: Cargar KPIs del backend
+    // Cargar KPIs del backend.
     this.reportesService.getDashboardKpis().subscribe({
       next: (res) => {
         if (res.status === 'success' && res.data) {
@@ -127,7 +127,7 @@ export class DashboardComponent implements OnInit {
       error: (e) => console.warn('Error cargando KPIs del backend:', e),
     });
 
-    // 2. RU 05 / RU 06: Cargar Reclamos reales
+    // Cargar reclamos reales.
     this.ticketsService.getTickets().subscribe({
       next: (res) => {
         const items: TicketBackend[] = Array.isArray(res.data) ? res.data : (res.data?.data || []);
@@ -143,7 +143,7 @@ export class DashboardComponent implements OnInit {
       error: (e) => console.warn('Error cargando tickets del backend:', e),
     });
 
-    // 3. RU 18: Conteo de lecturas
+    // Contar lecturas registradas.
     this.lecturasService.getLecturas().subscribe({
       next: (res) => {
         const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);

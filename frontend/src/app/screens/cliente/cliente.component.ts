@@ -49,6 +49,8 @@ export class ClienteComponent implements OnInit {
   // Modales
   readonly modalReclamoAbierto = signal(false);
   readonly modalConvenioAbierto = signal(false);
+  readonly modalEdicionAbierto = signal(false);
+  readonly guardandoEdicion = signal(false);
 
   // Formulario Reclamo
   readonly reclamoForm = signal({
@@ -67,12 +69,12 @@ export class ClienteComponent implements OnInit {
   });
 
   readonly feedbackMsg = signal<string | null>(null);
+  readonly edicionForm = signal({ nombre: '', apellido_paterno: '', apellido_materno: '', email: '', telefono: '', direccion: '', comuna: '' });
 
   readonly tabs: { id: TabId; label: string }[] = [
     { id: 'lecturas', label: 'Historial de Lecturas' },
     { id: 'facturas', label: 'Facturas Emitidas' },
     { id: 'convenios', label: 'Convenios Activos' },
-    { id: 'reclamos', label: 'Registro de Reclamos' },
   ];
 
   readonly summaryStats = signal<SummaryStat[]>([]);
@@ -152,6 +154,44 @@ export class ClienteComponent implements OnInit {
     this.listarClientes();
   }
 
+  editarCliente(): void {
+    const cliente = this.clienteActual();
+    if (!cliente) return;
+    this.edicionForm.set({
+      nombre: cliente.nombre,
+      apellido_paterno: cliente.apellido_paterno,
+      apellido_materno: cliente.apellido_materno,
+      email: cliente.email,
+      telefono: cliente.telefono,
+      direccion: cliente.direccion,
+      comuna: cliente.comuna,
+    });
+    this.modalEdicionAbierto.set(true);
+  }
+
+  guardarEdicion(): void {
+    const cliente = this.clienteActual();
+    if (!cliente) return;
+    this.guardandoEdicion.set(true);
+    this.clienteService.actualizar(cliente.id, this.edicionForm()).subscribe({
+      next: (res) => {
+        this.guardandoEdicion.set(false);
+        this.modalEdicionAbierto.set(false);
+        this.seleccionarCliente(res.data);
+        this.feedbackMsg.set(res.message);
+        setTimeout(() => this.feedbackMsg.set(null), 5000);
+      },
+      error: (err) => {
+        this.guardandoEdicion.set(false);
+        alert(err.error?.message || 'No se pudo actualizar el cliente.');
+      },
+    });
+  }
+
+  updateEdicion(field: keyof ReturnType<typeof this.edicionForm>, value: string): void {
+    this.edicionForm.update((current) => ({ ...current, [field]: value }));
+  }
+
   cargarDatosCliente(clienteId: number): void {
     // 1. Cargar tickets
     this.ticketsService.getTickets().subscribe({
@@ -216,7 +256,7 @@ export class ClienteComponent implements OnInit {
     return 'red';
   }
 
-  // RU 03 / RU 05 / RU 14: Registrar Reclamo con derivación automática
+  // Registro de solicitudes y reclamos históricos.
   guardarReclamo(): void {
     const f = this.reclamoForm();
     if (!f.titulo || !f.descripcion) {
@@ -256,7 +296,7 @@ export class ClienteComponent implements OnInit {
       });
   }
 
-  // RU 26: Suscribir convenio en cuotas
+  // Suscribir convenio en cuotas.
   guardarConvenio(): void {
     const c = this.convenioForm();
     const cuentaId = this.clienteActual()?.cuentas?.[0]?.id;

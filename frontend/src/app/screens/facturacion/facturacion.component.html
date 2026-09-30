@@ -1,4 +1,4 @@
-<app-page-shell title="Facturación y Cobranza" subtitle="RU 21, RU 22 — Emisión masiva de boletas DTE e interconexión SII, notas de crédito">
+<app-page-shell title="Facturación y Cobranza" subtitle="Emisión de boletas DTE, interconexión SII y notas de crédito">
 
   <!-- Feedback Banner -->
   @if (feedback()) {
@@ -38,13 +38,13 @@
       }
     </div>
 
-    <!-- Botón Emitir Boleta / DTE (RU 21) -->
+    <!-- Emitir boleta / DTE -->
     <button
       type="button"
       (click)="modalEmitirAbierto.set(true)"
       class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors shadow flex items-center gap-1.5"
     >
-      <span>⚡</span> Emitir Boleta DTE (RU 21)
+      <span>⚡</span> Emitir Boleta DTE
     </button>
   </div>
 
@@ -136,7 +136,7 @@
             </div>
           </div>
 
-          <!-- Interconexión SII / DTE (RU 21) -->
+          <!-- Interconexión SII / DTE -->
           <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs mb-4">
             <p class="font-bold text-emerald-900 flex items-center gap-1.5 mb-1">
               <span>🏛️</span> DTE Interconectado con SII
@@ -157,7 +157,7 @@
           }
         </div>
 
-        <!-- Acciones: RU 22 Anulación con Nota de Crédito -->
+        <!-- Anulación con nota de crédito -->
         @if (sel.estado !== 'Anulada') {
           <div class="pt-4 border-t border-slate-200">
             <button
@@ -165,7 +165,7 @@
               (click)="modalAnularAbierto.set(true)"
               class="w-full py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
             >
-              <span>🧾</span> Anular Factura y Emitir Nota de Crédito (RU 22)
+              <span>🧾</span> Anular Factura y Emitir Nota de Crédito
             </button>
           </div>
         }
@@ -174,14 +174,14 @@
   </div>
 </app-page-shell>
 
-<!-- MODAL EMITIR BOLETA DTE (RU 21) -->
+<!-- MODAL EMITIR BOLETA DTE -->
 @if (modalEmitirAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">Generar Factura / Boleta Electrónica</h3>
-          <p class="text-xs text-slate-300">RU 21: Aplicación de tarifas, subsidios y envío a SII</p>
+          <p class="text-xs text-slate-300">Aplicación de tarifas, subsidios y envío a SII</p>
         </div>
         <button (click)="modalEmitirAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
       </div>
@@ -238,14 +238,14 @@
   </div>
 }
 
-<!-- MODAL ANULAR FACTURA (RU 22) -->
+<!-- MODAL ANULAR FACTURA -->
 @if (modalAnularAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-red-700 text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">Anular Factura con Nota de Crédito</h3>
-          <p class="text-xs text-red-200">RU 22: Ajuste contable y emisión DTE Tipo 61</p>
+          <p class="text-xs text-red-200">Ajuste contable y emisión DTE Tipo 61</p>
         </div>
         <button (click)="modalAnularAbierto.set(false)" class="text-red-200 hover:text-white">✕</button>
       </div>

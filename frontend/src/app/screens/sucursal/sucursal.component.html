@@ -10,7 +10,7 @@
         </div>
         <div>
           <p class="portal-title font-bold text-base leading-tight">SMAPA Maipú</p>
-          <p class="portal-subtitle text-xs leading-tight">Sucursal Virtual (RU 28)</p>
+          <p class="portal-subtitle text-xs leading-tight">Sucursal Virtual</p>
         </div>
       </div>
 
@@ -52,7 +52,7 @@
 
     @switch (tab()) {
       @case ('inicio') {
-        <p class="text-xs mb-4 portal-note">Vista Portal Web Ciudadano — Sucursal Virtual SMAPA (RU 28)</p>
+        <p class="text-xs mb-4 portal-note">Portal Web Ciudadano — Sucursal Virtual SMAPA</p>
 
         <!-- Saldo card + Pay CTA -->
         <div class="saldo-card rounded-2xl p-6 mb-5 relative overflow-hidden">
@@ -92,7 +92,7 @@
                 (click)="modalPagoAbierto.set(true)"
                 class="pay-btn w-full py-3 rounded-xl font-bold text-base transition-transform active:scale-95 shadow-lg"
               >
-                💳 Pagar Cuenta en Línea (RU 24)
+                💳 Pagar Cuenta en Línea
               </button>
               <p class="text-center text-xs pay-hint">Integrado con Pasarela Webpay / Transbank</p>
               <button
@@ -100,18 +100,18 @@
                 (click)="modalConvenioAbierto.set(true)"
                 class="convenio-btn w-full py-2.5 rounded-xl font-semibold text-sm transition-colors hover:bg-white/10"
               >
-                Suscribir Convenio de Pago (RU 26)
+                Suscribir Convenio de Pago
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Consumo chart (RU 28) -->
+        <!-- Historial de consumo -->
         <app-card className="p-5 mb-5">
           <div class="flex items-center justify-between mb-4">
             <div>
               <p class="font-semibold text-base chart-title">Mi Consumo — Histórico en Metros Cúbicos</p>
-              <p class="text-xs mt-0.5 chart-subtitle">Lecturas sincronizadas con el medidor en tiempo real (RU 28)</p>
+              <p class="text-xs mt-0.5 chart-subtitle">Lecturas sincronizadas con el medidor</p>
             </div>
             <div class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-medium anomaly-chip">
               📊 Consumo promedio: 20 m³/mes
@@ -147,7 +147,7 @@
           <div class="flex items-center justify-between mb-4">
             <div>
               <h3 class="font-bold text-base text-slate-800">Historial de Boletas Electrónicas (DTE)</h3>
-              <p class="text-xs text-slate-500">RU 28: Consulta y descarga de documentos tributarios con validez SII</p>
+              <p class="text-xs text-slate-500">Consulta de documentos tributarios con validez SII</p>
             </div>
           </div>
           <table class="w-full text-sm">
@@ -192,7 +192,7 @@
       @case ('consumo') {
         <app-card className="p-6">
           <h3 class="font-bold text-base text-slate-800 mb-2">Comportamiento Histórico de Consumo</h3>
-          <p class="text-xs text-slate-500 mb-6">RU 20 y RU 28: Registro mensual de lecturas para control eficiente del agua</p>
+          <p class="text-xs text-slate-500 mb-6">Registro mensual de lecturas para control eficiente del agua</p>
           <app-bar-chart [labels]="consumoLabels()" [datasets]="consumoDatasets()" [height]="280" unit=" m³"></app-bar-chart>
         </app-card>
       }
@@ -200,7 +200,7 @@
       @case ('convenio') {
         <app-card className="p-6">
           <h3 class="font-bold text-base text-slate-800 mb-2">Convenios de Pago Activos y Disponibles</h3>
-          <p class="text-xs text-slate-500 mb-4">RU 26: Regularización de saldos morosos en cuotas mensuales ajustadas a tu presupuesto</p>
+          <p class="text-xs text-slate-500 mb-4">Regularización de saldos morosos en cuotas mensuales</p>
 
           <div class="p-4 bg-blue-50 border border-blue-200 rounded-xl mb-4">
             <p class="font-bold text-blue-900 text-sm">¿Tienes una deuda pendiente?</p>
@@ -217,11 +217,26 @@
           </div>
         </app-card>
       }
+
+      @case ('solicitudes') {
+        <app-card className="p-5">
+          <div class="flex items-center justify-between gap-3 mb-4"><div><h3 class="font-bold text-base text-slate-800">Mis solicitudes y reclamos</h3><p class="text-xs text-slate-500 mt-1">Consulta el estado de tus requerimientos y registra uno nuevo.</p></div><button type="button" class="pay-btn px-4 py-2 rounded-lg text-xs font-bold" (click)="abrirSolicitud()">Nueva solicitud</button></div>
+          <div class="space-y-2">
+            @for (ticket of tickets(); track ticket.id) {
+              <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3"><div><p class="text-xs font-bold text-blue-700">{{ ticket.numero_ticket }}</p><p class="text-sm font-semibold text-slate-800">{{ ticket.titulo }}</p><p class="text-xs text-slate-500">{{ ticket.categoria }} · {{ ticket.fecha_creacion | date:'dd/MM/yyyy' }}</p></div><app-badge [label]="ticket.estado" variant="blue"></app-badge></div>
+            } @empty { <p class="text-sm text-slate-400 text-center py-8">Aún no tienes solicitudes registradas.</p> }
+          </div>
+        </app-card>
+      }
     }
   </div>
 </div>
 
-<!-- MODAL PASARELA DE PAGO WEBPAY (RU 24 / RU 28) -->
+@if (modalSolicitudAbierta()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"><div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6"><div class="flex justify-between items-center mb-5"><h3 class="font-bold text-lg text-slate-900">Nueva solicitud o reclamo</h3><button type="button" (click)="modalSolicitudAbierta.set(false)">×</button></div><div class="space-y-3"><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().tipo" (ngModelChange)="updateSolicitud('tipo', $event)"><option value="Reclamo">Reclamo</option><option value="Solicitud">Solicitud</option><option value="Consulta">Consulta</option></select><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().categoria" (ngModelChange)="updateSolicitud('categoria', $event)"><option>Fuga en Red</option><option>Facturación</option><option>Baja Presión</option><option>Cambio de Medidor</option><option>Calidad de Agua</option></select><input class="w-full border border-slate-300 rounded-lg p-2 text-sm" placeholder="Título" [ngModel]="solicitudForm().titulo" (ngModelChange)="updateSolicitud('titulo', $event)" /><textarea class="w-full border border-slate-300 rounded-lg p-2 text-sm" rows="5" placeholder="Describe el problema o solicitud (mínimo 10 caracteres)" [ngModel]="solicitudForm().descripcion" (ngModelChange)="updateSolicitud('descripcion', $event)"></textarea><select class="w-full border border-slate-300 rounded-lg p-2 text-sm" [ngModel]="solicitudForm().prioridad" (ngModelChange)="updateSolicitud('prioridad', $event)"><option>Baja</option><option>Media</option><option>Alta</option><option>Urgente</option></select></div><div class="flex justify-end gap-2 mt-6"><button type="button" class="px-4 py-2 text-sm" (click)="modalSolicitudAbierta.set(false)">Cancelar</button><button type="button" class="pay-btn px-4 py-2 rounded-lg text-sm font-bold text-white" (click)="enviarSolicitud()">Enviar solicitud</button></div></div></div>
+}
+
+<!-- MODAL PASARELA DE PAGO WEBPAY -->
 @if (modalPagoAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
@@ -230,7 +245,7 @@
           <span class="text-xl">💳</span>
           <div>
             <h3 class="font-bold text-sm">Pasarela de Pago SMAPA</h3>
-            <p class="text-xs text-slate-300">RU 24: Conciliación bancaria y reposición automática</p>
+            <p class="text-xs text-slate-300">Conciliación bancaria y reposición automática</p>
           </div>
         </div>
         <button (click)="modalPagoAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
@@ -270,7 +285,7 @@
         <div class="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-900 border border-emerald-200">
           <p class="font-bold flex items-center gap-1"><span>🛡️</span> Transacción Segura</p>
           <p class="text-[11px] text-emerald-800 mt-1">
-            Al pagar, el backend rebajará inmediatamente el saldo de tu cuenta y, en caso de corte, emitirá de forma prioritaria la orden de reposición (RU 27).
+            Al pagar, el backend rebajará inmediatamente el saldo y, en caso de corte, emitirá la orden de reposición.
           </p>
         </div>
 
@@ -296,14 +311,14 @@
   </div>
 }
 
-<!-- MODAL SUSCRIPCIÓN CONVENIO (RU 26) -->
+<!-- MODAL SUSCRIPCIÓN CONVENIO -->
 @if (modalConvenioAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">Suscribir Convenio de Pago</h3>
-          <p class="text-xs text-slate-300">RU 26: Fraccionamiento de saldo pendiente</p>
+          <p class="text-xs text-slate-300">Fraccionamiento de saldo pendiente</p>
         </div>
         <button (click)="modalConvenioAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
       </div>

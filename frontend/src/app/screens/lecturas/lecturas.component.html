@@ -1,4 +1,4 @@
-<app-page-shell title="Captura de Lecturas" subtitle="RU 18, RU 19, RU 20 — Registro en terreno, telemedición y detección de anomalías">
+<app-page-shell title="Captura de Lecturas" subtitle="Registro en terreno, telemedición y detección de anomalías">
   <div class="meter-search-card">
     <div>
       <h2>Buscar medidor</h2>
@@ -121,7 +121,7 @@
             <div class="alert-box alert-box-red rounded-xl p-3 mb-3 flex items-start gap-3">
               <span class="text-base mt-0.5">🔴</span>
               <div>
-                <p class="text-xs font-bold alert-title-red">⚠ Consumo Atípico Alto (RU 20)</p>
+                <p class="text-xs font-bold alert-title-red">⚠ Consumo Atípico Alto</p>
                 <p class="text-xs mt-0.5 alert-text-red">
                   El consumo registrado supera {{ porcentajePromedio() }}% del promedio histórico.
                   El backend activará validación 'Pendiente Revisión' y exigirá evidencia fotográfica.
@@ -141,7 +141,7 @@
             </div>
           }
 
-          <!-- Photo upload input (RU 18) -->
+          <!-- Evidencia fotográfica -->
           <input
             type="file"
             #fileInput
@@ -163,14 +163,14 @@
             @if (fotoFile(); as f) {
               ✓ {{ f.name }} (Cambiar)
             } @else {
-              Adjuntar Fotografía del Medidor (RU 18)
+              Adjuntar Fotografía del Medidor
             }
           </button>
 
           <!-- Anomaly type select -->
           <div class="mb-4">
             <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5 field-label">
-              Tipo de Incidencia / Alerta (RU 18)
+              Tipo de Incidencia / Alerta
             </label>
             <select
               [ngModel]="incidencia()"
@@ -182,7 +182,7 @@
               <option value="Medidor dañado">Medidor dañado</option>
               <option value="Acceso bloqueado">Acceso bloqueado</option>
               <option value="Posible fuga">Posible fuga</option>
-              <option value="Conexión clandestina">Conexión clandestina / Fraude (RU 29)</option>
+              <option value="Conexión clandestina">Conexión clandestina / Fraude</option>
             </select>
           </div>
 

@@ -6,6 +6,7 @@ use App\Models\Cliente;
 use App\Models\Cuenta;
 use Illuminate\Http\Request;
 use App\Http\Requests\VerifyClienteRequest;
+use Illuminate\Validation\Rule;
 
 class ClienteController extends Controller
 {
@@ -135,7 +136,24 @@ class ClienteController extends Controller
      */
     public function update(Request $request, Cliente $cliente)
     {
-        //
+        $validated = $request->validate([
+            'nombre' => 'required|string|max:100',
+            'apellido_paterno' => 'required|string|max:100',
+            'apellido_materno' => 'required|string|max:100',
+            'email' => ['required', 'email', 'max:150', Rule::unique('clientes')->ignore($cliente->id)],
+            'telefono' => 'required|string|max:30',
+            'direccion' => 'required|string|max:200',
+            'comuna' => 'required|string|max:100',
+            'estado' => 'nullable|boolean',
+        ]);
+
+        $cliente->update($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Información del cliente actualizada correctamente.',
+            'data' => $cliente->fresh()->load('cuentas'),
+        ]);
     }
 
     /**

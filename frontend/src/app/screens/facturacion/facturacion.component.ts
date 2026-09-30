@@ -45,12 +45,12 @@ export class FacturacionComponent implements OnInit {
     { label: 'Boletas Emitidas', val: '0', color: 'var(--c-blue)' },
   ]);
 
-  // Modal para Anular con Nota de Crédito (RU 22)
+  // Modal para anular con nota de crédito.
   readonly modalAnularAbierto = signal(false);
   readonly motivoAnulacion = signal('Lectura errónea en medidor o reclamo comercial fundado');
   readonly feedback = signal<string | null>(null);
 
-  // Modal para Emitir Boleta (RU 21)
+  // Modal para emitir boleta.
   readonly modalEmitirAbierto = signal(false);
   readonly periodoEmision = signal(new Date().toISOString().slice(0, 7));
   readonly subsidioEmision = signal(0);
@@ -131,7 +131,7 @@ export class FacturacionComponent implements OnInit {
     return 'gray';
   }
 
-  // RU 22: Anulación con Nota de Crédito
+  // Anulación con nota de crédito.
   anularFactura(): void {
     const sel = this.selected();
     if (!sel) return;
@@ -150,7 +150,7 @@ export class FacturacionComponent implements OnInit {
     });
   }
 
-  // RU 21: Emisión Masiva / Individual de Boleta y DTE
+  // Emisión masiva o individual de boleta y DTE.
   emitirFactura(): void {
     const cuentaId = this.selected()?.cuenta_id;
     if (!cuentaId) return;
