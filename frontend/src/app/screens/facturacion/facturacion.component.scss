@@ -2,6 +2,11 @@
   display: contents;
 }
 
+.facturacion-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(20rem, 1fr); align-items: start; }
+.facturacion-layout > app-card { min-width: 0; }
+.facturacion-layout > app-card:first-child { overflow-x: auto; }
+.facturacion-layout table { min-width: 44rem; }
+
 .filter-chip {
   background: var(--c-white);
   color: var(--c-gray-700);
@@ -118,4 +123,12 @@
 
 .total-row {
   border-top: 1px solid var(--c-gray-200);
+}
+
+@media (max-width: 1050px) {
+  .facturacion-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .facturacion-layout table { min-width: 40rem; }
 }

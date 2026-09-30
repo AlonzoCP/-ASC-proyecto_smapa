@@ -32,8 +32,8 @@
       @if (authService.currentUser(); as user) {
         <div
           class="flex items-center gap-2 cursor-pointer group"
-          (click)="toggleLoginModal()"
-          title="Haz clic para cambiar de usuario o ver credenciales"
+          (click)="toggleProfileModal()"
+          title="Ver y editar perfil"
         >
           <div class="avatar w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ring-2 ring-blue-400 group-hover:scale-105 transition-transform">
             {{ userInitials }}
@@ -78,4 +78,8 @@
 
 @if (showLoginModal()) {
   <app-login-modal (close)="showLoginModal.set(false)"></app-login-modal>
+}
+
+@if (showProfileModal()) {
+  <app-profile-modal (close)="showProfileModal.set(false)"></app-profile-modal>
 }

@@ -8,6 +8,7 @@ import { SucursalComponent } from './screens/sucursal/sucursal.component';
 import { TicketsComponent } from './screens/tickets/tickets.component';
 import { PersonalComponent } from './screens/personal/personal.component';
 import { EnrolamientoComponent } from './screens/enrolamiento/enrolamiento.component';
+import { LoginModalComponent } from './shared/components/login-modal/login-modal.component';
 import { AuthService } from './core/services/auth.service';
 
 type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion' | 'personal' | 'enrolamiento' | 'sucursal';
@@ -28,6 +29,7 @@ type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion
     TicketsComponent,
     PersonalComponent,
     EnrolamientoComponent,
+    LoginModalComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -36,6 +38,8 @@ export class AppComponent implements OnInit {
   readonly authService = inject(AuthService);
 
   readonly screen = signal<ScreenId>('dashboard');
+  readonly landingLoginOpen = signal(false);
+  readonly landingPortal = signal<'interno' | 'cliente'>('interno');
 
   constructor() {
     effect(() => {
@@ -61,5 +65,10 @@ export class AppComponent implements OnInit {
     if (this.authService.portal() === 'gestion_interna' && requestedScreen === 'sucursal') return;
     if (requestedScreen === 'personal' && this.authService.role() !== 'Administrador') return;
     this.screen.set(requestedScreen);
+  }
+
+  openLandingLogin(portal: 'interno' | 'cliente'): void {
+    this.landingPortal.set(portal);
+    this.landingLoginOpen.set(true);
   }
 }

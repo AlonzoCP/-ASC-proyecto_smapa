@@ -127,6 +127,16 @@
   color: var(--c-blue);
 }
 
+.select-client-btn {
+  color: var(--c-blue);
+  background: var(--c-blue-muted);
+  border: 1px solid var(--c-blue);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .convenio-card {
   border: 1px solid var(--c-green);
   background: var(--c-green-muted);

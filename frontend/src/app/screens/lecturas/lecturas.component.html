@@ -1,4 +1,21 @@
 <app-page-shell title="Captura de Lecturas" subtitle="RU 18, RU 19, RU 20 — Registro en terreno, telemedición y detección de anomalías">
+  <div class="meter-search-card">
+    <div>
+      <h2>Buscar medidor</h2>
+      <p>Ingresa el número de serie para verificar el equipo antes de registrar una lectura.</p>
+    </div>
+    <div class="meter-search-row">
+      <input class="meter-search-input" placeholder="Ej: MED-998877" [ngModel]="codigoMedidor()" (ngModelChange)="codigoMedidor.set($event)" (keyup.enter)="buscarMedidor()" />
+      <button type="button" class="meter-search-button" [disabled]="buscandoMedidor()" (click)="buscarMedidor()">{{ buscandoMedidor() ? 'Buscando...' : 'Verificar medidor' }}</button>
+    </div>
+    @if (errorBusqueda()) { <p class="meter-search-error">{{ errorBusqueda() }}</p> }
+  </div>
+
+  @if (!medidorEncontrado()) {
+    <div class="meter-empty-state"><strong>Busca un medidor para comenzar</strong><span>El formulario de lectura aparecerá cuando el código exista en el sistema.</span></div>
+  }
+
+  @if (medidorEncontrado()) {
   <div class="flex justify-center">
     <div class="w-full max-w-sm">
       <!-- Mobile frame -->
@@ -185,4 +202,5 @@
       <p class="text-center text-xs mt-3 footer-note">Vista Móvil — Módulo de Terreno · SMAPA Conectado</p>
     </div>
   </div>
+  }
 </app-page-shell>

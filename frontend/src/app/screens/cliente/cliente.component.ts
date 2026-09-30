@@ -40,6 +40,9 @@ export class ClienteComponent implements OnInit {
 
   // Cliente actual
   readonly clienteActual = signal<ClienteBackend | null>(null);
+  readonly clientes = signal<ClienteBackend[]>([]);
+  readonly cargandoClientes = signal(false);
+  readonly errorClientes = signal<string | null>(null);
   readonly numeroCuenta = signal('');
   readonly medidorSerie = signal('');
 
@@ -83,42 +86,70 @@ export class ClienteComponent implements OnInit {
   readonly reclamosCliente = signal<ReclamoCliente[]>([]);
 
   ngOnInit(): void {
-    this.buscarCliente();
+    this.listarClientes();
+  }
+
+  listarClientes(): void {
+    this.cargandoClientes.set(true);
+    this.errorClientes.set(null);
+    this.clienteService.listar().subscribe({
+      next: (res) => {
+        this.clientes.set(res.data?.data || []);
+        this.cargandoClientes.set(false);
+      },
+      error: (err) => {
+        this.cargandoClientes.set(false);
+        this.errorClientes.set(err.error?.message || 'No se pudo cargar la lista de clientes.');
+      },
+    });
   }
 
   buscarCliente(): void {
     const term = this.terminoBusqueda().trim();
-    if (!term) return;
+    if (!term) {
+      this.clienteActual.set(null);
+      this.listarClientes();
+      return;
+    }
 
     this.buscando.set(true);
     this.clienteService.buscar(term).subscribe({
       next: (res) => {
         this.buscando.set(false);
-        if (res.data && res.data.length > 0) {
-          const cli = res.data[0];
-          this.clienteActual.set(cli);
-
-          const cuenta = cli.cuentas && cli.cuentas.length > 0 ? cli.cuentas[0] : null;
-          if (cuenta) {
-            this.numeroCuenta.set(cuenta.numero_cuenta);
-            this.summaryStats.set([
-              {
-                label: 'Saldo Pendiente',
-                value: `$${cuenta.saldo_actual ? cuenta.saldo_actual.toLocaleString('es-CL') : '0'}`,
-                sub: cuenta.saldo_actual > 0 ? 'Regularizar pago' : 'Cuenta al día',
-                color: cuenta.saldo_actual > 0 ? 'var(--c-amber)' : 'var(--c-green)',
-              },
-              { label: 'Consumo Promedio', value: 'Sin datos', sub: 'Requiere lecturas registradas', color: 'var(--c-blue)' },
-              { label: 'Convenio Activo', value: 'Sin datos', sub: 'Consultar convenios', color: 'var(--c-green)' },
-              { label: 'Estado Servicio', value: cuenta.estado, sub: cuenta.tipo_servicio, color: 'var(--c-navy)' },
-            ]);
-          }
-
-          this.cargarDatosCliente(cli.id);
-        }
+        this.clientes.set(res.data || []);
+        if (res.data?.length === 1) this.seleccionarCliente(res.data[0]);
+        else this.clienteActual.set(null);
       },
       error: () => this.buscando.set(false),
     });
+  }
+
+  seleccionarCliente(cliente: ClienteBackend): void {
+    this.clienteActual.set(cliente);
+    const cuenta = cliente.cuentas?.[0] || null;
+    this.numeroCuenta.set(cuenta?.numero_cuenta || 'Sin cuenta asociada');
+    this.medidorSerie.set(cuenta?.medidor?.numero_serie || 'Sin medidor asociado');
+    this.summaryStats.set(cuenta ? [
+      {
+        label: 'Saldo Pendiente',
+        value: `$${Number(cuenta.saldo_actual || 0).toLocaleString('es-CL')}`,
+        sub: Number(cuenta.saldo_actual) > 0 ? 'Regularizar pago' : 'Cuenta al día',
+        color: Number(cuenta.saldo_actual) > 0 ? 'var(--c-amber)' : 'var(--c-green)',
+      },
+      { label: 'Consumo Promedio', value: 'Sin datos', sub: 'Requiere lecturas registradas', color: 'var(--c-blue)' },
+      { label: 'Convenio Activo', value: 'Sin datos', sub: 'Consultar convenios', color: 'var(--c-green)' },
+      { label: 'Estado Servicio', value: cuenta.estado, sub: cuenta.tipo_servicio, color: 'var(--c-navy)' },
+    ] : []);
+    this.cargarDatosCliente(cliente.id);
+  }
+
+  volverALista(): void {
+    this.clienteActual.set(null);
+    this.terminoBusqueda.set('');
+    this.summaryStats.set([]);
+    this.numeroCuenta.set('');
+    this.medidorSerie.set('');
+    this.listarClientes();
   }
 
   cargarDatosCliente(clienteId: number): void {

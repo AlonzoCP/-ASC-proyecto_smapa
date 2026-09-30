@@ -109,7 +109,10 @@ class ClienteController extends Controller
 
     public function index()
     {
-        return response()->json(Cliente::with('cuentas')->paginate(15));
+        return response()->json([
+            'status' => 'success',
+            'data' => Cliente::with('cuentas')->paginate(15),
+        ]);
     }
 
     public function show($id)

@@ -28,10 +28,27 @@
   }
 }
 } @else {
-  <main class="flex flex-1 items-center justify-center p-8 text-center">
-    <div>
-      <h1 class="text-xl font-bold text-slate-800">Selecciona un entorno para iniciar sesión</h1>
-      <p class="mt-2 text-sm text-slate-500">Usa el acceso del Panel Interno o de la Sucursal Virtual.</p>
-    </div>
+  <main class="landing-page flex-1">
+    <section class="landing-hero">
+      <div class="landing-copy">
+        <div class="landing-mark" aria-hidden="true">SM</div>
+        <p class="landing-kicker">Servicio Municipal de Agua Potable y Alcantarillado</p>
+        <h1>Gestión de agua conectada para Maipú</h1>
+        <p class="landing-description">Accede al entorno que corresponde a tu operación: administra servicios desde el panel interno o consulta tus cuentas en la Sucursal Virtual.</p>
+        <div class="landing-actions">
+          <button type="button" class="landing-button landing-button-primary" (click)="openLandingLogin('interno')">Ingresar al Panel Interno</button>
+          <button type="button" class="landing-button landing-button-secondary" (click)="openLandingLogin('cliente')">Entrar a Sucursal Virtual</button>
+        </div>
+      </div>
+      <div class="landing-info">
+        <span class="landing-info-label">SMAPA · Maipú</span>
+        <strong>Dos entornos, una operación.</strong>
+        <span>Clientes, terreno y gestión comercial en un mismo sistema.</span>
+      </div>
+    </section>
   </main>
+}
+
+@if (landingLoginOpen()) {
+  <app-login-modal [initialPortal]="landingPortal()" (close)="landingLoginOpen.set(false)"></app-login-modal>
 }

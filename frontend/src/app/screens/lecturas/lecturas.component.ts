@@ -37,6 +37,10 @@ export class LecturasComponent implements OnInit {
     promedio_historico: 0,
     estado: '',
   });
+  readonly codigoMedidor = signal('');
+  readonly medidorEncontrado = signal(false);
+  readonly buscandoMedidor = signal(false);
+  readonly errorBusqueda = signal<string | null>(null);
 
   /** Valor del input de lectura */
   readonly lectura = signal('');
@@ -78,29 +82,40 @@ export class LecturasComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.cargarMedidorActivo();
   }
 
-  cargarMedidorActivo(): void {
-    this.http.get<any>(`${this.baseUrl}/medidores`).subscribe({
+  buscarMedidor(): void {
+    const codigo = this.codigoMedidor().trim();
+    if (!codigo) {
+      this.errorBusqueda.set('Ingresa el código o número de serie del medidor.');
+      return;
+    }
+
+    this.buscandoMedidor.set(true);
+    this.errorBusqueda.set(null);
+    this.medidorEncontrado.set(false);
+    this.http.get<any>(`${this.baseUrl}/medidores/buscar`, { params: { codigo } }).subscribe({
       next: (res) => {
-        const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        if (items.length > 0) {
-          const m = items[0];
-          const cuenta = m.cuenta;
-          const cliente = cuenta?.cliente;
-          this.medidor.set({
-            id: m.id,
-            numero_serie: m.numero_serie,
-            cliente: cliente ? `${cliente.nombre} ${cliente.apellido_paterno}` : '',
-            direccion: cuenta?.direccion_servicio || '',
-            lectura_anterior: Number(m.lectura_actual ?? m.lectura_inicial ?? 0),
-            promedio_historico: Number(m.promedio_historico ?? 0),
-            estado: m.estado || '',
-          });
-        }
+        const m = res.data;
+        const cuenta = m.cuenta;
+        const cliente = cuenta?.cliente;
+        this.medidor.set({
+          id: m.id,
+          numero_serie: m.numero_serie,
+          cliente: cliente ? `${cliente.nombre} ${cliente.apellido_paterno}` : '',
+          direccion: cuenta?.direccion_servicio || '',
+          lectura_anterior: Number(m.lectura_actual ?? m.lectura_inicial ?? 0),
+          promedio_historico: Number(m.promedio_historico ?? 0),
+          estado: m.estado || '',
+        });
+        this.medidorEncontrado.set(true);
+        this.buscandoMedidor.set(false);
       },
-      error: () => this.medidor.set({ id: 0, numero_serie: '', cliente: '', direccion: '', lectura_anterior: 0, promedio_historico: 0, estado: '' }),
+      error: (err) => {
+        this.buscandoMedidor.set(false);
+        this.errorBusqueda.set(err.error?.message || 'No se encontró un medidor con ese código.');
+        this.medidor.set({ id: 0, numero_serie: '', cliente: '', direccion: '', lectura_anterior: 0, promedio_historico: 0, estado: '' });
+      },
     });
   }
 

@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, Output, computed, inject, signal } from
 import { SCREENS, ScreenDef } from '../../tokens/design-tokens';
 import { AuthService } from '../../../core/services/auth.service';
 import { LoginModalComponent } from '../login-modal/login-modal.component';
+import { ProfileModalComponent } from '../profile-modal/profile-modal.component';
 
 @Component({
   selector: 'app-top-nav',
   standalone: true,
-  imports: [LoginModalComponent],
+  imports: [LoginModalComponent, ProfileModalComponent],
   templateUrl: './top-nav.component.html',
   styleUrl: './top-nav.component.scss',
 })
@@ -28,6 +29,7 @@ export class TopNavComponent {
     return [];
   });
   readonly showLoginModal = signal(false);
+  readonly showProfileModal = signal(false);
 
   select(screenId: string): void {
     this.activeChange.emit(screenId);
@@ -43,6 +45,10 @@ export class TopNavComponent {
 
   toggleLoginModal(): void {
     this.showLoginModal.update((v) => !v);
+  }
+
+  toggleProfileModal(): void {
+    this.showProfileModal.update((v) => !v);
   }
 
   logout(): void {

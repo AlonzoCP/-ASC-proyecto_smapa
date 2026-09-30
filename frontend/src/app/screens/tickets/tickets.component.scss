@@ -1,4 +1,7 @@
 :host { display: contents; }
+.tickets-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(22rem, 1fr); align-items: start; }
+.tickets-layout > app-card { min-width: 0; }
+.tickets-layout table { min-width: 38rem; }
 .field { border: 1px solid var(--c-gray-200); border-radius: 0.6rem; padding: 0.55rem 0.7rem; font-size: 0.8rem; background: var(--c-white); color: var(--c-gray-900); }
 .field-label { display: block; color: var(--c-gray-500); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .btn-primary { background: var(--c-blue); color: white; border-radius: 0.6rem; padding: 0.6rem 0.9rem; font-size: 0.8rem; font-weight: 700; }
@@ -14,3 +17,12 @@
 small { display: block; color: var(--c-gray-400); font-size: 0.68rem; font-weight: 400; margin-top: 0.2rem; }
 .empty { padding: 2rem; text-align: center; color: var(--c-gray-400); font-size: 0.8rem; }
 .detail-empty { min-height: 20rem; display: flex; align-items: center; justify-content: center; }
+
+@media (max-width: 900px) {
+	.tickets-layout { grid-template-columns: minmax(0, 1fr); }
+	.detail-empty { min-height: 10rem; }
+}
+
+@media (max-width: 620px) {
+	.tickets-layout table { min-width: 34rem; }
+}

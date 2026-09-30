@@ -19,6 +19,24 @@ class MedidorController extends Controller
         return response()->json(['status' => 'success', 'data' => $medidores]);
     }
 
+    public function buscar(Request $request)
+    {
+        $request->validate(['codigo' => 'required|string|min:2|max:100']);
+
+        $medidor = Medidor::with(['cuenta.cliente'])
+            ->where('numero_serie', trim($request->codigo))
+            ->first();
+
+        if (!$medidor) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'No se encontró un medidor con ese código.',
+            ], 404);
+        }
+
+        return response()->json(['status' => 'success', 'data' => $medidor]);
+    }
+
     /**
      * RU 30: Alta de nuevo medidor al parque.
      */

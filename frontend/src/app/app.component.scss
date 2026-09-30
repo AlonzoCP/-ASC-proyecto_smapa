@@ -5,3 +5,19 @@
   height: 100%;
   font-family: var(--font-body);
 }
+
+.landing-page { background: radial-gradient(circle at 80% 20%, var(--c-blue-muted), transparent 36%), linear-gradient(135deg, var(--c-gray-50), var(--c-gray-100)); padding: clamp(1.25rem, 5vw, 5rem); display:flex; align-items:center; }
+.landing-hero { width:min(100%, 76rem); min-height:min(70vh, 38rem); margin:auto; display:flex; flex-direction:column; justify-content:space-between; padding:clamp(1.5rem, 5vw, 4rem); border:1px solid var(--c-gray-200); border-radius:1.5rem; background:rgb(255 255 255 / .84); box-shadow:0 24px 70px rgb(15 31 53 / .12); }
+.landing-copy { max-width:48rem; }
+.landing-mark { width:5rem; height:5rem; display:grid; place-items:center; border-radius:1.4rem; background:var(--c-navy); color:white; font:800 1.5rem var(--font-display); letter-spacing:.08em; box-shadow:0 12px 30px rgb(15 31 53 / .2); }
+.landing-kicker { margin-top:2rem; color:var(--c-blue); font-size:.75rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.landing-copy h1 { margin-top:.7rem; color:var(--c-gray-900); font:800 clamp(2rem, 5vw, 4.4rem)/1.02 var(--font-display); max-width:12ch; }
+.landing-description { margin-top:1.25rem; max-width:38rem; color:var(--c-gray-500); font-size:1rem; line-height:1.6; }
+.landing-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:2rem; }
+.landing-button { border-radius:.65rem; padding:.8rem 1rem; font-size:.82rem; font-weight:800; }
+.landing-button-primary { background:var(--c-blue); color:white; }
+.landing-button-secondary { border:1px solid var(--c-navy); color:var(--c-navy); background:white; }
+.landing-info { display:flex; flex-wrap:wrap; align-items:baseline; gap:.7rem 1rem; padding-top:2rem; color:var(--c-gray-500); font-size:.8rem; }
+.landing-info-label { color:var(--c-blue); font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+.landing-info strong { color:var(--c-gray-900); font-size:1rem; }
+@media (max-width:600px) { .landing-page { padding:1rem; } .landing-hero { min-height:calc(100vh - 6rem); border-radius:1rem; } .landing-copy h1 { max-width:14ch; } .landing-button { width:100%; } }

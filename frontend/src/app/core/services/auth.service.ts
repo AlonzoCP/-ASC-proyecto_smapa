@@ -66,6 +66,19 @@ export class AuthService {
     );
   }
 
+  updateProfile(payload: Record<string, string>): Observable<{ status: string; message: string; data: User }> {
+    const endpoint = this.portal() === 'sucursal_virtual' ? '/cliente/perfil' : '/interno/perfil';
+    return this.http.put<{ status: string; message: string; data: User }>(`${this.baseUrl}${endpoint}`, payload).pipe(
+      tap((res) => {
+        if (res.data) {
+          const current = this.currentUser();
+          this.currentUser.set({ ...current, ...res.data } as User);
+          localStorage.setItem(USER_KEY, JSON.stringify(this.currentUser()));
+        }
+      })
+    );
+  }
+
   canAccessPortal(portal: UserPortal): boolean {
     return this.isAuthenticated() && this.portal() === portal;
   }

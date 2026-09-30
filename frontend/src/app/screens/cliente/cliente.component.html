@@ -1,4 +1,4 @@
-<app-page-shell title="Ficha del Cliente" subtitle="RU 04, RU 05, RU 14, RU 26 — Información centralizada, verificación de identidad y solicitudes">
+<app-page-shell title="Clientes" subtitle="Consulta de clientes registrados, cuentas, servicios y solicitudes">
 
   <!-- Barra de Búsqueda y Verificación (RU 04) -->
   <app-card className="p-4 mb-4 bg-slate-50 border border-slate-200">
@@ -33,28 +33,63 @@
     </div>
   }
 
+  @if (!clienteActual()) {
+    <app-card className="overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Clientes registrados</h2>
+          <p class="text-xs text-slate-500 mt-1">Selecciona un cliente para consultar su ficha.</p>
+        </div>
+        @if (cargandoClientes()) { <span class="text-xs text-slate-500">Cargando...</span> }
+      </div>
+      @if (errorClientes()) {
+        <div class="m-5 p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm">{{ errorClientes() }}</div>
+      }
+      <table class="w-full text-sm">
+        <thead><tr class="table-head-row">
+          <th class="px-5 py-3 text-left text-xs font-semibold table-head-cell">CLIENTE</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold table-head-cell">RUT</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold table-head-cell">CORREO</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold table-head-cell">CUENTAS</th>
+          <th class="px-5 py-3 text-right text-xs font-semibold table-head-cell">ACCIÓN</th>
+        </tr></thead>
+        <tbody>
+          @for (cliente of clientes(); track cliente.id) {
+            <tr class="table-row">
+              <td class="px-5 py-3 font-semibold cell-strong">{{ cliente.nombre }} {{ cliente.apellido_paterno }} {{ cliente.apellido_materno }}</td>
+              <td class="px-5 py-3 cell-normal">{{ cliente.rut }}</td>
+              <td class="px-5 py-3 cell-muted">{{ cliente.email }}</td>
+              <td class="px-5 py-3 cell-normal">{{ cliente.cuentas?.length || 0 }}</td>
+              <td class="px-5 py-3 text-right"><button type="button" class="select-client-btn" (click)="seleccionarCliente(cliente)">Ver ficha</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="p-8 text-center text-slate-400 text-sm">No hay clientes registrados para mostrar.</td></tr>
+          }
+        </tbody>
+      </table>
+    </app-card>
+  }
+
+  @if (clienteActual(); as clienteSeleccionado) {
+
   <!-- Client header -->
   <app-card className="p-5 mb-4">
     <div class="flex items-start justify-between">
       <div class="flex items-center gap-4">
         <div class="avatar-lg w-14 h-14 rounded-xl flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
-          {{ clienteActual() ? (clienteActual()!.nombre.charAt(0) + clienteActual()!.apellido_paterno.charAt(0)) : 'JP' }}
+          {{ clienteSeleccionado.nombre.charAt(0) + clienteSeleccionado.apellido_paterno.charAt(0) }}
         </div>
         <div>
           <div class="flex items-center gap-3">
             <h2 class="client-name text-xl font-bold">
-              @if (clienteActual(); as cli) {
-                {{ cli.nombre }} {{ cli.apellido_paterno }} {{ cli.apellido_materno }}
-              } @else {
-                Juan Pérez Gómez
-              }
+              {{ clienteSeleccionado.nombre }} {{ clienteSeleccionado.apellido_paterno }} {{ clienteSeleccionado.apellido_materno }}
             </h2>
             <app-badge label="Activo" variant="green"></app-badge>
           </div>
           <div class="flex items-center gap-6 mt-1.5 flex-wrap">
-            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> {{ clienteActual()?.rut || 'Sin selección' }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> {{ clienteSeleccionado.rut }}</span>
             <span class="text-sm meta-muted"><strong class="meta-strong">N° Cuenta:</strong> {{ numeroCuenta() }}</span>
-            <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> {{ clienteActual()?.direccion || 'Av. Pajaritos 1234, Maipú' }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> {{ clienteSeleccionado.direccion }}</span>
             <span class="text-sm meta-muted"><strong class="meta-strong">Medidor:</strong> {{ medidorSerie() }}</span>
           </div>
         </div>
@@ -62,17 +97,24 @@
       <div class="flex items-center gap-2 flex-wrap justify-end">
         <button
           type="button"
+          (click)="volverALista()"
+          class="btn-outline-gray px-3 py-2 text-xs font-semibold rounded-lg transition-colors"
+        >
+          ← Volver a clientes
+        </button>
+        <button
+          type="button"
           (click)="modalReclamoAbierto.set(true)"
           class="btn-outline-red px-3 py-2 text-xs font-semibold rounded-lg hover:bg-red-50 transition-colors"
         >
-          + Registrar Reclamo (RU 03/14)
+          + Registrar Reclamo
         </button>
         <button
           type="button"
           (click)="modalConvenioAbierto.set(true)"
           class="btn-outline-blue px-3 py-2 text-xs font-semibold rounded-lg hover:bg-blue-50 transition-colors"
         >
-          Suscribir Convenio Cuotas (RU 26)
+          Suscribir Convenio Cuotas
         </button>
       </div>
     </div>
@@ -125,7 +167,7 @@
                 </td>
                 <td class="px-5 py-3">
                   @if (l.anomalia) {
-                    <app-badge label="Consumo Atípico Alto (RU 20)" variant="red"></app-badge>
+                    <app-badge label="Consumo Atípico Alto" variant="red"></app-badge>
                   } @else {
                     <span class="text-xs cell-faint">Normal</span>
                   }
@@ -206,16 +248,17 @@
       }
     }
   </app-card>
+  }
 </app-page-shell>
 
-<!-- MODAL REGISTRO DE RECLAMO (RU 03, RU 05, RU 14) -->
+<!-- MODAL REGISTRO DE RECLAMO -->
 @if (modalReclamoAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">Registrar Solicitud / Reclamo</h3>
-          <p class="text-xs text-slate-300">RU 03 / RU 14: Derivación automática según categoría</p>
+          <p class="text-xs text-slate-300">Derivación automática según categoría</p>
         </div>
         <button (click)="modalReclamoAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
       </div>
@@ -309,14 +352,14 @@
   </div>
 }
 
-<!-- MODAL CONVENIO DE PAGO EN CUOTAS (RU 26) -->
+<!-- MODAL CONVENIO DE PAGO EN CUOTAS -->
 @if (modalConvenioAbierto()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">Suscripción de Convenio de Pago</h3>
-          <p class="text-xs text-slate-300">RU 26: Cálculo y fraccionamiento de deuda en cuotas</p>
+          <p class="text-xs text-slate-300">Cálculo y fraccionamiento de deuda en cuotas</p>
         </div>
         <button (click)="modalConvenioAbierto.set(false)" class="text-slate-400 hover:text-white">✕</button>
       </div>

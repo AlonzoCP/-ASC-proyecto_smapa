@@ -8,6 +8,12 @@ export interface User {
   email: string;
   rol: UserRole;
   portal?: UserPortal;
+  rut?: string;
+  apellido_paterno?: string;
+  apellido_materno?: string;
+  telefono?: string;
+  direccion?: string;
+  comuna?: string;
   departamento?: string | null;
   estado?: boolean;
   ultimo_acceso?: string;

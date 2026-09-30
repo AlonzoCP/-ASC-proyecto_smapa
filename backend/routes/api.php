@@ -41,6 +41,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // Información del usuario autenticado y Cierre de Sesión
     Route::get('/me', [AuthController::class, 'profile']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::put('/perfil', [AuthController::class, 'updateProfile']);
 
     Route::prefix('portal')->middleware(['portal:cliente', 'role:Cliente'])->group(function () {
         Route::get('/cliente/me', [AuthController::class, 'profile']);
@@ -55,6 +56,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // =========================================================
     Route::prefix('cliente')->middleware(['portal:cliente', 'role:Cliente'])->group(function () {
         Route::get('perfil', [AuthController::class, 'profile']);
+        Route::put('perfil', [AuthController::class, 'updateProfile']);
         Route::get('cuentas', [CuentaController::class, 'index']);
         Route::get('cuentas/{id}', [CuentaController::class, 'show']);
         Route::get('cuentas/{id}/consumos', [ReporteController::class, 'historialConsumos']);
@@ -75,6 +77,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // Panel Interno: tickets operativos
     // =========================================================
     Route::prefix('interno')->middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
+        Route::put('perfil', [AuthController::class, 'updateProfile']);
         Route::post('enrolamientos', [EnrolamientoController::class, 'store']);
         Route::get('tickets', [TicketController::class, 'index']);
         Route::get('tickets/{id}', [TicketController::class, 'show']);
@@ -97,6 +100,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // RU 04: Búsqueda y Verificación de Identidad del Cliente
     Route::middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
+        Route::get('medidores/buscar', [MedidorController::class, 'buscar']);
+        Route::get('clientes', [ClienteController::class, 'index']);
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
         Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
     });
@@ -106,7 +111,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // =========================================================
     Route::middleware(['portal:interno', 'role:Administrador'])->group(function () {
         // CRUD de Clientes (el Administrador puede administrar todo el sistema)
-        Route::apiResource('clientes', ClienteController::class);
+        Route::apiResource('clientes', ClienteController::class)->except(['index']);
     });
 
     // =========================================================

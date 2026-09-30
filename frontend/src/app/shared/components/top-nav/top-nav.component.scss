@@ -39,3 +39,14 @@
 .avatar {
   background: var(--c-blue-light);
 }
+
+@media (max-width: 1050px) {
+  .top-nav > div { height: auto; min-height: 3.5rem; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+  .top-nav nav { order: 3; width: 100%; overflow-x: auto; justify-content: flex-start; padding-bottom: 0.15rem; }
+  .nav-tab { white-space: nowrap; }
+}
+
+@media (max-width: 620px) {
+  .top-nav .brand-subtitle, .top-nav .text-right { display: none; }
+  .top-nav > div { padding-left: 1rem; padding-right: 1rem; }
+}

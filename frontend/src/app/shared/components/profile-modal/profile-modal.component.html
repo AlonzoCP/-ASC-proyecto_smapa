@@ -1,0 +1,46 @@
+<div class="profile-backdrop">
+  <section class="profile-panel" role="dialog" aria-modal="true" aria-label="Perfil de usuario">
+    <header class="profile-header">
+      <div>
+        <p class="profile-kicker">Cuenta activa</p>
+        <h2>Mi perfil</h2>
+      </div>
+      <button type="button" class="close-button" (click)="close.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    @if (feedback()) { <div class="feedback success">{{ feedback() }}</div> }
+    @if (error()) { <div class="feedback error">{{ error() }}</div> }
+
+    @if (authService.currentUser(); as user) {
+      @if (!editing()) {
+        <div class="profile-summary">
+          <div class="profile-avatar">{{ user.nombre.charAt(0) }}{{ user.apellido.charAt(0) }}</div>
+          <div><h3>{{ user.nombre }} {{ user.apellido }}</h3><p>{{ user.email }}</p><span>{{ user.rol }} · {{ user.departamento || 'Sucursal Virtual' }}</span></div>
+        </div>
+        <div class="profile-details">
+          @if (user.rut) { <div><small>RUT</small><strong>{{ user.rut }}</strong></div> }
+          @if (user.telefono) { <div><small>Teléfono</small><strong>{{ user.telefono }}</strong></div> }
+          @if (user.direccion) { <div><small>Dirección</small><strong>{{ user.direccion }}, {{ user.comuna }}</strong></div> }
+        </div>
+        <div class="profile-actions"><button type="button" class="primary-button" (click)="startEditing()">Editar perfil</button><button type="button" class="danger-button" (click)="logout()">Cerrar sesión</button></div>
+      } @else {
+        <div class="form-grid">
+          <input class="profile-field" placeholder="Nombre" [ngModel]="form().nombre" (ngModelChange)="update('nombre', $event)" />
+          <input class="profile-field" placeholder="Apellido" [ngModel]="form().apellido || form().apellido_paterno" (ngModelChange)="update(user.rol === 'Cliente' ? 'apellido_paterno' : 'apellido', $event)" />
+          <input class="profile-field full" type="email" placeholder="Correo" [ngModel]="form().email" (ngModelChange)="update('email', $event)" />
+          @if (user.rol === 'Cliente') {
+            <input class="profile-field" placeholder="Apellido materno" [ngModel]="form().apellido_materno" (ngModelChange)="update('apellido_materno', $event)" />
+            <input class="profile-field" placeholder="Teléfono" [ngModel]="form().telefono" (ngModelChange)="update('telefono', $event)" />
+            <input class="profile-field full" placeholder="Dirección" [ngModel]="form().direccion" (ngModelChange)="update('direccion', $event)" />
+            <input class="profile-field" placeholder="Comuna" [ngModel]="form().comuna" (ngModelChange)="update('comuna', $event)" />
+          } @else {
+            <input class="profile-field full" placeholder="Departamento" [ngModel]="form().departamento" (ngModelChange)="update('departamento', $event)" />
+          }
+          <input class="profile-field" type="password" placeholder="Nueva contraseña" [ngModel]="form().password" (ngModelChange)="update('password', $event)" />
+          <input class="profile-field" type="password" placeholder="Confirmar contraseña" [ngModel]="form().password_confirmation" (ngModelChange)="update('password_confirmation', $event)" />
+        </div>
+        <div class="profile-actions"><button type="button" class="secondary-button" (click)="editing.set(false)">Cancelar</button><button type="button" class="primary-button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando...' : 'Guardar cambios' }}</button></div>
+      }
+    }
+  </section>
+</div>

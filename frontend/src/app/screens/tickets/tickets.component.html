@@ -12,7 +12,7 @@
     @if (loading()) { <span class="text-xs text-slate-500">Cargando...</span> }
   </div>
 
-  <div class="grid grid-cols-5 gap-4">
+  <div class="tickets-layout gap-4">
     <app-card className="col-span-3 overflow-hidden">
       <table class="w-full text-sm"><thead><tr class="table-head-row"><th class="cell-head">TICKET</th><th class="cell-head">CLIENTE</th><th class="cell-head">ASUNTO</th><th class="cell-head">ESTADO</th></tr></thead><tbody>
         @for (ticket of tickets(); track ticket.id) {

@@ -102,6 +102,10 @@ export class ClienteService {
     return this.http.get<{ status: string; data: ClienteBackend[] }>(`${this.baseUrl}/clientes/buscar`, { params });
   }
 
+  listar(): Observable<{ status: string; data: { data: ClienteBackend[] } }> {
+    return this.http.get<{ status: string; data: { data: ClienteBackend[] } }>(`${this.baseUrl}/clientes`);
+  }
+
   verificar(payload: {
     numero_cuenta?: string;
     rut?: string;

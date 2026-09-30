@@ -44,6 +44,29 @@ app-root {
   height: 100vh;
 }
 
+@media (max-width: 980px) {
+  .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 720px) {
+  .grid-cols-4,
+  .grid-cols-3,
+  .grid-cols-2,
+  .grid-cols-5 { grid-template-columns: minmax(0, 1fr) !important; }
+
+  .col-span-1,
+  .col-span-2,
+  .col-span-3,
+  .col-span-4,
+  .col-span-5 { grid-column: auto !important; }
+
+  .page-shell table { display: block; max-width: 100%; overflow-x: auto; }
+  .page-shell td, .page-shell th { white-space: nowrap; }
+  .page-shell .flex.items-center.justify-between { flex-wrap: wrap; }
+}
+
 table {
   border-collapse: collapse;
 }

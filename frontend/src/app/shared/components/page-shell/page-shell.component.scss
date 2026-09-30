@@ -22,3 +22,12 @@
   background: var(--c-blue-muted);
   color: var(--c-blue);
 }
+
+.page-shell > div { min-width: 0; }
+
+@media (max-width: 720px) {
+  .page-shell > div:first-child { flex-direction: column; gap: 0.75rem; }
+  .page-shell > div { padding-left: 1rem; padding-right: 1rem; }
+  .page-title { font-size: 1.35rem; }
+  .page-subtitle { line-height: 1.35; }
+}
