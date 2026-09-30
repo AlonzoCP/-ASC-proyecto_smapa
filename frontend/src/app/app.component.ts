@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { TopNavComponent } from './shared/components/top-nav/top-nav.component';
 import { DashboardComponent } from './screens/dashboard/dashboard.component';
 import { ClienteComponent } from './screens/cliente/cliente.component';
@@ -27,21 +27,29 @@ type ScreenId = 'dashboard' | 'clientes' | 'lecturas' | 'facturacion' | 'sucursa
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnInit {
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
 
   readonly screen = signal<ScreenId>('dashboard');
 
+  constructor() {
+    effect(() => {
+      const portal = this.authService.portal();
+      if (portal === 'sucursal_virtual') {
+        this.screen.set('sucursal');
+      } else if (portal === 'gestion_interna' && this.screen() === 'sucursal') {
+        this.screen.set('dashboard');
+      }
+    });
+  }
+
   ngOnInit(): void {
-    // Si no hay sesión en localStorage, iniciar sesión automáticamente con Admin de prueba
-    if (!this.authService.isAuthenticated()) {
-      this.authService.login({ email: 'admin@smapa.cl', password: 'admin123' }).subscribe({
-        next: () => console.log('Sesión inicial de prueba iniciada como Admin'),
-        error: (err) => console.warn('No se pudo autologear, se requerirá login manual:', err),
-      });
-    }
+    // La sesión debe iniciarse explícitamente desde el portal correspondiente.
   }
 
   onScreenChange(id: string): void {
-    this.screen.set(id as ScreenId);
+    const requestedScreen = id as ScreenId;
+    if (this.authService.portal() === 'sucursal_virtual' && requestedScreen !== 'sucursal') return;
+    if (this.authService.portal() === 'gestion_interna' && requestedScreen === 'sucursal') return;
+    this.screen.set(requestedScreen);
   }
 }

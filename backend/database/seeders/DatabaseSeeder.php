@@ -58,14 +58,15 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Cliente de prueba
-        $cliente = Cliente::firstOrCreate(
+        // 2. Cliente de prueba para Sucursal Virtual (Autenticación por RUT o Correo)
+        $cliente = Cliente::updateOrCreate(
             ['rut' => '12345678-9'],
             [
                 'nombre' => 'Juan',
                 'apellido_paterno' => 'Pérez',
                 'apellido_materno' => 'Gómez',
-                'email' => 'juan.perez@email.com',
+                'email' => 'cliente@smapa.cl',
+                'password' => Hash::make('cliente123'),
                 'telefono' => '+56912345678',
                 'direccion' => 'Av. Pajaritos 1234',
                 'comuna' => 'Maipú',

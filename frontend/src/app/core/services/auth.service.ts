@@ -2,7 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, User } from '../models/user.model';
+import { AuthResponse, User, UserPortal } from '../models/user.model';
 
 const TOKEN_KEY = 'smapa_auth_token';
 const USER_KEY = 'smapa_auth_user';
@@ -19,6 +19,11 @@ export class AuthService {
 
   readonly isAuthenticated = computed(() => !!this.token() && !!this.currentUser());
   readonly role = computed(() => this.currentUser()?.rol ?? null);
+  readonly portal = computed<UserPortal | null>(() => {
+    const user = this.currentUser();
+    if (!user) return null;
+    return user.portal ?? (user.rol === 'Cliente' ? 'sucursal_virtual' : 'gestion_interna');
+  });
   readonly userFullName = computed(() => {
     const u = this.currentUser();
     return u ? `${u.nombre} ${u.apellido}` : 'Invitado';
@@ -41,14 +46,28 @@ export class AuthService {
     }
   }
 
-  login(credentials: { email: string; password: string }): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.baseUrl}/login`, credentials).pipe(
+  loginInternal(credentials: { email: string; password: string }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/interno/login`, credentials).pipe(
       tap((res) => {
         if (res.access_token && res.user) {
           this.setSession(res.access_token, res.user);
         }
       })
     );
+  }
+
+  loginClient(credentials: { identificador: string; password: string }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/cliente/login`, credentials).pipe(
+      tap((res) => {
+        if (res.access_token && res.user) {
+          this.setSession(res.access_token, res.user);
+        }
+      })
+    );
+  }
+
+  canAccessPortal(portal: UserPortal): boolean {
+    return this.isAuthenticated() && this.portal() === portal;
   }
 
   logout(): Observable<any> {

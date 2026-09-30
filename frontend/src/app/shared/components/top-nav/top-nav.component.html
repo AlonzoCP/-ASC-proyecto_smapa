@@ -15,7 +15,7 @@
 
     <!-- Nav tabs -->
     <nav class="flex items-center gap-1">
-      @for (s of screens; track s.id) {
+      @for (s of screens(); track s.id) {
         <button
           type="button"
           class="nav-tab px-4 py-1.5 text-sm font-medium rounded transition-all"

@@ -1,5 +1,6 @@
 <app-top-nav [active]="screen()" (activeChange)="onScreenChange($event)"></app-top-nav>
 
+@if (authService.isAuthenticated()) {
 @switch (screen()) {
   @case ('dashboard') {
     <app-dashboard-screen></app-dashboard-screen>
@@ -16,4 +17,12 @@
   @case ('sucursal') {
     <app-sucursal-screen></app-sucursal-screen>
   }
+}
+} @else {
+  <main class="flex flex-1 items-center justify-center p-8 text-center">
+    <div>
+      <h1 class="text-xl font-bold text-slate-800">Selecciona un entorno para iniciar sesión</h1>
+      <p class="mt-2 text-sm text-slate-500">Usa el acceso del Panel Interno o de la Sucursal Virtual.</p>
+    </div>
+  </main>
 }

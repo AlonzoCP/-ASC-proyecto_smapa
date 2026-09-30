@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
-class Cliente extends Model
+class Cliente extends Authenticatable
 {
-    use HasFactory;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'clientes';
 
@@ -17,6 +19,7 @@ class Cliente extends Model
         'apellido_paterno',
         'apellido_materno',
         'email',
+        'password',
         'telefono',
         'direccion',
         'comuna',
@@ -24,10 +27,24 @@ class Cliente extends Model
         'fecha_registro',
     ];
 
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
     protected $casts = [
+        'password' => 'hashed',
         'estado' => 'boolean',
         'fecha_registro' => 'datetime',
     ];
+
+    /**
+     * Accesor para rol de cliente en RBAC
+     */
+    public function getRolAttribute(): string
+    {
+        return 'Cliente';
+    }
 
     // Relaciones
     public function cuentas()

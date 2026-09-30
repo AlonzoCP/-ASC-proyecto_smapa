@@ -9,8 +9,8 @@
           </svg>
         </div>
         <div>
-          <h3 class="font-bold text-base leading-tight">SMAPA Comercial</h3>
-          <p class="text-xs text-slate-300">RU 01 — Autenticación y Control de Acceso</p>
+          <h3 class="font-bold text-base leading-tight">{{ portal() === 'cliente' ? 'Sucursal Virtual' : 'SMAPA Comercial' }}</h3>
+          <p class="text-xs text-slate-300">Acceso seguro por entorno</p>
         </div>
       </div>
       <button
@@ -34,13 +34,13 @@
       <div class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            Correo Electrónico
+            {{ portal() === 'cliente' ? 'RUT o correo electrónico' : 'Correo electrónico institucional' }}
           </label>
           <input
-            type="email"
-            [ngModel]="email()"
-            (ngModelChange)="email.set($event)"
-            placeholder="usuario@smapa.cl"
+            [type]="portal() === 'cliente' ? 'text' : 'email'"
+            [ngModel]="identificador()"
+            (ngModelChange)="identificador.set($event)"
+            [placeholder]="portal() === 'cliente' ? '12.345.678-9 o cliente@correo.cl' : 'usuario@smapa.cl'"
             class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
           />
         </div>
@@ -65,6 +65,15 @@
           class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-lg transition-colors shadow disabled:opacity-50"
         >
           {{ loading() ? 'Iniciando sesión...' : 'Iniciar Sesión' }}
+        </button>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" (click)="portal.set('interno')" class="p-2 rounded-lg text-xs font-semibold border" [class.bg-blue-50]="portal() === 'interno'">
+          Panel Interno
+        </button>
+        <button type="button" (click)="portal.set('cliente')" class="p-2 rounded-lg text-xs font-semibold border" [class.bg-emerald-50]="portal() === 'cliente'">
+          Sucursal Virtual
         </button>
       </div>
 

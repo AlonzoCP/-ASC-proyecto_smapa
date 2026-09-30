@@ -25,7 +25,10 @@ Route::get('/ping', function () {
     ]);
 });
 
-Route::post('/login', [AuthController::class, 'apiLogin']);
+Route::prefix('auth')->group(function () {
+    Route::post('/cliente/login', [AuthController::class, 'clienteLogin']);
+    Route::post('/interno/login', [AuthController::class, 'internoLogin']);
+});
 
 
 // -------------------------------------------------------------
@@ -37,8 +40,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/me', [AuthController::class, 'profile']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::prefix('portal')->middleware(['portal:cliente', 'role:Cliente'])->group(function () {
+        Route::get('/cliente/me', [AuthController::class, 'profile']);
+    });
+
+    Route::prefix('portal')->middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
+        Route::get('/interno/me', [AuthController::class, 'profile']);
+    });
+
     // RU 04: Búsqueda y Verificación de Identidad del Cliente
-    Route::middleware(['role:Cliente,Trabajador,Administrador'])->group(function () {
+    Route::middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);
         Route::post('clientes/verificar', [ClienteController::class, 'verificar']);
     });
@@ -46,7 +57,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // =========================================================
     // 1. Rutas exclusivas para Administradores
     // =========================================================
-    Route::middleware(['role:Administrador'])->group(function () {
+    Route::middleware(['portal:interno', 'role:Administrador'])->group(function () {
         // CRUD de Clientes (el Administrador puede administrar todo el sistema)
         Route::apiResource('clientes', ClienteController::class);
     });
@@ -54,7 +65,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // =========================================================
     // 2. Rutas para Trabajadores y Administradores (Módulo Operativo)
     // =========================================================
-    Route::middleware(['role:Trabajador,Administrador'])->group(function () {
+    Route::middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
         Route::apiResource('cuentas', CuentaController::class);
         Route::apiResource('medidores', MedidorController::class);
         Route::apiResource('lecturas', LecturaController::class);

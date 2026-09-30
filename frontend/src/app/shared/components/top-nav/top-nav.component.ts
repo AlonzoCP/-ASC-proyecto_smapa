@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { SCREENS, ScreenDef } from '../../tokens/design-tokens';
 import { AuthService } from '../../../core/services/auth.service';
 import { LoginModalComponent } from '../login-modal/login-modal.component';
@@ -16,7 +16,16 @@ export class TopNavComponent {
   @Input({ required: true }) active!: string;
   @Output() activeChange = new EventEmitter<string>();
 
-  readonly screens: ScreenDef[] = SCREENS;
+  readonly screens = computed<ScreenDef[]>(() => {
+    const portal = this.authService.portal();
+    if (portal === 'sucursal_virtual') {
+      return SCREENS.filter((screen) => screen.id === 'sucursal');
+    }
+    if (portal === 'gestion_interna') {
+      return SCREENS.filter((screen) => screen.id !== 'sucursal');
+    }
+    return [];
+  });
   readonly showLoginModal = signal(false);
 
   select(screenId: string): void {
