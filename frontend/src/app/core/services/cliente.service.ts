@@ -88,6 +88,14 @@ export class ClienteService {
     return this.http.get<{ status: string; data: CuentaBackend }>(`${this.baseUrl}/cuentas/${id}`);
   }
 
+  getPortalCuentas(): Observable<{ status: string; data: { data: CuentaBackend[] } }> {
+    return this.http.get<{ status: string; data: { data: CuentaBackend[] } }>(`${this.baseUrl}/cliente/cuentas`);
+  }
+
+  getPortalCuenta(id: number | string): Observable<{ status: string; data: CuentaBackend }> {
+    return this.http.get<{ status: string; data: CuentaBackend }>(`${this.baseUrl}/cliente/cuentas/${id}`);
+  }
+
   altaServicio(payload: {
     cliente_id: number;
     direccion_servicio: string;

@@ -48,6 +48,27 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/interno/me', [AuthController::class, 'profile']);
     });
 
+    // =========================================================
+    // Sucursal Virtual: contrato exclusivo para Clientes
+    // =========================================================
+    Route::prefix('cliente')->middleware(['portal:cliente', 'role:Cliente'])->group(function () {
+        Route::get('perfil', [AuthController::class, 'profile']);
+        Route::get('cuentas', [CuentaController::class, 'index']);
+        Route::get('cuentas/{id}', [CuentaController::class, 'show']);
+        Route::get('cuentas/{id}/consumos', [ReporteController::class, 'historialConsumos']);
+        Route::get('facturas', [FacturaController::class, 'index']);
+        Route::get('facturas/{id}', [FacturaController::class, 'show']);
+        Route::get('pagos', [PagoController::class, 'index']);
+        Route::post('pagos', [PagoController::class, 'registrarPago']);
+        Route::post('convenios', [ConvenioPagoController::class, 'crearConvenio']);
+        Route::get('tickets', [TicketController::class, 'index']);
+        Route::post('tickets', [TicketController::class, 'store']);
+        Route::get('tickets/estado/{numero_ticket}', [TicketController::class, 'consultarEstado']);
+        Route::get('tickets/{id}', [TicketController::class, 'show']);
+        Route::get('notificaciones', [NotificacionController::class, 'index']);
+        Route::get('cortes', [OrdenCorteController::class, 'index']);
+    });
+
     // RU 04: Búsqueda y Verificación de Identidad del Cliente
     Route::middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
         Route::get('clientes/buscar', [ClienteController::class, 'buscar']);

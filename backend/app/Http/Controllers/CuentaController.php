@@ -10,11 +10,17 @@ use Illuminate\Support\Facades\DB;
 
 class CuentaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $query = Cuenta::with(['cliente', 'medidor']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->where('cliente_id', $request->user()->id);
+        }
+
         return response()->json([
             'status' => 'success',
-            'data' => Cuenta::with(['cliente', 'medidor'])->paginate(15)
+            'data' => $query->paginate(15)
         ]);
     }
 
@@ -135,9 +141,15 @@ class CuentaController extends Controller
         }
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $cuenta = Cuenta::with(['cliente', 'medidor', 'facturas', 'pagos'])->find($id);
+        $query = Cuenta::with(['cliente', 'medidor', 'facturas', 'pagos'])->whereKey($id);
+
+        if ($request->user() instanceof Cliente) {
+            $query->where('cliente_id', $request->user()->id);
+        }
+
+        $cuenta = $query->first();
         if (!$cuenta) return response()->json(['message' => 'Cuenta no encontrada'], 404);
         return response()->json(['status' => 'success', 'data' => $cuenta]);
     }

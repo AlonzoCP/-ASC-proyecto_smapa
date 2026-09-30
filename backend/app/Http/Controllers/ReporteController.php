@@ -55,7 +55,7 @@ class ReporteController extends Controller
     /**
      * RU 28: Historial de consumos mensuales para gráficos en Sucursal Virtual.
      */
-    public function historialConsumos($cuenta_id)
+    public function historialConsumos(Request $request, $cuenta_id)
     {
         $query = Cuenta::with('medidor')->whereKey($cuenta_id);
 

@@ -45,6 +45,10 @@ export class TicketsService {
     return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/tickets`);
   }
 
+  getPortalTickets(): Observable<{ status: string; data: { data: TicketBackend[] } | TicketBackend[] }> {
+    return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/cliente/tickets`);
+  }
+
   getTicket(id: number | string): Observable<{ status: string; data: TicketBackend }> {
     return this.http.get<{ status: string; data: TicketBackend }>(`${this.baseUrl}/tickets/${id}`);
   }
@@ -65,6 +69,18 @@ export class TicketsService {
     };
     return this.http.post<{ status: string; message: string; data: TicketBackend }>(
       `${this.baseUrl}/tickets`,
+      body
+    );
+  }
+
+  crearTicketPortal(payload: Omit<Parameters<TicketsService['crearTicket']>[0], 'cliente_id'>): Observable<{
+    status: string;
+    message: string;
+    data: TicketBackend;
+  }> {
+    const body = { ...payload, canal: payload.canal || 'Sucursal Virtual' };
+    return this.http.post<{ status: string; message: string; data: TicketBackend }>(
+      `${this.baseUrl}/cliente/tickets`,
       body
     );
   }

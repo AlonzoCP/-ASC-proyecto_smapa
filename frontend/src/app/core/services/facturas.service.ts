@@ -58,8 +58,16 @@ export class FacturasService {
     return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/facturas`);
   }
 
+  getPortalFacturas(): Observable<{ status: string; data: { data: FacturaBackend[] } | FacturaBackend[] }> {
+    return this.http.get<{ status: string; data: any }>(`${this.baseUrl}/cliente/facturas`);
+  }
+
   getFactura(id: number | string): Observable<{ status: string; data: FacturaBackend }> {
     return this.http.get<{ status: string; data: FacturaBackend }>(`${this.baseUrl}/facturas/${id}`);
+  }
+
+  getPortalFactura(id: number | string): Observable<{ status: string; data: FacturaBackend }> {
+    return this.http.get<{ status: string; data: FacturaBackend }>(`${this.baseUrl}/cliente/facturas/${id}`);
   }
 
   generarFactura(payload: {

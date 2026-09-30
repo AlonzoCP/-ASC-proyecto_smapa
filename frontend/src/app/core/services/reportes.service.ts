@@ -46,4 +46,8 @@ export class ReportesService {
   getHistorialConsumos(cuentaId: number | string): Observable<HistorialConsumosResponse> {
     return this.http.get<HistorialConsumosResponse>(`${this.baseUrl}/cuentas/${cuentaId}/consumos`);
   }
+
+  getPortalHistorialConsumos(cuentaId: number | string): Observable<HistorialConsumosResponse> {
+    return this.http.get<HistorialConsumosResponse>(`${this.baseUrl}/cliente/cuentas/${cuentaId}/consumos`);
+  }
 }

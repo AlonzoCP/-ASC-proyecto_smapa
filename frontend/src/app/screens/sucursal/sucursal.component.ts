@@ -21,15 +21,6 @@ interface QuickAction {
   action?: () => void;
 }
 
-const CONSUMOS_DEFAULT: ConsumoSimple[] = [
-  { mes: 'Abr', consumo: 18 },
-  { mes: 'May', consumo: 21 },
-  { mes: 'Jun', consumo: 52 },
-  { mes: 'Jul', consumo: 19 },
-  { mes: 'Ago', consumo: 20 },
-  { mes: 'Sep', consumo: 18 },
-];
-
 @Component({
   selector: 'app-sucursal-screen',
   standalone: true,
@@ -55,9 +46,9 @@ export class SucursalComponent implements OnInit {
 
   // Datos de cuenta y cliente
   readonly cuenta = signal<CuentaBackend | null>(null);
-  readonly saldoActual = signal(38450);
+  readonly saldoActual = signal(0);
   readonly facturas = signal<FacturaBackend[]>([]);
-  readonly consumos = signal<ConsumoSimple[]>(CONSUMOS_DEFAULT);
+  readonly consumos = signal<ConsumoSimple[]>([]);
 
   // Modales
   readonly modalPagoAbierto = signal(false);
@@ -67,7 +58,7 @@ export class SucursalComponent implements OnInit {
 
   // Formulario Pago (RU 24 / RU 28)
   readonly medioPago = signal<'Webpay' | 'Transferencia' | 'Servipag'>('Webpay');
-  readonly montoPago = signal(38450);
+  readonly montoPago = signal(0);
 
   // Formulario Convenio (RU 26)
   readonly cuotasConvenio = signal(6);
@@ -92,40 +83,54 @@ export class SucursalComponent implements OnInit {
   }
 
   cargarDatosSucursal(): void {
-    // 1. Cargar cuenta del cliente
-    this.clienteService.getCuenta(1).subscribe({
+    // La cuenta se obtiene desde la sesión del cliente, nunca desde un ID fijo.
+    this.clienteService.getPortalCuentas().subscribe({
       next: (res) => {
-        if (res.data) {
-          this.cuenta.set(res.data);
-          this.saldoActual.set(Number(res.data.saldo_actual) || 0);
-          this.montoPago.set(Number(res.data.saldo_actual) || 38450);
+        const cuentas = res.data?.data || [];
+        const cuenta = cuentas[0];
+
+        if (!cuenta) {
+          this.cuenta.set(null);
+          this.saldoActual.set(0);
+          this.montoPago.set(0);
+          this.consumos.set([]);
+          return;
         }
+
+        this.cuenta.set(cuenta);
+        this.saldoActual.set(Number(cuenta.saldo_actual) || 0);
+        this.montoPago.set(Number(cuenta.saldo_actual) || 0);
+        this.cargarHistorialConsumos(cuenta.id);
       },
-      error: (e) => console.warn('Cargando cuenta por defecto:', e),
+      error: () => {
+        this.cuenta.set(null);
+        this.saldoActual.set(0);
+        this.montoPago.set(0);
+        this.consumos.set([]);
+      },
     });
 
-    // 2. RU 28: Cargar gráfico de consumos históricos
-    this.reportesService.getHistorialConsumos(1).subscribe({
-      next: (res) => {
-        if (res.data && res.data.length > 0) {
-          const mapCons = res.data.map((d) => ({
-            mes: new Date(d.fecha_lectura).toLocaleDateString('es-CL', { month: 'short' }),
-            consumo: Number(d.consumo),
-          }));
-          this.consumos.set(mapCons);
-        }
-      },
-      error: () => console.warn('Usando consumos de muestra para Sucursal'),
-    });
-
-    // 3. Cargar facturas / boletas DTE
-    this.facturasService.getFacturas().subscribe({
+    // Las boletas ya vienen filtradas por el cliente autenticado.
+    this.facturasService.getPortalFacturas().subscribe({
       next: (res) => {
         const items: FacturaBackend[] = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        if (items.length > 0) {
-          this.facturas.set(items);
-        }
+        this.facturas.set(items);
       },
+      error: () => this.facturas.set([]),
+    });
+  }
+
+  private cargarHistorialConsumos(cuentaId: number): void {
+    this.reportesService.getPortalHistorialConsumos(cuentaId).subscribe({
+      next: (res) => {
+        this.consumos.set(
+          res.data.map((d) => ({
+            mes: new Date(d.fecha_lectura).toLocaleDateString('es-CL', { month: 'short' }),
+            consumo: Number(d.consumo),
+          }))
+        );
+      },
+      error: () => this.consumos.set([]),
     });
   }
 
@@ -135,13 +140,15 @@ export class SucursalComponent implements OnInit {
 
   // RU 24 y RU 28: Pago en línea
   ejecutarPago(): void {
-    const cuentaId = this.cuenta()?.id || 1;
+    const cuentaId = this.cuenta()?.id;
     const monto = this.montoPago();
+
+    if (!cuentaId || monto <= 0) return;
 
     this.procesandoPago.set(true);
 
     this.pagosService
-      .registrarPago({
+      .registrarPagoPortal({
         cuenta_id: cuentaId,
         monto: monto,
         medio_pago: this.medioPago(),
@@ -171,12 +178,14 @@ export class SucursalComponent implements OnInit {
 
   // RU 26: Suscribir convenio desde sucursal
   suscribirConvenio(): void {
-    const cuentaId = this.cuenta()?.id || 1;
-    const monto = this.saldoActual() || 109000;
+    const cuentaId = this.cuenta()?.id;
+    const monto = this.saldoActual();
     const pieInicial = Math.round(monto * 0.2);
 
+    if (!cuentaId || monto <= 0) return;
+
     this.pagosService
-      .crearConvenio({
+      .crearConvenioPortal({
         cuenta_id: cuentaId,
         monto_inicial: pieInicial,
         cantidad_cuotas: this.cuotasConvenio(),
@@ -199,7 +208,7 @@ export class SucursalComponent implements OnInit {
   }
 
   abrirHistorialPagos(): void {
-    this.pagosService.getPagos().subscribe({
+    this.pagosService.getPortalPagos().subscribe({
       next: (res) => {
         const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
         alert(`Se registran ${items.length} pagos conciliados en la cuenta.`);

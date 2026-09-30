@@ -29,13 +29,13 @@
 
       <div class="flex items-center gap-2">
         <div class="portal-avatar w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold">
-          {{ authService.currentUser() ? authService.currentUser()!.nombre.charAt(0) : 'J' }}P
+          {{ authService.currentUser() ? authService.currentUser()!.nombre.charAt(0) : '?' }}
         </div>
         <div>
           <p class="text-sm font-medium portal-user-name">
-            {{ authService.currentUser() ? (authService.currentUser()!.nombre + ' ' + authService.currentUser()!.apellido) : 'Juan Pérez Gómez' }}
+            {{ authService.currentUser() ? (authService.currentUser()!.nombre + ' ' + authService.currentUser()!.apellido) : 'Cliente' }}
           </p>
-          <p class="text-xs portal-user-sub">Cta. {{ cuenta()?.numero_cuenta || 'CTA-001234' }}</p>
+          <p class="text-xs portal-user-sub">Cta. {{ cuenta()?.numero_cuenta || 'Sin cuenta asociada' }}</p>
         </div>
       </div>
     </div>
@@ -82,7 +82,7 @@
               </div>
               <div class="flex justify-between text-sm">
                 <span class="saldo-label">Estado Suministro</span>
-                <span class="font-semibold saldo-active">{{ cuenta()?.estado || 'Activo' }}</span>
+                <span class="font-semibold saldo-active">{{ cuenta()?.estado || 'Sin información' }}</span>
               </div>
             </div>
 
