@@ -1,0 +1,49 @@
+<app-page-shell title="Enrolamiento de Clientes" subtitle="Alta oficial de cliente, cuenta y medidor desde factibilidad aprobada">
+  @if (feedback()) { <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm">{{ feedback() }}</div> }
+  @if (error()) { <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">{{ error() }}</div> }
+
+  <form (ngSubmit)="guardar()" class="space-y-4">
+    <app-card className="p-5">
+      <h2 class="section-title">Datos del cliente</h2>
+      <div class="form-grid">
+        <input class="field" placeholder="RUT" [ngModel]="form().rut" (ngModelChange)="update('rut', $event)" name="rut" required />
+        <input class="field" placeholder="Nombre" [ngModel]="form().nombre" (ngModelChange)="update('nombre', $event)" name="nombre" required />
+        <input class="field" placeholder="Apellido paterno" [ngModel]="form().apellido_paterno" (ngModelChange)="update('apellido_paterno', $event)" name="apellido_paterno" required />
+        <input class="field" placeholder="Apellido materno" [ngModel]="form().apellido_materno" (ngModelChange)="update('apellido_materno', $event)" name="apellido_materno" required />
+        <input class="field" type="email" placeholder="Correo para Sucursal Virtual" [ngModel]="form().email" (ngModelChange)="update('email', $event)" name="email" required />
+        <input class="field" placeholder="Teléfono" [ngModel]="form().telefono" (ngModelChange)="update('telefono', $event)" name="telefono" required />
+        <input class="field col-span-2" placeholder="Dirección del cliente" [ngModel]="form().direccion" (ngModelChange)="update('direccion', $event)" name="direccion" required />
+        <input class="field" placeholder="Comuna" [ngModel]="form().comuna" (ngModelChange)="update('comuna', $event)" name="comuna" required />
+        <input class="field" type="password" placeholder="Contraseña inicial" [ngModel]="form().password" (ngModelChange)="update('password', $event)" name="password" required />
+        <input class="field" type="password" placeholder="Confirmar contraseña" [ngModel]="form().password_confirmation" (ngModelChange)="update('password_confirmation', $event)" name="password_confirmation" required />
+      </div>
+    </app-card>
+
+    <app-card className="p-5">
+      <h2 class="section-title">Cuenta y factibilidad</h2>
+      <div class="form-grid">
+        <input class="field col-span-2" placeholder="Dirección del servicio" [ngModel]="form().direccion_servicio" (ngModelChange)="update('direccion_servicio', $event)" name="direccion_servicio" required />
+        <input class="field" placeholder="Comuna del servicio" [ngModel]="form().comuna_servicio" (ngModelChange)="update('comuna_servicio', $event)" name="comuna_servicio" required />
+        <select class="field" [ngModel]="form().tipo_servicio" (ngModelChange)="update('tipo_servicio', $event)" name="tipo_servicio"><option value="Residencial">Residencial</option><option value="Comercial">Comercial</option><option value="Industrial">Industrial</option></select>
+        <input class="field" placeholder="N° de factibilidad" [ngModel]="form().numero_factibilidad" (ngModelChange)="update('numero_factibilidad', $event)" name="numero_factibilidad" required />
+        <input class="field" placeholder="Proyecto aprobado" [ngModel]="form().proyecto_aprobado" (ngModelChange)="update('proyecto_aprobado', $event)" name="proyecto_aprobado" required />
+        <input class="field" placeholder="N° de aprobación" [ngModel]="form().numero_aprobacion" (ngModelChange)="update('numero_aprobacion', $event)" name="numero_aprobacion" required />
+        <input class="field" type="date" [ngModel]="form().fecha_aprobacion" (ngModelChange)="update('fecha_aprobacion', $event)" name="fecha_aprobacion" required />
+        <textarea class="field col-span-2" rows="2" placeholder="Observaciones del enrolamiento" [ngModel]="form().observacion_enrolamiento" (ngModelChange)="update('observacion_enrolamiento', $event)" name="observacion_enrolamiento"></textarea>
+      </div>
+    </app-card>
+
+    <app-card className="p-5">
+      <h2 class="section-title">Medidor</h2>
+      <div class="form-grid">
+        <input class="field" placeholder="N° de serie" [ngModel]="form().numero_serie" (ngModelChange)="update('numero_serie', $event)" name="numero_serie" required />
+        <input class="field" placeholder="Marca" [ngModel]="form().marca" (ngModelChange)="update('marca', $event)" name="marca" required />
+        <input class="field" placeholder="Modelo" [ngModel]="form().modelo" (ngModelChange)="update('modelo', $event)" name="modelo" required />
+        <input class="field" placeholder="Tipo de medidor" [ngModel]="form().tipo_medidor" (ngModelChange)="update('tipo_medidor', $event)" name="tipo_medidor" required />
+        <input class="field" type="date" [ngModel]="form().fecha_instalacion" (ngModelChange)="update('fecha_instalacion', $event)" name="fecha_instalacion" required />
+        <input class="field" type="number" min="0" placeholder="Lectura inicial" [ngModel]="form().lectura_inicial" (ngModelChange)="update('lectura_inicial', +$event)" name="lectura_inicial" required />
+      </div>
+      <div class="flex justify-end mt-5"><button class="btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Enrolando...' : 'Crear cliente, cuenta y medidor' }}</button></div>
+    </app-card>
+  </form>
+</app-page-shell>

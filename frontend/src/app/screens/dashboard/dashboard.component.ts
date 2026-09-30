@@ -5,7 +5,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { BarChartComponent, BarChartDataset } from '../../shared/charts/bar-chart/bar-chart.component';
 import { PieChartComponent } from '../../shared/charts/pie-chart/pie-chart.component';
 import { COLORS } from '../../shared/tokens/design-tokens';
-import { ConsumoMensual, EstadoCuenta, Reclamo } from '../../shared/models/models';
+import { Reclamo } from '../../shared/models/models';
 import { ReportesService } from '../../core/services/reportes.service';
 import { TicketsService, TicketBackend } from '../../core/services/tickets.service';
 import { LecturasService } from '../../core/services/lecturas.service';
@@ -27,28 +27,6 @@ interface ActividadItem {
   color: string;
 }
 
-const CONSUMO_DATA: ConsumoMensual[] = [
-  { mes: 'Abr', actual: 38500, anterior: 36200 },
-  { mes: 'May', actual: 41200, anterior: 38800 },
-  { mes: 'Jun', actual: 43800, anterior: 41000 },
-  { mes: 'Jul', actual: 46100, anterior: 44500 },
-  { mes: 'Ago', actual: 44300, anterior: 46000 },
-  { mes: 'Sep', actual: 39800, anterior: 41500 },
-];
-
-const ESTADO_CUENTAS: EstadoCuenta[] = [
-  { name: 'Al día (68%)', value: 68, color: COLORS.green },
-  { name: '30 días (15%)', value: 15, color: COLORS.blue },
-  { name: '60 días (8%)', value: 8, color: COLORS.amber },
-  { name: '90+ días (9%)', value: 9, color: COLORS.red },
-];
-
-const RECLAMOS_DEFAULT: Reclamo[] = [
-  { ticket: 'RCL-2247', cliente: 'María González Pérez', tipo: 'Fuga en medidor', fecha: '09/09/2026', estado: 'Abierto' },
-  { ticket: 'RCL-2246', cliente: 'Roberto Arce Fuentes', tipo: 'Cobro incorrecto', fecha: '09/09/2026', estado: 'En proceso' },
-  { ticket: 'RCL-2245', cliente: 'Ana Pizarro Mora', tipo: 'Sin suministro', fecha: '08/09/2026', estado: 'Abierto' },
-];
-
 @Component({
   selector: 'app-dashboard-screen',
   standalone: true,
@@ -62,35 +40,25 @@ export class DashboardComponent implements OnInit {
   private readonly lecturasService = inject(LecturasService);
 
   readonly kpis = signal<KpiCard[]>([
-    { label: 'Facturación', value: '$1.245M', hintStrong: '+4.2%', hint: 'de incremento mensual', hintColor: COLORS.green },
-    { label: 'Recaudación', value: '87.3%', hint: 'meta institucional del 90%', progressPercent: 87.3 },
-    { label: 'Morosos', value: '18.420', hint: 'De un total de 206.000 clientes', topBorderColor: COLORS.amber },
-    {
-      label: 'Órdenes Corte',
-      value: '1.247',
-      hintStrong: 'Crítico',
-      hint: 'pendientes de ejecución',
-      hintColor: COLORS.red,
-      topBorderColor: COLORS.red,
-    },
+    { label: 'Facturación', value: 'Sin datos', hint: 'Esperando información del backend' },
+    { label: 'Recaudación', value: 'Sin datos', hint: 'Esperando información del backend' },
+    { label: 'Deuda por Cobrar', value: 'Sin datos', hint: 'Esperando información del backend', topBorderColor: COLORS.amber },
+    { label: 'Tickets Activos', value: 'Sin datos', hint: 'Esperando información del backend', topBorderColor: COLORS.red },
   ]);
 
-  readonly consumoLabels = CONSUMO_DATA.map((c) => c.mes);
-  readonly consumoDatasets: BarChartDataset[] = [
-    { label: 'Anterior', data: CONSUMO_DATA.map((c) => c.anterior), color: COLORS.gray200 },
-    { label: 'Actual', data: CONSUMO_DATA.map((c) => c.actual), color: COLORS.blue },
-  ];
+  readonly consumoLabels: string[] = [];
+  readonly consumoDatasets: BarChartDataset[] = [];
 
-  readonly estadoCuentas = ESTADO_CUENTAS;
+  readonly estadoCuentas: { name: string; value: number; color: string }[] = [];
 
   readonly actividadHoy = signal<ActividadItem[]>([
-    { icon: '⚡', val: '45', label: 'Lecturas Procesadas', color: COLORS.blue },
-    { icon: '💬', val: '12', label: 'Reclamos Recibidos', color: COLORS.amber },
-    { icon: '✂', val: '8', label: 'Cortes Programados', color: COLORS.red },
-    { icon: '💳', val: '23', label: 'Pagos Recibidos', color: COLORS.green },
+    { icon: '⚡', val: '0', label: 'Lecturas Procesadas', color: COLORS.blue },
+    { icon: '💬', val: '0', label: 'Reclamos Registrados', color: COLORS.amber },
+    { icon: '✂', val: '0', label: 'Cortes Programados', color: COLORS.red },
+    { icon: '💳', val: '0', label: 'Pagos Recibidos', color: COLORS.green },
   ]);
 
-  readonly reclamos = signal<Reclamo[]>(RECLAMOS_DEFAULT);
+  readonly reclamos = signal<Reclamo[]>([]);
   readonly tableHeaders = ['TICKET', 'CLIENTE / TITULAR', 'TIPO DE RECLAMO', 'FECHA INGRESO', 'ESTADO'];
 
   ngOnInit(): void {
@@ -116,7 +84,7 @@ export class DashboardComponent implements OnInit {
 
           const recaudadoPct = fin.monto_facturado > 0
             ? ((fin.monto_recaudado / fin.monto_facturado) * 100).toFixed(1)
-            : '87.3';
+            : '0';
 
           this.kpis.set([
             {
@@ -163,16 +131,14 @@ export class DashboardComponent implements OnInit {
     this.ticketsService.getTickets().subscribe({
       next: (res) => {
         const items: TicketBackend[] = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        if (items.length > 0) {
-          const mapped: Reclamo[] = items.map((t) => ({
+        const mapped: Reclamo[] = items.map((t) => ({
             ticket: t.numero_ticket,
             cliente: t.cliente ? `${t.cliente.nombre} ${t.cliente.apellido_paterno}` : 'Cliente General',
             tipo: t.titulo || t.categoria || t.tipo,
             fecha: t.fecha_creacion ? new Date(t.fecha_creacion).toLocaleDateString('es-CL') : 'Hoy',
             estado: (t.estado === 'Pendiente' ? 'Abierto' : t.estado === 'En Proceso' ? 'En proceso' : 'Cerrado'),
           }));
-          this.reclamos.set(mapped);
-        }
+        this.reclamos.set(mapped);
       },
       error: (e) => console.warn('Error cargando tickets del backend:', e),
     });
@@ -181,14 +147,10 @@ export class DashboardComponent implements OnInit {
     this.lecturasService.getLecturas().subscribe({
       next: (res) => {
         const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        if (items.length > 0) {
-          this.actividadHoy.update((acts) => [
-            { icon: '⚡', val: String(items.length), label: 'Lecturas Procesadas', color: COLORS.blue },
-            acts[1],
-            acts[2],
-            acts[3],
-          ]);
-        }
+        this.actividadHoy.update((acts) => [
+          { icon: '⚡', val: String(items.length), label: 'Lecturas Procesadas', color: COLORS.blue },
+          acts[1], acts[2], acts[3],
+        ]);
       },
       error: (e) => console.warn('Error cargando lecturas del backend:', e),
     });

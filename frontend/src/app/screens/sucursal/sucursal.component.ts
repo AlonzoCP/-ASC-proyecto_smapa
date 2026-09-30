@@ -73,7 +73,6 @@ export class SucursalComponent implements OnInit {
 
   readonly quickActions: QuickAction[] = [
     { icon: '📄', label: 'Descargar Boleta', sub: 'Septiembre 2026', action: () => this.tab.set('facturas') },
-    { icon: '🔔', label: 'Aviso de Cobro Masivo', sub: 'RU 17/25: SMS y Email', action: () => alert('Suscripción a avisos por Email y SMS activada según RU 25.') },
     { icon: '💰', label: 'Historial de Pagos', sub: 'RU 24: Conciliados', action: () => this.abrirHistorialPagos() },
     { icon: '🤝', label: 'Convenio de Pago', sub: 'RU 26: Hasta 24 cuotas', action: () => this.modalConvenioAbierto.set(true) },
   ];
@@ -204,7 +203,8 @@ export class SucursalComponent implements OnInit {
   }
 
   descargarBoleta(f: FacturaBackend): void {
-    alert(`Descargando copia tributaria oficial de la boleta ${f.numero || f.folio} con timbre electrónico DTE SII.`);
+    this.feedback.set(`La boleta ${f.numero || f.folio} está registrada, pero la descarga del archivo aún no está disponible.`);
+    setTimeout(() => this.feedback.set(null), 6000);
   }
 
   abrirHistorialPagos(): void {

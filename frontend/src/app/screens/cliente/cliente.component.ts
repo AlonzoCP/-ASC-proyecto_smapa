@@ -35,13 +35,13 @@ export class ClienteComponent implements OnInit {
   private readonly pagosService = inject(PagosService);
 
   readonly tab = signal<TabId>('lecturas');
-  readonly terminoBusqueda = signal('12345678-9');
+  readonly terminoBusqueda = signal('');
   readonly buscando = signal(false);
 
   // Cliente actual
   readonly clienteActual = signal<ClienteBackend | null>(null);
-  readonly numeroCuenta = signal('CTA-001234');
-  readonly medidorSerie = signal('MED-998877');
+  readonly numeroCuenta = signal('');
+  readonly medidorSerie = signal('');
 
   // Modales
   readonly modalReclamoAbierto = signal(false);
@@ -58,8 +58,8 @@ export class ClienteComponent implements OnInit {
 
   // Formulario Convenio
   readonly convenioForm = signal({
-    monto_total: 109000,
-    pie_inicial: 21800,
+    monto_total: 0,
+    pie_inicial: 0,
     cantidad_cuotas: 6,
   });
 
@@ -72,31 +72,15 @@ export class ClienteComponent implements OnInit {
     { id: 'reclamos', label: 'Registro de Reclamos' },
   ];
 
-  readonly summaryStats = signal<SummaryStat[]>([
-    { label: 'Saldo Pendiente', value: '$38.450', sub: 'Vence 25 Sep 2026', color: 'var(--c-amber)' },
-    { label: 'Consumo Promedio', value: '19.6 m³', sub: 'Últimos 12 meses', color: 'var(--c-blue)' },
-    { label: 'Convenio Activo', value: '$21.800', sub: '6 cuotas restantes', color: 'var(--c-green)' },
-    { label: 'Último Pago', value: '$41.200', sub: 'Ago 2026 — Pagado', color: 'var(--c-gray-400)' },
-  ]);
+  readonly summaryStats = signal<SummaryStat[]>([]);
 
-  readonly lecturas = signal<Lectura[]>([
-    { fecha: '09/09/2026', lectura: '03847', consumo: '18 m³', anomalia: false },
-    { fecha: '08/08/2026', lectura: '03829', consumo: '21 m³', anomalia: false },
-    { fecha: '07/07/2026', lectura: '03808', consumo: '19 m³', anomalia: false },
-  ]);
+  readonly lecturas = signal<Lectura[]>([]);
 
-  readonly facturas = signal<Factura[]>([
-    { folio: 'BL-2026-09-04821', periodo: 'Sep 2026', monto: '$38.450', vence: '25/09/2026', estado: 'Pendiente' },
-    { folio: 'BL-2026-08-04103', periodo: 'Ago 2026', monto: '$41.200', vence: '25/08/2026', estado: 'Pagada' },
-  ]);
+  readonly facturas = signal<Factura[]>([]);
 
-  readonly convenios = signal<Convenio[]>([
-    { id: 'CVN-2026-118', tipo: 'Convenio de Pago en Cuotas', cuotas: '6 cuotas', monto: '$21.800/mes', saldo: '$109.000', estado: 'Vigente' },
-  ]);
+  readonly convenios = signal<Convenio[]>([]);
 
-  readonly reclamosCliente = signal<ReclamoCliente[]>([
-    { ticket: 'RCL-2198', tipo: 'Consumo elevado mes Jun', fecha: '03/06/2026', estado: 'Cerrado' },
-  ]);
+  readonly reclamosCliente = signal<ReclamoCliente[]>([]);
 
   ngOnInit(): void {
     this.buscarCliente();
@@ -124,8 +108,8 @@ export class ClienteComponent implements OnInit {
                 sub: cuenta.saldo_actual > 0 ? 'Regularizar pago' : 'Cuenta al día',
                 color: cuenta.saldo_actual > 0 ? 'var(--c-amber)' : 'var(--c-green)',
               },
-              { label: 'Consumo Promedio', value: '20.0 m³', sub: 'Últimos 12 meses', color: 'var(--c-blue)' },
-              { label: 'Convenio Activo', value: '$21.800', sub: '6 cuotas restantes', color: 'var(--c-green)' },
+              { label: 'Consumo Promedio', value: 'Sin datos', sub: 'Requiere lecturas registradas', color: 'var(--c-blue)' },
+              { label: 'Convenio Activo', value: 'Sin datos', sub: 'Consultar convenios', color: 'var(--c-green)' },
               { label: 'Estado Servicio', value: cuenta.estado, sub: cuenta.tipo_servicio, color: 'var(--c-navy)' },
             ]);
           }
@@ -165,7 +149,7 @@ export class ClienteComponent implements OnInit {
               folio: f.numero || f.folio,
               periodo: f.periodo || 'Mensual',
               monto: `$${f.total ? f.total.toLocaleString('es-CL') : '0'}`,
-              vence: f.fecha_vencimiento || '25/09/2026',
+              vence: f.fecha_vencimiento || 'Sin fecha',
               estado: f.estado === 'Emitida' ? 'Pendiente' : f.estado,
             }))
           );
@@ -214,7 +198,8 @@ export class ClienteComponent implements OnInit {
       return;
     }
 
-    const clienteId = this.clienteActual()?.id || 1;
+    const clienteId = this.clienteActual()?.id;
+    if (!clienteId) return;
 
     this.ticketsService
       .crearTicket({
@@ -243,7 +228,8 @@ export class ClienteComponent implements OnInit {
   // RU 26: Suscribir convenio en cuotas
   guardarConvenio(): void {
     const c = this.convenioForm();
-    const cuentaId = this.clienteActual()?.cuentas?.[0]?.id || 1;
+    const cuentaId = this.clienteActual()?.cuentas?.[0]?.id;
+    if (!cuentaId) return;
 
     this.pagosService
       .crearConvenio({

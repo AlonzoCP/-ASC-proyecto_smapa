@@ -17,6 +17,11 @@ class Cuenta extends Model
         'direccion_servicio',
         'comuna',
         'tipo_servicio',
+        'numero_factibilidad',
+        'proyecto_aprobado',
+        'numero_aprobacion',
+        'fecha_aprobacion',
+        'observacion_enrolamiento',
         'saldo_actual',
         'saldo_vencido',
         'estado',
@@ -29,6 +34,7 @@ class Cuenta extends Model
         'saldo_vencido' => 'decimal:2',
         'fecha_alta' => 'date',
         'fecha_baja' => 'date',
+        'fecha_aprobacion' => 'date',
     ];
 
     // Relaciones

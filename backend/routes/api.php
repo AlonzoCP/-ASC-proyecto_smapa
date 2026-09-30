@@ -15,6 +15,7 @@ use App\Http\Controllers\OrdenCorteController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\PersonalController;
+use App\Http\Controllers\EnrolamientoController;
 
 // -------------------------------------------------------------
 // Rutas Públicas
@@ -74,6 +75,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // Panel Interno: tickets operativos
     // =========================================================
     Route::prefix('interno')->middleware(['portal:interno', 'role:Trabajador,Administrador'])->group(function () {
+        Route::post('enrolamientos', [EnrolamientoController::class, 'store']);
         Route::get('tickets', [TicketController::class, 'index']);
         Route::get('tickets/{id}', [TicketController::class, 'show']);
         Route::patch('tickets/{id}', [TicketController::class, 'update']);

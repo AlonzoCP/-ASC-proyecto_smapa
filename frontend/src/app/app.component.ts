@@ -7,9 +7,10 @@ import { FacturacionComponent } from './screens/facturacion/facturacion.componen
 import { SucursalComponent } from './screens/sucursal/sucursal.component';
 import { TicketsComponent } from './screens/tickets/tickets.component';
 import { PersonalComponent } from './screens/personal/personal.component';
+import { EnrolamientoComponent } from './screens/enrolamiento/enrolamiento.component';
 import { AuthService } from './core/services/auth.service';
 
-type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion' | 'personal' | 'sucursal';
+type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion' | 'personal' | 'enrolamiento' | 'sucursal';
 
 /**
  * Componente raíz: mantiene qué pantalla está activa y gestiona la sesión inicial.
@@ -26,6 +27,7 @@ type ScreenId = 'dashboard' | 'clientes' | 'tickets' | 'lecturas' | 'facturacion
     SucursalComponent,
     TicketsComponent,
     PersonalComponent,
+    EnrolamientoComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

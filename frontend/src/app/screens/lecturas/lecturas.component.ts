@@ -29,13 +29,13 @@ export class LecturasComponent implements OnInit {
   private readonly baseUrl = environment.apiUrl;
 
   readonly medidor = signal<MedidorActivo>({
-    id: 1,
-    numero_serie: 'MED-998877',
-    cliente: 'Juan Pérez Gómez',
-    direccion: 'Av. Pajaritos 1234, Maipú',
-    lectura_anterior: 150,
-    promedio_historico: 20.0,
-    estado: 'Operativo',
+    id: 0,
+    numero_serie: '',
+    cliente: '',
+    direccion: '',
+    lectura_anterior: 0,
+    promedio_historico: 0,
+    estado: '',
   });
 
   /** Valor del input de lectura */
@@ -92,15 +92,15 @@ export class LecturasComponent implements OnInit {
           this.medidor.set({
             id: m.id,
             numero_serie: m.numero_serie,
-            cliente: cliente ? `${cliente.nombre} ${cliente.apellido_paterno}` : 'Juan Pérez',
-            direccion: cuenta ? cuenta.direccion_servicio : 'Av. Pajaritos 1234',
-            lectura_anterior: parseFloat(m.lectura_actual || m.lectura_inicial || 150),
-            promedio_historico: 20.0,
-            estado: m.estado || 'Operativo',
+            cliente: cliente ? `${cliente.nombre} ${cliente.apellido_paterno}` : '',
+            direccion: cuenta?.direccion_servicio || '',
+            lectura_anterior: Number(m.lectura_actual ?? m.lectura_inicial ?? 0),
+            promedio_historico: Number(m.promedio_historico ?? 0),
+            estado: m.estado || '',
           });
         }
       },
-      error: (e) => console.warn('Usando medidor predeterminado por error de conexión:', e),
+      error: () => this.medidor.set({ id: 0, numero_serie: '', cliente: '', direccion: '', lectura_anterior: 0, promedio_historico: 0, estado: '' }),
     });
   }
 
@@ -121,6 +121,11 @@ export class LecturasComponent implements OnInit {
   }
 
   confirmarLectura(): void {
+    if (!this.medidor().id) {
+      this.mensajeRespuesta.set({ tipo: 'error', texto: 'No hay un medidor disponible para registrar la lectura.' });
+      return;
+    }
+
     const valorNum = parseFloat(this.lectura());
     if (isNaN(valorNum)) {
       this.mensajeRespuesta.set({ tipo: 'error', texto: 'Ingrese una lectura numérica válida.' });

@@ -42,5 +42,6 @@ export const SCREENS: ScreenDef[] = [
   { id: 'lecturas', label: 'Medidores' },
   { id: 'facturacion', label: 'Facturación' },
   { id: 'personal', label: 'Personal' },
+  { id: 'enrolamiento', label: 'Enrolar cliente' },
   { id: 'sucursal', label: 'Sucursal Virtual' },
 ];

@@ -7,7 +7,7 @@
         <span class="text-slate-400">🔍</span>
         <input
           type="text"
-          placeholder="Buscar por RUT, Nombre o N° de Cuenta (Ej: 12345678-9 o CTA-001234)..."
+          placeholder="Buscar por RUT, nombre o número de cuenta..."
           [ngModel]="terminoBusqueda()"
           (ngModelChange)="terminoBusqueda.set($event)"
           (keyup.enter)="buscarCliente()"
@@ -52,7 +52,7 @@
             <app-badge label="Activo" variant="green"></app-badge>
           </div>
           <div class="flex items-center gap-6 mt-1.5 flex-wrap">
-            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> {{ clienteActual()?.rut || '12345678-9' }}</span>
+            <span class="text-sm meta-muted"><strong class="meta-strong">RUT:</strong> {{ clienteActual()?.rut || 'Sin selección' }}</span>
             <span class="text-sm meta-muted"><strong class="meta-strong">N° Cuenta:</strong> {{ numeroCuenta() }}</span>
             <span class="text-sm meta-muted"><strong class="meta-strong">Dirección:</strong> {{ clienteActual()?.direccion || 'Av. Pajaritos 1234, Maipú' }}</span>
             <span class="text-sm meta-muted"><strong class="meta-strong">Medidor:</strong> {{ medidorSerie() }}</span>

@@ -63,6 +63,33 @@ export interface VerificarClienteResponse {
   };
 }
 
+export interface EnrolamientoPayload {
+  rut: string;
+  nombre: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+  telefono: string;
+  direccion: string;
+  comuna: string;
+  direccion_servicio: string;
+  comuna_servicio: string;
+  tipo_servicio: 'Residencial' | 'Comercial' | 'Industrial';
+  numero_factibilidad: string;
+  proyecto_aprobado: string;
+  numero_aprobacion: string;
+  fecha_aprobacion: string;
+  observacion_enrolamiento?: string;
+  numero_serie: string;
+  marca: string;
+  modelo: string;
+  tipo_medidor: string;
+  fecha_instalacion: string;
+  lectura_inicial: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -94,6 +121,10 @@ export class ClienteService {
 
   getPortalCuenta(id: number | string): Observable<{ status: string; data: CuentaBackend }> {
     return this.http.get<{ status: string; data: CuentaBackend }>(`${this.baseUrl}/cliente/cuentas/${id}`);
+  }
+
+  enrolar(payload: EnrolamientoPayload): Observable<{ status: string; message: string; data: any }> {
+    return this.http.post<{ status: string; message: string; data: any }>(`${this.baseUrl}/interno/enrolamientos`, payload);
   }
 
   altaServicio(payload: {

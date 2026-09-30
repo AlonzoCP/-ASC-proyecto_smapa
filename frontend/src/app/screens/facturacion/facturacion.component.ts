@@ -52,7 +52,7 @@ export class FacturacionComponent implements OnInit {
 
   // Modal para Emitir Boleta (RU 21)
   readonly modalEmitirAbierto = signal(false);
-  readonly periodoEmision = signal('2026-09');
+  readonly periodoEmision = signal(new Date().toISOString().slice(0, 7));
   readonly subsidioEmision = signal(0);
 
   readonly filtered = computed(() => {
@@ -109,7 +109,7 @@ export class FacturacionComponent implements OnInit {
             { label: 'Total Facturado', val: `$${fin.monto_facturado.toLocaleString('es-CL')}`, color: 'var(--c-gray-900)' },
             { label: 'Recaudado (Conciliado)', val: `$${fin.monto_recaudado.toLocaleString('es-CL')}`, color: 'var(--c-green)' },
             { label: 'Deuda Pendiente', val: `$${fin.monto_morosidad.toLocaleString('es-CL')}`, color: 'var(--c-amber)' },
-            { label: 'Facturas en Sistema', val: String(this.facturasData().length || 1), color: 'var(--c-blue)' },
+            { label: 'Facturas en Sistema', val: String(this.facturasData().length), color: 'var(--c-blue)' },
           ]);
         }
       },
@@ -152,7 +152,8 @@ export class FacturacionComponent implements OnInit {
 
   // RU 21: Emisión Masiva / Individual de Boleta y DTE
   emitirFactura(): void {
-    const cuentaId = this.selected()?.cuenta_id || 1;
+    const cuentaId = this.selected()?.cuenta_id;
+    if (!cuentaId) return;
 
     this.facturasService
       .generarFactura({
