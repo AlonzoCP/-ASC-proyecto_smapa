@@ -32,7 +32,15 @@ Route::prefix('auth')->group(function () {
     Route::post('/interno/login', [AuthController::class, 'internoLogin']);
 });
 
-
+Route::get('/health', function () {
+    try {
+        \Illuminate\Support\Facades\DB::connection()->getPdo();
+        return response()->json(['status' => 'ok', 'node' => gethostname(), 'db' => 'up']);
+    } catch (\Throwable $e) {
+        return response()->json(['status' => 'error', 'node' => gethostname(), 'db' => 'down'], 503);
+    }
+});
+    
 // -------------------------------------------------------------
 // Rutas Protegidas mediante Token (Sanctum)
 // -------------------------------------------------------------
