@@ -12,6 +12,30 @@ use App\Models\Cliente;
 class AuthController extends Controller
 {
     /**
+     * Autenticación mediante JWT para usuarios internos.
+     */
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        if (!$token = auth('api')->attempt($credentials)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Credenciales inválidas.',
+            ], 401);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+        ]);
+    }
+
+    /**
      * Autenticación general (acepta Email o RUT tanto para personal interno como clientes).
      */
     public function apiLogin(Request $request)

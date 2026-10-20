@@ -7,6 +7,7 @@ use App\Models\Medidor;
 use App\Http\Requests\StoreLecturaRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Redis;
 
 class LecturaController extends Controller
 {
@@ -78,6 +79,22 @@ class LecturaController extends Controller
 
         // Actualizar la lectura actual en la ficha del Medidor
         $medidor->update(['lectura_actual' => $request->valor]);
+
+        // Publicar evento de creacion hacia Redis al guardar lectura
+        try {
+            Redis::publish('lecturas', json_encode([
+                'evento' => 'lectura_creada',
+                'lectura_id' => $lectura->id,
+                'medidor_id' => $medidor->id,
+                'usuario_id' => $request->user()->id,
+                'fecha_lectura' => now(),
+                'valor' => $request->valor,
+                'consumo' => $consumoActual,
+                'es_atipica' => $esAtipica
+            ]));
+        } catch (\Exception $e) {
+            // Manejar error de publicación si es necesario
+        }
 
         return response()->json([
             'status' => 'success',

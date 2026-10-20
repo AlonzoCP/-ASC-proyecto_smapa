@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -57,6 +58,26 @@ class User extends Authenticatable
             'password' => 'hashed',
             'estado' => 'boolean',
             'ultimo_acceso' => 'datetime',
+        ];
+    }
+
+    /**
+     * Identificador del sujeto en el JWT.
+     */
+    public function getJWTIdentifier(): mixed
+    {
+        return $this->getKey();
+    }
+
+    /**
+     * Claims personalizados a incluir en el JWT.
+     */
+    public function getJWTCustomClaims(): array
+    {
+        return [
+            'email' => $this->email,
+            'nombre' => $this->nombre,
+            'rol'   => $this->rol ?? 'cliente', // Ajustar según el atributo de tu modelo
         ];
     }
 
