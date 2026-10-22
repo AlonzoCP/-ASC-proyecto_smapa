@@ -1,55 +1,77 @@
 # =============================================================
-# ETAPA 1: Compilación (Build Stage)
+# SMAPA - Frontend Angular 19
+#
+# Build multi-stage:
+#   Etapa 1 (compilacion): Node + pnpm compilan Angular a archivos
+#                          estáticos (HTML, JS y CSS).
+#   Etapa 2 (final):       solo Nginx sirviendo esos archivos.
+#   Node, pnpm, node_modules y el código fuente NO quedan en la
+#   imagen final.
 # =============================================================
-FROM node:22-alpine AS build-stage
 
-LABEL maintainer="Equipo SMAPA <contacto@smapa.local>"
-LABEL description="Compilación multi-stage de Frontend Angular 19"
+# -------------------------------------------------------------
+# ETAPA 1: compilación
+# -------------------------------------------------------------
+FROM node:22-alpine AS compilacion
 
-# Habilitar pnpm mediante corepack
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# pnpm con versión fija: la misma que generó pnpm-lock.yaml.
+# (@latest instalaría hoy pnpm 12, una versión mayor distinta)
+RUN npm install -g pnpm@10.28.0
 
 WORKDIR /app
 
-# Copiar archivos de dependencias para aprovechar la caché de Docker
-COPY package.json pnpm-lock.yaml ./
+# Primero solo los archivos de dependencias: si no cambian, Docker
+# reutiliza esta capa y no reinstala node_modules en cada build.
+# pnpm-workspace.yaml contiene los paquetes autorizados a ejecutar
+# scripts de instalación (esbuild, lmdb...).
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-# Instalación de dependencias
+# --frozen-lockfile: instala exactamente las versiones del lockfile;
+# si el lockfile no coincide con package.json, falla en vez de cambiarlo.
 RUN pnpm install --frozen-lockfile
 
-# Copiar el código fuente del frontend
+# Código fuente (el .dockerignore excluye node_modules, .angular y dist)
 COPY . .
 
-# Compilar la aplicación para producción
+# Compilación de producción: usa environment.prod.ts (apiUrl: '/api').
+# Nota: Angular descarga las fuentes de Google Fonts para incrustarlas,
+# así que este paso necesita acceso a internet.
 RUN pnpm run build --configuration=production
 
-# =============================================================
-# ETAPA 2: Servidor de Producción (Production Stage)
-# =============================================================
+
+# -------------------------------------------------------------
+# ETAPA 2: servidor de archivos estáticos
+# -------------------------------------------------------------
 FROM nginx:1.27-alpine
 
-LABEL maintainer="Equipo SMAPA <contacto@smapa.local>"
-LABEL description="Servidor Nginx optimizado para archivos estáticos Angular"
+LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
+      description="Frontend Angular 19 de SMAPA (Sucursal Virtual y Panel Interno) servido por Nginx" \
+      version="1.1"
 
-# Copiar configuración personalizada de Nginx
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Configuración del proyecto en lugar de la que trae la imagen
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/smapa-frontend.conf
 
-# Copiar los estáticos compilados desde la ETAPA 1
-COPY --from=build-stage /app/dist/smapa-angular/browser /usr/share/nginx/html
+# Solo los archivos compilados, desde la etapa 1
+RUN rm -rf /usr/share/nginx/html/*
+COPY --from=compilacion /app/dist/smapa-angular/browser /usr/share/nginx/html
 
-# Configurar permisos para usuario no root de Nginx
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chmod -R 755 /usr/share/nginx/html && \
-    touch /var/run/nginx.pid && \
-    chown -R nginx:nginx /var/run/nginx.pid /var/cache/nginx /var/log/nginx
+# Preparar la ejecución sin root (igual que el gateway):
+#  - la directiva "user" solo tiene sentido si Nginx arranca como root;
+#  - el usuario nginx necesita escribir el PID, la caché y los registros;
+#  - los archivos del sitio quedan de solo lectura para nginx.
+RUN sed -i '/^user /d' /etc/nginx/nginx.conf \
+    && touch /var/run/nginx.pid \
+    && chown -R nginx:nginx /var/run/nginx.pid /var/cache/nginx /var/log/nginx \
+    && chmod -R a=rX /usr/share/nginx/html
 
-# Cambiar a usuario no root
 USER nginx
 
-EXPOSE 80
+# Puerto no privilegiado (>1024), posible sin root.
+# Solo es accesible dentro de la red de Docker: el usuario entra por el gateway.
+EXPOSE 8080
 
-# Chequeo de Salud consultando la raíz web
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://127.0.0.1:80/ || exit 1
+    CMD wget -q --spider http://127.0.0.1:8080/health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

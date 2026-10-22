@@ -31,7 +31,7 @@ Route::get('/health', function () {
 // -------------------------------------------------------------
 // Rutas Protegidas por JWT (Validación Middleware auth:api)
 // -------------------------------------------------------------
-Route::middleware(['auth:api'])->group(function () {
+Route::middleware(['auth:sanctum'])->group(function () {
 
     // Sucursal Virtual: Consultas Comerciales y Pagos de Clientes
     Route::prefix('cliente')->middleware(['portal:cliente', 'role:Cliente'])->group(function () {

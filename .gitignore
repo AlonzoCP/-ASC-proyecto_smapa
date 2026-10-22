@@ -1,17 +1,30 @@
-# Dependencias de Node / PNPM
+# =============================================================
+# SMAPA - Archivos que no se suben al repositorio
+# =============================================================
+
+# Secretos: variables reales de entorno y llaves
+.env
+.env.*
+!.env.example
+secrets/
+
+# Dependencias (se instalan dentro de las imágenes Docker)
 node_modules/
 .pnpm-store/
+vendor/
 
-# Archivos de construcción / distribución
+# Compilaciones y cachés
 dist/
 build/
+.angular/
 
-# Variables de entorno secretas
-.env
-.env.local
+# Respaldos de la base de datos: contienen datos personales (Ley 21.719)
+backups/
+*.sql.gz
 
-# Configuración local de editores y SO
+# Configuración local de editores y sistema operativo
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
+*.log
