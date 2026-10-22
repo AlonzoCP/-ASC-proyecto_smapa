@@ -1,0 +1,230 @@
+# =============================================================
+# SMAPA - Sistema de Gestión Comercial (Unidad 2)
+# Licitación 2770-120-LR26 - Municipalidad de Maipú
+#
+# Evolución de la infraestructura de la Unidad 1 a contenedores:
+#
+#   Unidad 1 (VMs)                     Unidad 2 (contenedores)
+#   vm-lb (Nginx balanceador)     ->   gateway
+#   vm-app1 / vm-app2 (Laravel)   ->   auth-clientes, reclamos, lecturas (2 réplicas c/u)
+#   Angular dentro de cada nodo   ->   frontend
+#   vm-db1 (MySQL)                ->   mysql
+#   red pública 192.168.56.0/24   ->   frontend-net
+#   red interna 10.10.10.0/24     ->   backend-net y data-net (internas)
+#
+# Uso:
+#   1. copy .env.example .env   (y completar las contraseñas)
+#   2. docker compose up -d --build
+#   3. docker compose ps        (todos deben quedar "healthy")
+# =============================================================
+
+name: smapa
+
+# -------------------------------------------------------------
+# Bloques reutilizables (anclas YAML)
+# -------------------------------------------------------------
+
+# Registros de cada contenedor: máximo 3 archivos de 10 MB,
+# para que los logs no llenen el disco del equipo.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Variables comunes de los tres microservicios Laravel.
+# Los valores secretos vienen del archivo .env (que no se sube a Git).
+x-laravel-env: &laravel-env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?Falta APP_KEY en .env}
+  APP_URL: ${APP_URL:-http://localhost}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # Base de datos compartida por los tres servicios (ver docs)
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: ${DB_DATABASE:-smapa}
+  DB_USERNAME: ${DB_USERNAME:-smapa_app}
+  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+  # Caché y sesiones en MySQL: compartidas entre todas las réplicas,
+  # así cualquier réplica puede atender a cualquier usuario.
+  CACHE_STORE: database
+  SESSION_DRIVER: database
+  # La aplicación no usa colas: las tareas se ejecutan en la petición.
+  QUEUE_CONNECTION: sync
+  BROADCAST_CONNECTION: log
+  FILESYSTEM_DISK: local
+
+# Configuración común de los microservicios Laravel
+x-laravel-service: &laravel-service
+  restart: unless-stopped
+  environment: *laravel-env
+  # Health check: definido en el Dockerfile (HEALTHCHECK con cgi-fcgi
+  # sobre /ping de PHP-FPM). "docker compose ps" muestra su estado.
+  depends_on:
+    mysql:
+      condition: service_healthy   # no arrancan hasta que MySQL acepte conexiones
+  networks:
+    - backend-net   # recibe peticiones del gateway
+    - data-net      # se conecta a MySQL
+  deploy:
+    replicas: 2     # equivale a vm-app1 y vm-app2 (RS 03: disponibilidad)
+    resources:
+      limits:
+        memory: 256M
+  logging: *logging
+
+
+services:
+
+  # -----------------------------------------------------------
+  # Punto de entrada único (equivale a vm-lb)
+  # -----------------------------------------------------------
+  gateway:
+    build:
+      context: ./services/gateway
+    image: smapa/gateway:1.1
+    restart: unless-stopped
+    # Único puerto publicado en el equipo anfitrión.
+    # El contenedor escucha en 8080 porque corre sin root.
+    ports:
+      - "${GATEWAY_PORT:-80}:8080"
+    depends_on:
+      frontend:
+        condition: service_healthy
+      auth-clientes:
+        condition: service_healthy
+      reclamos:
+        condition: service_healthy
+      lecturas:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  # -----------------------------------------------------------
+  # Frontend Angular (Sucursal Virtual y Panel Interno)
+  # -----------------------------------------------------------
+  frontend:
+    build:
+      context: ./services/frontend
+    image: smapa/frontend:1.1
+    restart: unless-stopped
+    networks:
+      - frontend-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  # -----------------------------------------------------------
+  # Microservicios Laravel
+  # -----------------------------------------------------------
+  auth-clientes:
+    <<: *laravel-service
+    build:
+      context: ./services/auth-clientes
+      args:
+        SERVICIO: auth-clientes
+    image: smapa/auth-clientes:1.1
+
+  reclamos:
+    <<: *laravel-service
+    build:
+      context: ./services/reclamos
+      args:
+        SERVICIO: reclamos
+    image: smapa/reclamos:1.1
+
+  lecturas:
+    <<: *laravel-service
+    build:
+      context: ./services/lecturas
+      args:
+        SERVICIO: lecturas
+    image: smapa/lecturas:1.1
+
+  # -----------------------------------------------------------
+  # Base de datos (equivale a vm-db1)
+  # -----------------------------------------------------------
+  mysql:
+    image: mysql:8.0.40
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: ${DB_DATABASE:-smapa}
+      MYSQL_USER: ${DB_USERNAME:-smapa_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      TZ: America/Santiago
+    # Configuración como parámetros de arranque (equivale a zz-smapa.cnf
+    # de la Unidad 1). Se evita montar un .cnf desde Windows porque
+    # MySQL ignora los archivos de configuración con permisos de escritura
+    # para todos, que es como Docker Desktop presenta esos archivos.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      # Binlog y GTID: base de los respaldos incrementales y de la réplica
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --binlog-expire-logs-seconds=864000   # 10 días, igual que la Unidad 1
+      # Memoria acotada: el equipo anfitrión tiene RAM limitada
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+      - --max-connections=100
+    # Sin "ports": MySQL no es accesible desde fuera de Docker.
+    # Administración: docker compose exec mysql mysql -u root -p
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Responde solo cuando el servidor definitivo acepta conexiones TCP
+      # (durante la inicialización MySQL corre sin red).
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging: *logging
+
+
+# -------------------------------------------------------------
+# Redes: segmentación equivalente a la de la Unidad 1
+# -------------------------------------------------------------
+networks:
+  # Zona de entrada: gateway y frontend
+  frontend-net:
+    name: smapa-frontend-net
+  # Gateway -> microservicios. "internal": sin salida a internet.
+  backend-net:
+    name: smapa-backend-net
+    internal: true
+  # Microservicios -> MySQL. El gateway y el frontend no están aquí,
+  # así que no pueden llegar a la base de datos.
+  data-net:
+    name: smapa-data-net
+    internal: true
+
+
+# -------------------------------------------------------------
+# Volúmenes: los datos sobreviven a la eliminación de contenedores
+# -------------------------------------------------------------
+volumes:
+  mysql-data:
+    name: smapa-mysql-data

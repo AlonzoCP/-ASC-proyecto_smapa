@@ -1,0 +1,42 @@
+# =============================================================
+# Archivos que NO se envían a Docker al construir la imagen.
+# Igual para auth-clientes, reclamos y lecturas.
+# =============================================================
+
+# Secretos: las variables reales las entrega Compose al ejecutar
+.env
+.env.*
+!.env.example
+
+# Dependencias instaladas en Windows: la imagen instala las suyas.
+# Si se copiaran, reemplazarían a las de la imagen.
+vendor/
+node_modules/
+
+# Cachés generadas en Windows. Pueden mencionar paquetes de
+# desarrollo que la imagen no tiene y hacer fallar a Laravel.
+bootstrap/cache/*.php
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/*
+public/storage
+public/hot
+public/build
+
+# Control de versiones, editores y pruebas
+.git/
+.gitattributes
+.gitignore
+.editorconfig
+.idea/
+.vscode/
+tests/
+phpunit.xml
+.phpunit.result.cache
+database/*.sqlite
+
+# Archivos de Docker (no forman parte de la aplicación)
+Dockerfile
+.dockerignore

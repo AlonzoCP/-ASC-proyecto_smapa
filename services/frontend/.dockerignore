@@ -1,0 +1,29 @@
+# =============================================================
+# Archivos que NO se envían a Docker al construir el frontend
+# =============================================================
+
+# Dependencias y compilaciones de Windows: la imagen genera las suyas.
+# node_modules puede pesar cientos de MB y tener binarios de Windows.
+node_modules/
+.pnpm-store/
+dist/
+.angular/
+
+# Lockfile de npm: el proyecto usa pnpm (pnpm-lock.yaml)
+package-lock.json
+
+# Secretos y archivos locales
+.env
+.env.*
+
+# Control de versiones, editores y registros
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
+README.md
+
+# Archivos de Docker (no forman parte de la aplicación)
+Dockerfile
+.dockerignore

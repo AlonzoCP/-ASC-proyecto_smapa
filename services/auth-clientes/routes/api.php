@@ -35,7 +35,12 @@ Route::prefix('auth')->group(function () {
 // -------------------------------------------------------------
 // Rutas Protegidas (Requieren Token Bearer JWT)
 // -------------------------------------------------------------
-Route::middleware(['auth:api'])->group(function () {
+Route::middleware(['auth:sanctum'])->group(function () {
+
+    // Contrato de la Unidad 1: rutas que usa el frontend
+    Route::get('/me', [AuthController::class, 'profile']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::put('/perfil', [AuthController::class, 'updateProfile']);
 
     Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'profile']);
