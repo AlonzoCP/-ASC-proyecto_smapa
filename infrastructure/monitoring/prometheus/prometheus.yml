@@ -1,0 +1,125 @@
+# =============================================================
+# SMAPA - Prometheus (Unidad 2)
+# Evolución del prometheus.yml de la Unidad 1 (vm-lb): mismas ideas,
+# pero los objetivos se nombran por servicio y no por IP.
+#
+#   Unidad 1                         Unidad 2
+#   node_exporter en cada VM    ->   cAdvisor (CPU y memoria por contenedor, opcional)
+#   mysqld_exporter en las BD   ->   mysqld-exporter
+#   exporter de Nginx (vm-lb)   ->   nginx-exporter (gateway)
+#   blackbox a /api/health      ->   blackbox (sistema y cada microservicio)
+#   -                           ->   blackbox TCP a cada réplica (DNS de Docker)
+# =============================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    proyecto: smapa
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+
+  # Los propios componentes de monitoreo
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['alertmanager:9093']
+
+  # CPU, memoria y red de cada contenedor (cAdvisor es opcional).
+  # Se descubre por DNS: si no está iniciado, el nombre no existe y no
+  # aparece como objetivo caído, así no genera alertas falsas.
+  - job_name: cadvisor
+    dns_sd_configs:
+      - names: ['cadvisor']
+        type: A
+        port: 8080
+        refresh_interval: 30s
+
+  # Estado de MySQL
+  - job_name: mysql
+    static_configs:
+      - targets: ['mysqld-exporter:9104']
+        labels:
+          servicio: mysql
+
+  # Conexiones y peticiones del gateway (stub_status)
+  - job_name: gateway
+    static_configs:
+      - targets: ['nginx-exporter:9113']
+        labels:
+          servicio: gateway
+
+  # -----------------------------------------------------------
+  # Salud de la aplicación (blackbox, HTTP)
+  #   sistema: /api/health a través del gateway, igual que un usuario
+  #   cada microservicio: su /api/health por el puerto interno 8081
+  #   del gateway (sin pasar por el balanceo hacia los otros servicios)
+  # El módulo http_salud exige además "db":"up" en la respuesta.
+  # -----------------------------------------------------------
+  - job_name: salud
+    metrics_path: /probe
+    params:
+      module: [http_salud]
+    static_configs:
+      - targets: ['http://gateway:8080/api/health']
+        labels: {servicio: sistema}
+      - targets: ['http://gateway:8081/health/auth-clientes']
+        labels: {servicio: auth-clientes}
+      - targets: ['http://gateway:8081/health/reclamos']
+        labels: {servicio: reclamos}
+      - targets: ['http://gateway:8081/health/lecturas']
+        labels: {servicio: lecturas}
+    relabel_configs: &blackbox
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [servicio]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: salud-web
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ['http://gateway:8081/health/frontend']
+        labels: {servicio: frontend}
+      - targets: ['http://gateway:8080/health']
+        labels: {servicio: gateway}
+    relabel_configs: *blackbox
+
+  # -----------------------------------------------------------
+  # Réplicas: el DNS de Docker devuelve la IP de cada réplica de un
+  # servicio. Prometheus las descubre y blackbox prueba que cada una
+  # acepte conexiones en el puerto 9000 (PHP-FPM). Si se detiene una
+  # réplica, desaparece del DNS y el conteo baja (regla ReplicaCaida).
+  # -----------------------------------------------------------
+  - job_name: replicas
+    metrics_path: /probe
+    params:
+      module: [tcp_fpm]
+    dns_sd_configs:
+      - names: ['auth-clientes', 'reclamos', 'lecturas']
+        type: A
+        port: 9000
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        target_label: servicio
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__address__]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

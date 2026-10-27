@@ -1,0 +1,12 @@
+{{/* SMAPA - Mensaje de Telegram en español (HTML), con la hora de Chile */}}
+{{ define "smapa.telegram" -}}
+{{ range .Alerts -}}
+{{ if eq .Status "firing" }}🔴 <b>ALERTA</b>{{ else }}✅ <b>RESUELTA</b>{{ end }} · {{ .Labels.alertname }}
+<b>{{ .Annotations.summary }}</b>
+{{ .Annotations.description }}
+Severidad: {{ .Labels.severity }}{{ if .Labels.servicio }} · Servicio: {{ .Labels.servicio }}{{ end }}
+Inicio: {{ .StartsAt | tz "America/Santiago" | date "02-01-2006 15:04:05" }}{{ if eq .Status "resolved" }}
+Fin: {{ .EndsAt | tz "America/Santiago" | date "02-01-2006 15:04:05" }}{{ end }}
+
+{{ end -}}
+{{ end }}

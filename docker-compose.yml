@@ -9,13 +9,22 @@
 #   vm-app1 / vm-app2 (Laravel)   ->   auth-clientes, reclamos, lecturas (2 réplicas c/u)
 #   Angular dentro de cada nodo   ->   frontend
 #   vm-db1 (MySQL)                ->   mysql
-#   red pública 192.168.56.0/24   ->   frontend-net
-#   red interna 10.10.10.0/24     ->   backend-net y data-net (internas)
+#   Prometheus, Grafana y         ->   prometheus, grafana, alertmanager,
+#   Alertmanager en vm-lb              blackbox, mysqld-exporter,
+#                                      nginx-exporter y cadvisor
+#   red pública 192.168.56.0/24   ->   frontend-net    172.29.10.0/24
+#   red interna 10.10.10.0/24     ->   backend-net     172.29.20.0/24 (interna)
+#                                      data-net        172.29.30.0/24 (interna)
+#   -                             ->   monitoring-net  172.29.40.0/24
 #
-# Uso:
-#   1. copy .env.example .env   (y completar las contraseñas)
-#   2. docker compose up -d --build
-#   3. docker compose ps        (todos deben quedar "healthy")
+# Uso (el script prepara .env, secretos, base de datos y usuarios):
+#   .\scripts\deploy\deploy.ps1
+#   docker compose ps        (todos deben quedar "healthy")
+#
+# Accesos desde el equipo anfitrión:
+#   http://localhost         aplicación (gateway)
+#   http://localhost:3000    Grafana    (solo desde este equipo)
+#   http://localhost:9090    Prometheus (solo desde este equipo)
 # =============================================================
 
 name: smapa
@@ -85,10 +94,11 @@ services:
   gateway:
     build:
       context: ./services/gateway
-    image: smapa/gateway:1.1
+    image: smapa/gateway:1.2
     restart: unless-stopped
-    # Único puerto publicado en el equipo anfitrión.
-    # El contenedor escucha en 8080 porque corre sin root.
+    # Único puerto de la aplicación publicado en el equipo anfitrión.
+    # El contenedor escucha en 8080 porque corre sin root. El 8081
+    # (monitoreo interno) no se publica.
     ports:
       - "${GATEWAY_PORT:-80}:8080"
     depends_on:
@@ -103,6 +113,7 @@ services:
     networks:
       - frontend-net
       - backend-net
+      - monitoring-net   # Prometheus lee su estado por el puerto 8081
     deploy:
       resources:
         limits:
@@ -163,6 +174,9 @@ services:
       MYSQL_DATABASE: ${DB_DATABASE:-smapa}
       MYSQL_USER: ${DB_USERNAME:-smapa_app}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      # Contraseña del usuario de solo lectura para mysqld-exporter.
+      # deploy.ps1 crea ese usuario (infrastructure/database/usuarios.sh).
+      MYSQL_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
       TZ: America/Santiago
     # Configuración como parámetros de arranque (equivale a zz-smapa.cnf
     # de la Unidad 1). Se evita montar un .cnf desde Windows porque
@@ -204,22 +218,247 @@ services:
     logging: *logging
 
 
+  # ===========================================================
+  # MONITOREO (pauta 4.8; bases 9.3: monitores de servicios)
+  # Equivale a Prometheus, Grafana y Alertmanager de vm-lb.
+  # Toda la configuración está en infrastructure/monitoring/.
+  # ===========================================================
+
+  # Recolecta métricas cada 15 s y evalúa las reglas de alerta
+  prometheus:
+    image: prom/prometheus:v3.13.4      # rama LTS (soporte hasta julio de 2027)
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle          # permite recargar la configuración
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    # Solo desde el equipo anfitrión (equivale a "9090 solo desde 192.168.56.1")
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net
+      - backend-net      # para descubrir las réplicas con el DNS de Docker
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  # Agrupa las alertas y las envía a Telegram
+  alertmanager:
+    image: prom/alertmanager:v0.33.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=     # un solo Alertmanager: sin clúster
+    # El token del bot y el chat llegan como secretos (archivos), no
+    # como variables de entorno: no aparecen en "docker inspect".
+    secrets:
+      - telegram_bot_token
+      - telegram_chat_id
+    volumes:
+      - ./infrastructure/monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infrastructure/monitoring/alertmanager/templates:/etc/alertmanager/templates:ro
+      - alertmanager-data:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net   # necesita salida a internet (api.telegram.org)
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  # Dashboard "SMAPA - Estado de servicios" (cargado desde archivos)
+  grafana:
+    image: grafana/grafana:13.2.3       # la misma versión de la Unidad 1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Falta GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    # Solo desde el equipo anfitrión
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  # Sondas: /api/health del sistema y de cada microservicio (HTTP) y
+  # el puerto 9000 de cada réplica (TCP)
+  blackbox:
+    image: prom/blackbox-exporter:v0.28.0
+    restart: unless-stopped
+    # La imagen no declara usuario y correría como root; las sondas HTTP
+    # y TCP no necesitan privilegios
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./infrastructure/monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9115/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net
+      - backend-net      # para llegar a cada réplica por su IP
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  # Métricas de MySQL, con un usuario de solo lectura
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.20.0
+    restart: unless-stopped
+    command:
+      - --mysqld.address=mysql:3306
+      - --mysqld.username=exporter
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9104/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - data-net         # se conecta a MySQL
+      - monitoring-net   # Prometheus lo lee
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  # Métricas del gateway (stub_status del puerto interno 8081).
+  # Sin healthcheck: la imagen se construye desde "scratch" (no tiene
+  # shell ni wget). Su estado lo vigila Prometheus (regla ObjetivoMonitoreoCaido).
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.1   # 1.5.2 existe en GitHub, pero no como imagen
+    restart: unless-stopped
+    command:
+      - --nginx.scrape-uri=http://gateway:8081/stub_status
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  # CPU, memoria y red de cada contenedor. OPCIONAL (perfil "recursos"):
+  # con el almacén de imágenes de containerd, que Docker Desktop usa por
+  # defecto, cAdvisor puede no ver los contenedores. Por eso el resto del
+  # monitoreo no depende de él: deploy.ps1 lo intenta iniciar y avisa si
+  # no ve los contenedores. Iniciarlo a mano:
+  #   docker compose --profile recursos up -d cadvisor
+  # Excepción justificada a "sin root": cAdvisor debe leer los cgroups
+  # y los datos de Docker del sistema, lo que exige privilegios. Se
+  # compensa con montajes de solo lectura, sin puertos publicados y
+  # solo en la red de monitoreo.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.56.1   # ghcr.io publica sin la "v"
+    profiles: ["recursos"]
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service
+      - --enable_metrics=cpu,memory,network
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+    logging: *logging
+
+
 # -------------------------------------------------------------
-# Redes: segmentación equivalente a la de la Unidad 1
+# Redes: segmentación equivalente a la de la Unidad 1.
+# Las subredes son fijas para poder documentarlas y para que el
+# gateway restrinja su puerto de monitoreo por dirección de origen.
 # -------------------------------------------------------------
 networks:
   # Zona de entrada: gateway y frontend
   frontend-net:
     name: smapa-frontend-net
+    ipam:
+      config:
+        - subnet: 172.29.10.0/24
   # Gateway -> microservicios. "internal": sin salida a internet.
   backend-net:
     name: smapa-backend-net
     internal: true
+    ipam:
+      config:
+        - subnet: 172.29.20.0/24
   # Microservicios -> MySQL. El gateway y el frontend no están aquí,
   # así que no pueden llegar a la base de datos.
   data-net:
     name: smapa-data-net
     internal: true
+    ipam:
+      config:
+        - subnet: 172.29.30.0/24
+  # Monitoreo. No es interna: Alertmanager debe llegar a Telegram.
+  monitoring-net:
+    name: smapa-monitoring-net
+    ipam:
+      config:
+        - subnet: 172.29.40.0/24
 
 
 # -------------------------------------------------------------
@@ -228,3 +467,21 @@ networks:
 volumes:
   mysql-data:
     name: smapa-mysql-data
+  prometheus-data:
+    name: smapa-prometheus-data
+  grafana-data:
+    name: smapa-grafana-data
+  alertmanager-data:
+    name: smapa-alertmanager-data
+
+
+# -------------------------------------------------------------
+# Secretos: archivos fuera del repositorio (carpeta secrets/, en
+# .gitignore). deploy.ps1 los crea desde .env.
+# Dentro del contenedor quedan en /run/secrets/<nombre>.
+# -------------------------------------------------------------
+secrets:
+  telegram_bot_token:
+    file: ./secrets/telegram_bot_token
+  telegram_chat_id:
+    file: ./secrets/telegram_chat_id

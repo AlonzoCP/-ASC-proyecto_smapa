@@ -7,7 +7,7 @@ FROM nginx:1.27-alpine
 
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="API Gateway Nginx: único punto de entrada y enrutamiento a los microservicios SMAPA" \
-      version="1.1"
+      version="1.2"
 
 # Reemplazar la configuración por defecto de la imagen por la del proyecto
 RUN rm -f /etc/nginx/conf.d/default.conf
@@ -25,8 +25,10 @@ RUN sed -i '/^user /d' /etc/nginx/nginx.conf \
 # fuera comprometido, el atacante no tendría privilegios de root.
 USER nginx
 
-# Puerto no privilegiado (>1024), posible sin root
-EXPOSE 8080
+# Puertos no privilegiados (>1024), posibles sin root:
+#   8080 -> tráfico de usuarios (publicado en el equipo como el 80)
+#   8081 -> monitoreo interno (no se publica)
+EXPOSE 8080 8081
 
 # Verifica al propio gateway, no al frontend ni a la API
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

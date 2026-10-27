@@ -1,0 +1,112 @@
+# =============================================================
+# SMAPA - Reglas de alerta (Unidad 2)
+# Adaptación de las reglas de la Unidad 1 a contenedores.
+#
+# Severidad (igual que en la Unidad 1):
+#   critical -> el usuario se ve afectado o hay riesgo para los datos
+#   warning  -> hay que revisar, pero el servicio sigue funcionando
+#
+# "for": la condición debe mantenerse ese tiempo antes de avisar,
+# para no alertar por una falla de un instante.
+# =============================================================
+groups:
+
+  - name: smapa-disponibilidad
+    rules:
+
+      - alert: SistemaNoDisponible
+        expr: probe_success{job="salud", servicio="sistema"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SMAPA no está disponible para los usuarios"
+          description: "/api/health falla a través del gateway desde hace más de 1 minuto."
+
+      - alert: ServicioNoDisponible
+        expr: probe_success{job=~"salud|salud-web", servicio!~"sistema|gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El servicio {{ $labels.servicio }} no responde"
+          description: "Ninguna réplica de {{ $labels.servicio }} responde correctamente desde hace más de 1 minuto. Las pantallas que dependen de él no funcionan."
+
+      - alert: GatewayNoDisponible
+        expr: probe_success{job="salud-web", servicio="gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El gateway no responde"
+          description: "El único punto de entrada del sistema no responde en /health."
+
+      # Pérdida de redundancia: el servicio sigue funcionando con menos
+      # réplicas. Equivale a NodoAplicacionNoDisponible de la Unidad 1.
+      - alert: ReplicaCaida
+        expr: count by (servicio) (probe_success{job="replicas"} == 1) < 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.servicio }} funciona con {{ $value }} de 2 réplicas"
+          description: "Una réplica de {{ $labels.servicio }} dejó de responder. El servicio sigue atendiendo con la otra, pero sin redundancia."
+
+  - name: smapa-base-de-datos
+    rules:
+
+      - alert: MySQLCaido
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MySQL no responde"
+          description: "El exporter no logra conectarse a MySQL desde hace más de 1 minuto. Los tres microservicios dependen de la base de datos."
+
+      - alert: MySQLConexionesAltas
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MySQL usa el {{ $value | humanizePercentage }} de sus conexiones"
+          description: "Más del 80 % de max_connections durante 5 minutos. Revisar si alguna réplica abre conexiones sin cerrarlas."
+
+  - name: smapa-recursos
+    rules:
+
+      # El límite de memoria lo define docker-compose.yml (deploy.resources)
+      - alert: MemoriaContenedorAlta
+        expr: |
+          (container_memory_working_set_bytes{name=~"smapa-.+"}
+            / container_spec_memory_limit_bytes{name=~"smapa-.+"}) > 0.9
+          and container_spec_memory_limit_bytes{name=~"smapa-.+"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.name }} usa el {{ $value | humanizePercentage }} de su memoria"
+          description: "Sobre el 90 % de su límite durante 5 minutos. Si llega al 100 %, Docker lo reinicia."
+
+      - alert: CPUContenedorAlta
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name=~"smapa-.+"}[5m])) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.name }} usa el {{ $value | humanizePercentage }} de un núcleo"
+          description: "CPU sostenida sobre el 90 % de un núcleo durante 5 minutos."
+
+  - name: smapa-monitoreo
+    rules:
+
+      # Si un exporter cae, se pierde visibilidad: hay que saberlo
+      - alert: ObjetivoMonitoreoCaido
+        expr: up{job=~"prometheus|alertmanager|cadvisor|mysql|gateway"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus no puede leer {{ $labels.job }}"
+          description: "El objetivo {{ $labels.instance }} no responde desde hace 2 minutos: se pierde parte del monitoreo."
