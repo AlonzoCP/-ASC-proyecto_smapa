@@ -1,0 +1,44 @@
+# =============================================================
+# SMAPA - Alertmanager (Unidad 2)
+# Mismo canal que la Unidad 1: grupo de Telegram "SMAPA - Operación".
+#
+# Secretos: el token del bot y el identificador del chat NO están en
+# este archivo ni en el repositorio. Llegan como secretos de Docker
+# (archivos en /run/secrets/), que deploy.ps1 crea en secrets/ a partir
+# de TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID del archivo .env.
+# =============================================================
+
+route:
+  receiver: telegram
+  group_by: ['alertname', 'servicio']
+  group_wait: 30s
+  group_interval: 2m
+  repeat_interval: 3h
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /run/secrets/telegram_bot_token
+        chat_id_file: /run/secrets/telegram_chat_id
+        parse_mode: HTML
+        send_resolved: true
+        message: '{{ template "smapa.telegram" . }}'
+
+templates:
+  - /etc/alertmanager/templates/*.tmpl
+
+# Una sola falla = un solo aviso: la causa suprime sus consecuencias.
+inhibit_rules:
+  # Si el gateway cae, todo lo demás falla por esa causa
+  - source_matchers: ['alertname="GatewayNoDisponible"']
+    target_matchers: ['alertname=~"SistemaNoDisponible|ServicioNoDisponible"']
+  # Si MySQL cae, los /api/health fallan por la base de datos
+  - source_matchers: ['alertname="MySQLCaido"']
+    target_matchers: ['alertname=~"SistemaNoDisponible|ServicioNoDisponible"']
+  # /api/health a través del gateway lo atiende lecturas
+  - source_matchers: ['alertname="ServicioNoDisponible"', 'servicio="lecturas"']
+    target_matchers: ['alertname="SistemaNoDisponible"']
+  # Un servicio sin ninguna réplica ya avisa como critical
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ['servicio']

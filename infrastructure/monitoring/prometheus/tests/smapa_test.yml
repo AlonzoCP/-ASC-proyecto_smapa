@@ -1,0 +1,116 @@
+# =============================================================
+# SMAPA - Pruebas unitarias de las reglas de alerta
+# Ejecutar desde infrastructure/monitoring/prometheus:
+#   docker run --rm -v "${PWD}:/p" -w /p --entrypoint promtool prom/prometheus:v3.13.4 test rules tests/smapa_test.yml
+# Cada caso simula métricas minuto a minuto y comprueba qué alertas
+# están activas en un momento dado.
+# =============================================================
+rule_files:
+  - ../rules/smapa.yml
+
+evaluation_interval: 15s
+
+tests:
+
+  # 1. Todo funciona: ninguna alerta
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="salud", servicio="sistema"}'
+        values: '1x20'
+      - series: 'probe_success{job="salud", servicio="reclamos"}'
+        values: '1x20'
+      - series: 'probe_success{job="replicas", servicio="reclamos", instance="172.29.20.5:9000"}'
+        values: '1x20'
+      - series: 'probe_success{job="replicas", servicio="reclamos", instance="172.29.20.6:9000"}'
+        values: '1x20'
+      - series: 'mysql_up{job="mysql", servicio="mysql"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ReplicaCaida
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ServicioNoDisponible
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: MySQLCaido
+        exp_alerts: []
+
+  # 2. Una réplica de reclamos deja de responder: aviso warning
+  #    después de 1 minuto (no antes), con el conteo de réplicas vivas.
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="replicas", servicio="reclamos", instance="172.29.20.5:9000"}'
+        values: '1x20'
+      - series: 'probe_success{job="replicas", servicio="reclamos", instance="172.29.20.6:9000"}'
+        values: '1 1 1 1 0x16'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: ReplicaCaida
+        exp_alerts: []
+      - eval_time: 2m30s
+        alertname: ReplicaCaida
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              servicio: reclamos
+            exp_annotations:
+              summary: "reclamos funciona con 1 de 2 réplicas"
+              description: "Una réplica de reclamos dejó de responder. El servicio sigue atendiendo con la otra, pero sin redundancia."
+
+  # 3. Ninguna réplica de reclamos responde: critical
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="salud", servicio="reclamos", instance="reclamos"}'
+        values: '1 1 1 1 0x16'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ServicioNoDisponible
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: salud
+              servicio: reclamos
+              instance: reclamos
+            exp_annotations:
+              summary: "El servicio reclamos no responde"
+              description: "Ninguna réplica de reclamos responde correctamente desde hace más de 1 minuto. Las pantallas que dependen de él no funcionan."
+
+  # 4. MySQL cae: critical
+  - interval: 15s
+    input_series:
+      - series: 'mysql_up{job="mysql", servicio="mysql", instance="mysqld-exporter:9104"}'
+        values: '1 1 0x18'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MySQLCaido
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: mysql
+              servicio: mysql
+              instance: mysqld-exporter:9104
+            exp_annotations:
+              summary: "MySQL no responde"
+              description: "El exporter no logra conectarse a MySQL desde hace más de 1 minuto. Los tres microservicios dependen de la base de datos."
+
+  # 5. Un contenedor usa el 95 % de su límite de memoria durante 6 minutos
+  - interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="smapa-lecturas-1"}'
+        values: '255000000x8'
+      - series: 'container_spec_memory_limit_bytes{name="smapa-lecturas-1"}'
+        values: '268435456x8'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MemoriaContenedorAlta
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MemoriaContenedorAlta
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: smapa-lecturas-1
+            exp_annotations:
+              summary: "smapa-lecturas-1 usa el 94.99% de su memoria"
+              description: "Sobre el 90 % de su límite durante 5 minutos. Si llega al 100 %, Docker lo reinicia."

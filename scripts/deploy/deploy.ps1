@@ -5,13 +5,15 @@
 .DESCRIPTION
     Ejecuta, en orden, todo lo que no puede ocurrir solo al arrancar los
     contenedores:
-      1. Verifica Docker Desktop y el archivo .env.
+      1. Verifica Docker Desktop y el archivo .env (agrega las variables
+         nuevas que falten) y prepara los secretos de Telegram.
       2. Construye las imágenes.
       3. Levanta MySQL y espera a que esté "healthy".
-      4. Ejecuta las migraciones UNA sola vez (desde auth-clientes).
+      4. Ejecuta las migraciones UNA sola vez (desde auth-clientes) y
+         crea los usuarios de servicio de MySQL (exporter de monitoreo).
       5. Solo la primera vez: carga el seeder y los datos de demostración.
       6. Levanta el resto del sistema y espera a que todo esté "healthy".
-      7. Comprueba el sistema a través del gateway.
+      7. Comprueba la aplicación a través del gateway y el monitoreo.
 
     Se puede ejecutar todas las veces que se quiera: si la base de datos
     ya tiene datos, no los vuelve a cargar.
@@ -45,6 +47,21 @@ $Raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $Raiz
 
 $DatosDemo = 'infrastructure/database/datos-demo.sql'
+$Usuarios  = 'infrastructure/database/usuarios.sh'
+
+# Redes con subred fija (docker-compose.yml). Si ya existen con otra
+# subred (despliegues anteriores), hay que recrearlas.
+$Redes = @{
+    'smapa-frontend-net'   = '172.29.10.0/24'
+    'smapa-backend-net'    = '172.29.20.0/24'
+    'smapa-data-net'       = '172.29.30.0/24'
+    'smapa-monitoring-net' = '172.29.40.0/24'
+}
+
+# cAdvisor es opcional (perfil "recursos" de docker-compose.yml): con el
+# almacén de imágenes de containerd de Docker Desktop puede no ver los
+# contenedores. Si falla, no detiene el despliegue: se informa como aviso.
+$PerfilOpcional = 'recursos'
 
 # -------------------------------------------------------------
 # Funciones de apoyo
@@ -68,9 +85,9 @@ function Invoke-Compose {
     if ($LASTEXITCODE -ne 0) { Stop-Despliegue "falló: docker compose $($args -join ' ')" }
 }
 
-# Lee el archivo .env como una tabla de variables
+# Lee un archivo KEY=valor como una tabla de variables
 function Read-EnvFile([string]$Ruta) {
-    $vars = @{}
+    $vars = [ordered]@{}
     foreach ($linea in Get-Content -Path $Ruta -Encoding UTF8) {
         if ($linea -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
             $vars[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'")
@@ -79,12 +96,35 @@ function Read-EnvFile([string]$Ruta) {
     return $vars
 }
 
+# Escribe un archivo de texto en UTF-8 sin BOM (lo que esperan los contenedores)
+function Write-Utf8([string]$Ruta, [string]$Texto) {
+    [IO.File]::WriteAllText((Join-Path $Raiz $Ruta), $Texto, (New-Object Text.UTF8Encoding $false))
+}
+
 # Clave aleatoria de 32 bytes para APP_KEY (formato de Laravel)
 function New-AppKey {
     $bytes = New-Object byte[] 32
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     return 'base64:' + [Convert]::ToBase64String($bytes)
 }
+
+# Contraseña aleatoria de letras y números (sin caracteres que Compose o sh interpreten)
+function New-Clave([int]$Largo = 24) {
+    $abc = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    $bytes = New-Object byte[] $Largo
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return -join ($bytes | ForEach-Object { $abc[$_ % $abc.Length] })
+}
+
+# Reemplaza el valor de una variable en .env, conservando el resto del archivo
+function Set-EnvValue([string]$Clave, [string]$Valor) {
+    $ruta = Join-Path $Raiz '.env'
+    $texto = [IO.File]::ReadAllText($ruta)
+    $texto = [regex]::Replace($texto, "(?m)^$Clave=.*$", "$Clave=$Valor")
+    [IO.File]::WriteAllText($ruta, $texto, (New-Object Text.UTF8Encoding $false))
+}
+
+function Test-Pendiente([string]$Valor) { return ($Valor -like 'cambiar-*' -or $Valor -like 'base64:cambiar*' -or -not $Valor) }
 
 Write-Host "=============================================================" -ForegroundColor Cyan
 Write-Host " SMAPA - Despliegue Unidad 2 (Docker Compose)"                  -ForegroundColor Cyan
@@ -108,22 +148,59 @@ if (-not (Test-Path '.env')) {
     # Primera vez: crear .env desde la plantilla, con una APP_KEY nueva
     $plantilla = Get-Content -Path '.env.example' -Raw -Encoding UTF8
     $plantilla = $plantilla -replace '(?m)^APP_KEY=.*$', ('APP_KEY=' + (New-AppKey))
-    [IO.File]::WriteAllText((Join-Path $Raiz '.env'), $plantilla, (New-Object Text.UTF8Encoding $false))
+    $plantilla = $plantilla -replace '(?m)^MYSQL_EXPORTER_PASSWORD=.*$', ('MYSQL_EXPORTER_PASSWORD=' + (New-Clave))
+    Write-Utf8 '.env' $plantilla
     Write-Aviso 'Se creó el archivo .env con una APP_KEY nueva.'
-    Write-Aviso 'Complete DB_PASSWORD y MYSQL_ROOT_PASSWORD en .env (sin el carácter $) y vuelva a ejecutar.'
+    Write-Aviso 'Complete las contraseñas (valores "cambiar-...") en .env, sin el carácter $, y vuelva a ejecutar.'
+    Write-Aviso 'Los datos de Telegram son opcionales: sin ellos, las alertas no llegan al grupo.'
     exit 1
 }
 
+# Variables nuevas: un .env creado antes de una actualización no las tiene.
+# Se agregan al final con su valor de plantilla, para completarlas.
+$Plantilla = Read-EnvFile '.env.example'
 $Vars = Read-EnvFile '.env'
-$pendientes = @($Vars.Keys | Where-Object { $Vars[$_] -like 'cambiar-*' -or $Vars[$_] -like 'base64:cambiar*' })
+$nuevas = @($Plantilla.Keys | Where-Object { -not $Vars.Contains($_) })
+if ($nuevas.Count -gt 0) {
+    $agregar = "`n# Agregadas por deploy.ps1 ($(Get-Date -Format 'yyyy-MM-dd')): ver .env.example`n"
+    foreach ($k in $nuevas) { $agregar += "$k=$($Plantilla[$k])`n" }
+    [IO.File]::AppendAllText((Join-Path $Raiz '.env'), $agregar, (New-Object Text.UTF8Encoding $false))
+    $Vars = Read-EnvFile '.env'
+    Write-Aviso "Se agregaron variables nuevas a .env: $($nuevas -join ', ')"
+}
+
+# La contraseña del exporter es interna (nadie la escribe): se genera sola
+if (Test-Pendiente $Vars['MYSQL_EXPORTER_PASSWORD']) {
+    Set-EnvValue 'MYSQL_EXPORTER_PASSWORD' (New-Clave)
+    $Vars = Read-EnvFile '.env'
+    Write-Ok 'Contraseña del usuario exporter generada en .env'
+}
+
+# Telegram es opcional; el resto es obligatorio
+$pendientes = @($Vars.Keys | Where-Object { $_ -notlike 'TELEGRAM_*' -and (Test-Pendiente $Vars[$_]) })
 if ($pendientes.Count -gt 0) {
     Stop-Despliegue "complete estas variables en .env: $($pendientes -join ', ')" 'Edite el archivo .env y vuelva a ejecutar.'
 }
-foreach ($clave in 'DB_PASSWORD', 'MYSQL_ROOT_PASSWORD') {
-    if ($Vars[$clave] -match '\$') { Stop-Despliegue "$clave no puede contener el carácter `$ (Compose lo interpreta como variable)." 'Edite el archivo .env y vuelva a ejecutar.' }
+foreach ($clave in 'DB_PASSWORD', 'MYSQL_ROOT_PASSWORD', 'MYSQL_EXPORTER_PASSWORD', 'GRAFANA_ADMIN_PASSWORD') {
+    if ($Vars[$clave] -match '[\$''"\\ ]') {
+        Stop-Despliegue "$clave no puede contener `$, comillas, barras invertidas ni espacios." 'Edite el archivo .env y vuelva a ejecutar.'
+    }
 }
 $Puerto = if ($Vars['GATEWAY_PORT']) { $Vars['GATEWAY_PORT'] } else { '80' }
 Write-Ok 'Archivo .env completo'
+
+# Secretos de Telegram: archivos fuera de Git que Alertmanager lee en /run/secrets
+New-Item -ItemType Directory -Force -Path (Join-Path $Raiz 'secrets') | Out-Null
+$TelegramListo = -not (Test-Pendiente $Vars['TELEGRAM_BOT_TOKEN']) -and ($Vars['TELEGRAM_CHAT_ID'] -match '^-?\d+$')
+if ($TelegramListo) {
+    Write-Utf8 'secrets/telegram_bot_token' $Vars['TELEGRAM_BOT_TOKEN']
+    Write-Utf8 'secrets/telegram_chat_id' $Vars['TELEGRAM_CHAT_ID']
+    Write-Ok 'Secretos de Telegram preparados'
+} else {
+    Write-Utf8 'secrets/telegram_bot_token' 'sin-configurar'
+    Write-Utf8 'secrets/telegram_chat_id' '0'
+    Write-Aviso 'Telegram sin configurar: las alertas se verán en Grafana y Prometheus, pero no llegarán al grupo.'
+}
 
 Invoke-Compose config --quiet
 Write-Ok 'docker-compose.yml válido'
@@ -135,8 +212,22 @@ if ($Reiniciar) {
     Write-Paso '2/7' 'Reinicio completo (se borrará la base de datos)'
     $respuesta = Read-Host '    Escriba REINICIAR para confirmar'
     if ($respuesta -cne 'REINICIAR') { Write-Aviso 'Cancelado por el usuario.'; exit 0 }
-    Invoke-Compose down --volumes --remove-orphans
-    Write-Ok 'Contenedores y volumen de datos eliminados'
+    Invoke-Compose --profile $PerfilOpcional down --volumes --remove-orphans
+    Write-Ok 'Contenedores y volúmenes eliminados'
+} else {
+    # Redes de un despliegue anterior con otra subred: se recrean
+    # (docker compose down las borra; los volúmenes y los datos se conservan)
+    $recrear = @()
+    foreach ($red in $Redes.Keys) {
+        $actual = & docker network inspect $red --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $actual -and $actual -ne $Redes[$red]) { $recrear += "$red ($actual)" }
+    }
+    if ($recrear.Count -gt 0) {
+        Write-Paso '2/7' 'Actualizando las redes a sus subredes fijas'
+        Write-Aviso "Redes con otra subred: $($recrear -join ', ')"
+        Invoke-Compose --profile $PerfilOpcional down --remove-orphans
+        Write-Ok 'Contenedores detenidos y redes eliminadas (los datos se conservan)'
+    }
 }
 
 if ($SinConstruir) {
@@ -146,6 +237,15 @@ if ($SinConstruir) {
     Invoke-Compose build
     Write-Ok 'Imágenes construidas'
 }
+
+# Imágenes publicadas (MySQL y monitoreo): se descargan ANTES de levantar
+# nada. Si una etiqueta no existe, el error aparece aquí y nombra la imagen,
+# en vez de interrumpir el arranque a mitad de camino.
+& docker compose pull --ignore-buildable --quiet
+if ($LASTEXITCODE -ne 0) {
+    Stop-Despliegue 'no se pudo descargar una imagen (arriba se indica cuál).' 'Revise la conexión a internet o la etiqueta de esa imagen en docker-compose.yml.'
+}
+Write-Ok 'Imágenes publicadas descargadas'
 
 # -------------------------------------------------------------
 # 3. Base de datos
@@ -160,14 +260,21 @@ Write-Ok 'MySQL healthy'
 $PrimeraVez = ($LASTEXITCODE -ne 0)
 
 # -------------------------------------------------------------
-# 4. Migraciones (una sola vez, desde un único servicio)
+# 4. Migraciones y usuarios de servicio
 # -------------------------------------------------------------
 # Los tres servicios comparten la base de datos y tienen las mismas
 # migraciones: se ejecutan solo desde auth-clientes. Si se ejecutaran al
 # arrancar cada réplica, varias intentarían crear las mismas tablas a la vez.
-Write-Paso '4/7' 'Aplicando migraciones (auth-clientes)'
+Write-Paso '4/7' 'Aplicando migraciones (auth-clientes) y usuarios de servicio'
 Invoke-Compose run --rm --no-deps auth-clientes php artisan migrate --force
 Write-Ok 'Esquema de base de datos al día'
+
+# Usuario de solo lectura para mysqld-exporter. El script se ejecuta dentro
+# del contenedor y lee las contraseñas de sus variables. "tr -d \015" quita
+# los saltos de línea de Windows por si el archivo se guardó con CRLF.
+Invoke-Compose cp $Usuarios mysql:/tmp/usuarios.sh
+Invoke-Compose exec -T mysql sh -c 'tr -d \\015 < /tmp/usuarios.sh | sh && rm -f /tmp/usuarios.sh'
+Write-Ok 'Usuario de monitoreo (exporter) listo'
 
 # -------------------------------------------------------------
 # 5. Datos iniciales (solo la primera vez)
@@ -196,14 +303,20 @@ if ($PrimeraVez) {
 # -------------------------------------------------------------
 # 6. Resto del sistema
 # -------------------------------------------------------------
-Write-Paso '6/7' 'Iniciando microservicios, frontend y gateway'
+Write-Paso '6/7' 'Iniciando microservicios, frontend, gateway y monitoreo'
 Invoke-Compose up --detach --wait --wait-timeout 180
-Write-Ok 'Todos los servicios healthy'
+Write-Ok 'Servicios principales y de monitoreo healthy'
+
+# cAdvisor (opcional): se intenta aparte para que una falla no detenga nada
+& docker compose --profile $PerfilOpcional up --detach cadvisor *> $null
+$CadvisorIniciado = ($LASTEXITCODE -eq 0)
+if ($CadvisorIniciado) { Write-Ok 'cAdvisor iniciado (en el paso 7 se comprueba si ve los contenedores)' }
+else { Write-Aviso 'cAdvisor no pudo iniciar: docker compose --profile recursos logs cadvisor (el resto funciona)' }
 
 # -------------------------------------------------------------
-# 7. Verificación a través del gateway
+# 7. Verificación
 # -------------------------------------------------------------
-Write-Paso '7/7' 'Verificando a través del gateway'
+Write-Paso '7/7' 'Verificando la aplicación y el monitoreo'
 $Base = "http://localhost:$Puerto"
 try {
     $gw = Invoke-RestMethod -Uri "$Base/health" -TimeoutSec 10
@@ -216,6 +329,43 @@ try {
     Stop-Despliegue "el sistema no responde en $Base ($($_.Exception.Message))"
 }
 
+try {
+    $graf = Invoke-RestMethod -Uri 'http://localhost:3000/api/health' -TimeoutSec 10
+    Write-Ok "Grafana: base de datos $($graf.database), versión $($graf.version)"
+} catch {
+    Write-Aviso "Grafana no responde en http://localhost:3000: docker compose logs grafana"
+}
+
+# Prometheus tarda unos segundos en consultar cada objetivo por primera vez
+try {
+    for ($i = 0; $i -lt 12; $i++) {
+        $objetivos = (Invoke-RestMethod -Uri 'http://localhost:9090/api/v1/targets?state=active' -TimeoutSec 10).data.activeTargets
+        if (-not ($objetivos | Where-Object { $_.health -eq 'unknown' })) { break }
+        Start-Sleep -Seconds 5
+    }
+    $arriba = @($objetivos | Where-Object { $_.health -eq 'up' })
+    $abajo  = @($objetivos | Where-Object { $_.health -ne 'up' })
+    Write-Ok "Prometheus: $($arriba.Count) de $($objetivos.Count) objetivos arriba"
+    foreach ($o in $abajo) { Write-Aviso "Objetivo abajo: $($o.labels.job) $($o.labels.instance) ($($o.lastError))" }
+} catch {
+    Write-Aviso "Prometheus no responde en http://localhost:9090: docker compose logs prometheus"
+}
+
+# ¿cAdvisor ve los contenedores? Con containerd puede correr sin verlos.
+if ($CadvisorIniciado) {
+    $vistos = 0
+    for ($i = 0; $i -lt 6 -and $vistos -eq 0; $i++) {
+        try {
+            $q = 'count(container_last_seen{name=~"smapa-.+"})'
+            $r = Invoke-RestMethod -Uri ('http://localhost:9090/api/v1/query?query=' + [uri]::EscapeDataString($q)) -TimeoutSec 10
+            if ($r.data.result.Count -gt 0) { $vistos = [int]$r.data.result[0].value[1] }
+        } catch { }
+        if ($vistos -eq 0) { Start-Sleep -Seconds 10 }
+    }
+    if ($vistos -gt 0) { Write-Ok "cAdvisor ve $vistos contenedores: paneles de CPU y memoria activos" }
+    else { Write-Aviso 'cAdvisor no ve los contenedores (Docker Desktop con containerd): los paneles de CPU y memoria quedarán vacíos. Para diagnóstico local use: docker stats' }
+}
+
 Write-Host ""
 & docker compose ps --format 'table {{.Name}}\t{{.Status}}'
 Write-Host ""
@@ -223,4 +373,8 @@ Write-Host "=============================================================" -Fore
 Write-Host " SMAPA disponible en $Base"                                     -ForegroundColor Green
 Write-Host "   Panel Interno:     admin@smapa.cl / admin123"
 Write-Host "   Sucursal Virtual:  RUT 15432876-5 / Demo2026!Smapa"
+Write-Host " Monitoreo (solo desde este equipo):"                           -ForegroundColor Green
+Write-Host "   Grafana:           http://localhost:3000  (usuario admin, contraseña de .env)"
+Write-Host "   Prometheus:        http://localhost:9090"
+if (-not $TelegramListo) { Write-Host "   Telegram:          sin configurar (TELEGRAM_* en .env)" -ForegroundColor Yellow }
 Write-Host "=============================================================" -ForegroundColor Green

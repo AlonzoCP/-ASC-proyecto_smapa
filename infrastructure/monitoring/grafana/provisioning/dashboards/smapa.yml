@@ -1,0 +1,13 @@
+# SMAPA - Dashboards cargados desde archivos (configuración como código)
+# allowUiUpdates: false -> los cambios se hacen en el JSON del repositorio
+apiVersion: 1
+
+providers:
+  - name: smapa
+    folder: SMAPA
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards
