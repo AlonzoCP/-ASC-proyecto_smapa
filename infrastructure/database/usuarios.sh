@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================
-# SMAPA - Usuarios de servicio de MySQL (exporter y backup)
+# SMAPA - Usuarios de servicio de MySQL (exporter, backup y replicador)
 # Lo ejecuta deploy.ps1 dentro del contenedor mysql en cada despliegue.
 # Es idempotente: crea el usuario si no existe y actualiza su contraseña
 # si cambió en .env. Las contraseñas se leen de las variables del
@@ -26,7 +26,14 @@ ALTER USER 'backup'@'172.29.30.%' IDENTIFIED BY '${MYSQL_BACKUP_PASSWORD}';
 GRANT SELECT, SHOW VIEW, TRIGGER, LOCK TABLES, EVENT ON \`${MYSQL_DATABASE}\`.* TO 'backup'@'172.29.30.%';
 GRANT PROCESS, RELOAD, REPLICATION CLIENT, REPLICATION SLAVE ON *.* TO 'backup'@'172.29.30.%';
 GRANT SHOW_ROUTINE ON *.* TO 'backup'@'172.29.30.%';
+
+-- replicador: lo usa la réplica (mysql-replica) para leer los binlogs del
+-- primario. Solo puede replicar, solo desde data-net y solo con conexión
+-- cifrada (REQUIRE SSL). Equivale al usuario de replicación de vm-db2.
+CREATE USER IF NOT EXISTS 'replicador'@'172.29.30.%' IDENTIFIED BY '${MYSQL_REPLICATION_PASSWORD}' REQUIRE SSL WITH MAX_USER_CONNECTIONS 2;
+ALTER USER 'replicador'@'172.29.30.%' IDENTIFIED BY '${MYSQL_REPLICATION_PASSWORD}' REQUIRE SSL;
+GRANT REPLICATION SLAVE ON *.* TO 'replicador'@'172.29.30.%';
 FLUSH PRIVILEGES;
 SQL
 
-echo "Usuarios exporter y backup listos"
+echo "Usuarios exporter, backup y replicador listos"

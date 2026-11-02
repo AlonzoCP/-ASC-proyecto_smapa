@@ -20,6 +20,7 @@ build/
 
 # Respaldos de la base de datos: contienen datos personales (Ley 21.719)
 backups/
+backups-anterior-*/
 *.sql.gz
 
 # Configuración local de editores y sistema operativo

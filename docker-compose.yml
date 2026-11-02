@@ -8,7 +8,7 @@
 #   vm-lb (Nginx balanceador)     ->   gateway
 #   vm-app1 / vm-app2 (Laravel)   ->   auth-clientes, reclamos, lecturas (2 réplicas c/u)
 #   Angular dentro de cada nodo   ->   frontend
-#   vm-db1 (MySQL)                ->   mysql
+#   vm-db1 / vm-db2 (MySQL)       ->   mysql (primario) y mysql-replica
 #   Prometheus, Grafana y         ->   prometheus, grafana, alertmanager,
 #   Alertmanager en vm-lb              blackbox, mysqld-exporter,
 #                                      nginx-exporter y cadvisor
@@ -212,6 +212,8 @@ services:
       MYSQL_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
       # Contraseña del usuario "backup" (también lo crea usuarios.sh)
       MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Falta MYSQL_BACKUP_PASSWORD en .env}
+      # Contraseña del usuario "replicador" (lo usa mysql-replica)
+      MYSQL_REPLICATION_PASSWORD: ${MYSQL_REPLICATION_PASSWORD:?Falta MYSQL_REPLICATION_PASSWORD en .env}
       TZ: America/Santiago
     # Configuración como parámetros de arranque (equivale a zz-smapa.cnf
     # de la Unidad 1). Se evita montar un .cnf desde Windows porque
@@ -252,6 +254,53 @@ services:
       resources:
         limits:
           memory: 768M
+    logging: *logging
+
+  # -----------------------------------------------------------
+  # Réplica de MySQL (equivale a vm-db2; pauta 4.6)
+  #   - recibe cada cambio del primario en tiempo real (replicación con
+  #     GTID, conexión cifrada) y queda en solo lectura (super_read_only)
+  #   - deploy.ps1 la configura (infrastructure/database/replica.sh)
+  #   - si el primario cae: scripts/failover/promover-replica.ps1
+  #     (equivale a keepalived moviendo la IP virtual en la Unidad 1)
+  # -----------------------------------------------------------
+  mysql-replica:
+    image: mysql:8.0.40
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_REPLICATION_PASSWORD: ${MYSQL_REPLICATION_PASSWORD:?Falta MYSQL_REPLICATION_PASSWORD en .env}
+      TZ: America/Santiago
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      - --server-id=2                 # distinto del primario (1)
+      - --log-bin=mysql-bin           # con binlog: puede ser promovida a primario
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --relay-log=relay-bin
+      - --binlog-expire-logs-seconds=864000
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
+    volumes:
+      - mysql-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     logging: *logging
 
   # -----------------------------------------------------------
@@ -442,6 +491,32 @@ services:
           memory: 32M
     logging: *logging
 
+  # Métricas de la réplica: estado de la replicación y atraso
+  mysqld-exporter-replica:
+    image: prom/mysqld-exporter:v0.20.0
+    restart: unless-stopped
+    command:
+      - --mysqld.address=mysql-replica:3306
+      - --mysqld.username=exporter
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+    depends_on:
+      mysql-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9104/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - data-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
   # Métricas del gateway (stub_status del puerto interno 8081).
   # Sin healthcheck: la imagen se construye desde "scratch" (no tiene
   # shell ni wget). Su estado lo vigila Prometheus (regla ObjetivoMonitoreoCaido).
@@ -537,6 +612,8 @@ networks:
 volumes:
   mysql-data:
     name: smapa-mysql-data
+  mysql-replica-data:
+    name: smapa-mysql-replica-data
   prometheus-data:
     name: smapa-prometheus-data
   grafana-data:

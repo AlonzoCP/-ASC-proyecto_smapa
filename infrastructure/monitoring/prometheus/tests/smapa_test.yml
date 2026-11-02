@@ -135,3 +135,49 @@ tests:
             exp_annotations:
               summary: "El servicio de IA no responde"
               description: "ai-service no responde desde hace 2 minutos. Las lecturas se siguen registrando, pero los consumos atípicos se evalúan con la regla de promedio (menos precisa)."
+
+  # 7. La replicación se detiene: warning a los 2 minutos
+  - interval: 15s
+    input_series:
+      - series: 'mysql_slave_status_slave_io_running{job="mysql-replica", servicio="mysql-replica", instance="mysqld-exporter-replica:9104", channel_name="", connection_name="", master_host="mysql", master_uuid="u"}'
+        values: '1 1 0x18'
+      - series: 'mysql_slave_status_slave_sql_running{job="mysql-replica", servicio="mysql-replica", instance="mysqld-exporter-replica:9104", channel_name="", connection_name="", master_host="mysql", master_uuid="u"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ReplicacionDetenida
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ReplicacionDetenida
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: mysql-replica
+              servicio: mysql-replica
+              instance: mysqld-exporter-replica:9104
+              master_host: mysql
+              master_uuid: u
+            exp_annotations:
+              summary: "La replicación de MySQL está detenida"
+              description: "La réplica no está copiando los cambios del primario. Revisar con SHOW REPLICA STATUS en mysql-replica (docs: scripts/failover)."
+
+  # 8. La réplica cae: no debe disparar MySQLCaido (critical), solo ReplicaMySQLCaida
+  - interval: 15s
+    input_series:
+      - series: 'mysql_up{job="mysql-replica", servicio="mysql-replica", instance="mysqld-exporter-replica:9104"}'
+        values: '1 1 0x18'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MySQLCaido
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ReplicaMySQLCaida
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: mysql-replica
+              servicio: mysql-replica
+              instance: mysqld-exporter-replica:9104
+            exp_annotations:
+              summary: "La réplica de MySQL no responde"
+              description: "mysql-replica no responde desde hace 2 minutos. El sistema funciona con el primario, pero sin copia en tiempo real: si el primario cae, solo quedan los respaldos."

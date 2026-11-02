@@ -69,7 +69,7 @@ groups:
     rules:
 
       - alert: MySQLCaido
-        expr: mysql_up == 0
+        expr: mysql_up{servicio="mysql"} == 0
         for: 1m
         labels:
           severity: critical
@@ -85,6 +85,38 @@ groups:
         annotations:
           summary: "MySQL usa el {{ $value | humanizePercentage }} de sus conexiones"
           description: "Más del 80 % de max_connections durante 5 minutos. Revisar si alguna réplica abre conexiones sin cerrarlas."
+
+  # Réplica de MySQL (vm-db2): si falla, el sistema sigue funcionando con el
+  # primario, pero se pierde la copia en tiempo real y la posibilidad de
+  # promoverla. Por eso son "warning".
+  - name: smapa-replica
+    rules:
+      - alert: ReplicaMySQLCaida
+        expr: mysql_up{servicio="mysql-replica"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La réplica de MySQL no responde"
+          description: "mysql-replica no responde desde hace 2 minutos. El sistema funciona con el primario, pero sin copia en tiempo real: si el primario cae, solo quedan los respaldos."
+      - alert: ReplicacionDetenida
+        expr: |
+          mysql_slave_status_slave_io_running{servicio="mysql-replica"} == 0
+          or mysql_slave_status_slave_sql_running{servicio="mysql-replica"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La replicación de MySQL está detenida"
+          description: "La réplica no está copiando los cambios del primario. Revisar con SHOW REPLICA STATUS en mysql-replica (docs: scripts/failover)."
+      - alert: ReplicaAtrasada
+        expr: mysql_slave_status_seconds_behind_master{servicio="mysql-replica"} > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La réplica de MySQL va {{ $value }} s atrasada"
+          description: "La réplica lleva más de 1 minuto de atraso durante 5 minutos. Si se promoviera ahora, se perderían esos cambios."
 
   - name: smapa-recursos
     rules:
@@ -116,7 +148,7 @@ groups:
 
       # Si un exporter cae, se pierde visibilidad: hay que saberlo
       - alert: ObjetivoMonitoreoCaido
-        expr: up{job=~"prometheus|alertmanager|cadvisor|mysql|gateway"} == 0
+        expr: up{job=~"prometheus|alertmanager|cadvisor|mysql|mysql-replica|gateway"} == 0
         for: 2m
         labels:
           severity: warning

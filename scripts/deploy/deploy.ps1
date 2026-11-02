@@ -10,7 +10,8 @@
       2. Construye las imágenes.
       3. Levanta MySQL y espera a que esté "healthy".
       4. Ejecuta las migraciones UNA sola vez (desde auth-clientes) y
-         crea los usuarios de servicio de MySQL (exporter y respaldos).
+         crea los usuarios de servicio de MySQL (exporter, respaldos y
+         replicación) y configura la réplica de MySQL.
       5. Solo la primera vez: carga el seeder y los datos de demostración.
       6. Levanta el resto del sistema y espera a que todo esté "healthy".
       7. Comprueba la aplicación a través del gateway y el monitoreo.
@@ -66,7 +67,7 @@ $Redes = @{
 $PerfilOpcional = 'recursos'
 
 # Contraseñas de usuarios de servicio de MySQL: se generan automáticamente
-$ClavesInternas = @('MYSQL_EXPORTER_PASSWORD', 'MYSQL_BACKUP_PASSWORD')
+$ClavesInternas = @('MYSQL_EXPORTER_PASSWORD', 'MYSQL_BACKUP_PASSWORD', 'MYSQL_REPLICATION_PASSWORD')
 
 # -------------------------------------------------------------
 # Funciones de apoyo
@@ -221,6 +222,17 @@ if ($TelegramListo) {
 Invoke-Compose config --quiet
 Write-Ok 'docker-compose.yml válido'
 
+# Contingencia de MySQL activa (la réplica atiende como primario): desplegar
+# ahora encendería el primario antiguo y habría dos primarios
+$IdReplica = (& docker compose ps -q mysql-replica 2>$null)
+if ($IdReplica) {
+    $redes = (& docker inspect $IdReplica --format '{{json .NetworkSettings.Networks}}' 2>$null) | ConvertFrom-Json
+    $nombres = @($redes.'smapa-data-net'.Aliases) + @($redes.'smapa-data-net'.DNSNames)
+    if ($nombres -contains 'mysql') {
+        Stop-Despliegue 'hay una contingencia de MySQL activa (la réplica está promovida).' 'Primero termine la contingencia: .\scripts\failover\volver-a-primario.ps1'
+    }
+}
+
 # -------------------------------------------------------------
 # 2. Reinicio opcional y construcción de imágenes
 # -------------------------------------------------------------
@@ -230,6 +242,14 @@ if ($Reiniciar) {
     if ($respuesta -cne 'REINICIAR') { Write-Aviso 'Cancelado por el usuario.'; exit 0 }
     Invoke-Compose --profile $PerfilOpcional down --volumes --remove-orphans
     Write-Ok 'Contenedores y volúmenes eliminados'
+    # Los respaldos de Windows son de la base que se acaba de borrar: se
+    # guardan aparte (no se pierden) para no mezclarlos con los nuevos
+    if (Get-ChildItem -Path $DirRespaldos -Force -ErrorAction SilentlyContinue) {
+        $anterior = "$((Resolve-Path $DirRespaldos).Path.TrimEnd('\'))-anterior-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Move-Item -Path $DirRespaldos -Destination $anterior
+        New-Item -ItemType Directory -Force -Path $DirRespaldos | Out-Null
+        Write-Ok "Respaldos de la base anterior guardados en $anterior"
+    }
 } else {
     # Redes de un despliegue anterior con otra subred: se recrean
     # (docker compose down las borra; los volúmenes y los datos se conservan)
@@ -258,10 +278,21 @@ if ($SinConstruir) {
 # nada. Si una etiqueta no existe, el error aparece aquí y nombra la imagen,
 # en vez de interrumpir el arranque a mitad de camino.
 & docker compose pull --ignore-buildable --quiet
-if ($LASTEXITCODE -ne 0) {
-    Stop-Despliegue 'no se pudo descargar una imagen (arriba se indica cuál).' 'Revise la conexión a internet o la etiqueta de esa imagen en docker-compose.yml.'
+if ($LASTEXITCODE -eq 0) {
+    Write-Ok 'Imágenes publicadas descargadas'
+} else {
+    # Docker Hub puede fallar por un momento (red, VPN, proxy). Si todas las
+    # imágenes ya están en este equipo, se sigue con ellas.
+    $faltan = @()
+    foreach ($img in (& docker compose --profile $PerfilOpcional config --images)) {
+        & docker image inspect $img *> $null
+        if ($LASTEXITCODE -ne 0) { $faltan += $img }
+    }
+    if ($faltan.Count -gt 0) {
+        Stop-Despliegue "no se pudieron descargar estas imágenes y no están en el equipo: $($faltan -join ', ')" 'Revise la conexión a internet (Docker Hub) y vuelva a intentarlo; si persiste, revise la etiqueta en docker-compose.yml.'
+    }
+    Write-Aviso 'No se pudo consultar Docker Hub, pero todas las imágenes ya están en el equipo: se continúa con ellas.'
 }
-Write-Ok 'Imágenes publicadas descargadas'
 
 # -------------------------------------------------------------
 # 3. Base de datos
@@ -290,7 +321,14 @@ Write-Ok 'Esquema de base de datos al día'
 # los saltos de línea de Windows por si el archivo se guardó con CRLF.
 Invoke-Compose cp $Usuarios mysql:/tmp/usuarios.sh
 Invoke-Compose exec -T mysql sh -c 'tr -d \\015 < /tmp/usuarios.sh | sh && rm -f /tmp/usuarios.sh'
-Write-Ok 'Usuarios de servicio listos: exporter (monitoreo) y backup (respaldos)'
+Write-Ok 'Usuarios de servicio listos: exporter (monitoreo), backup (respaldos) y replicador'
+
+# Réplica de MySQL (vm-db2): la primera vez copia la base completa desde el
+# primario; después solo comprueba que siga replicando
+Invoke-Compose up --detach --wait --wait-timeout 180 mysql-replica
+Invoke-Compose cp infrastructure/database/replica.sh mysql-replica:/tmp/replica.sh
+Invoke-Compose exec -T mysql-replica sh -c 'tr -d \\015 < /tmp/replica.sh | sh && rm -f /tmp/replica.sh'
+Write-Ok 'Réplica de MySQL replicando en solo lectura'
 
 # -------------------------------------------------------------
 # 5. Datos iniciales (solo la primera vez)
@@ -413,6 +451,9 @@ Write-Host "   Prometheus:        http://localhost:9090"
 Write-Host " Respaldos:"                                                     -ForegroundColor Green
 Write-Host "   Copia en Windows:  $((Resolve-Path $DirRespaldos).Path)"
 Write-Host "   Restaurar:         .\scripts\restore\restaurar.ps1 -Hasta 'AAAA-MM-DD HH:MM:SS'"
+Write-Host " Réplica de MySQL (si el primario falla):"                      -ForegroundColor Green
+Write-Host "   Promover réplica:  .\scripts\failover\promover-replica.ps1"
+Write-Host "   Volver a normal:   .\scripts\failover\volver-a-primario.ps1"
 Write-Host " IA (consumos atípicos):"                                       -ForegroundColor Green
 Write-Host "   Demostración:      .\scripts\demo\probar-ia.ps1"
 if (-not $TelegramListo) { Write-Host "   Telegram:          sin configurar (TELEGRAM_* en .env)" -ForegroundColor Yellow }
