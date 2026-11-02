@@ -28,3 +28,8 @@ backups/
 Thumbs.db
 .DS_Store
 *.log
+
+# Python (ai-service): cachés y modelo generado al construir la imagen
+__pycache__/
+*.pyc
+services/ai-service/modelo/

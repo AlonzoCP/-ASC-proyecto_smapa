@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Servicio de IA (detección de consumos atípicos). Sin URL o sin
+    // respuesta en el tiempo indicado, se usa la regla de promedio.
+    'ia' => [
+        'url' => env('IA_URL'),
+        'timeout' => env('IA_TIMEOUT_SEGUNDOS', 2),
+    ],
+
 ];

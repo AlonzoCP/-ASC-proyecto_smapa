@@ -123,8 +123,9 @@
               <div>
                 <p class="text-xs font-bold alert-title-red">⚠ Consumo Atípico Alto</p>
                 <p class="text-xs mt-0.5 alert-text-red">
-                  El consumo registrado supera {{ porcentajePromedio() }}% del promedio histórico.
-                  El backend activará validación 'Pendiente Revisión' y exigirá evidencia fotográfica.
+                  El consumo equivale al {{ porcentajePromedio() }}% del promedio histórico ({{ promedio() }} m³).
+                  Al confirmar, la IA lo evaluará según la estación y el historial del medidor;
+                  si lo confirma como atípico, la lectura quedará 'Pendiente Revisión'.
                 </p>
               </div>
             </div>
@@ -136,6 +137,18 @@
                 <p class="text-xs font-bold alert-title-amber">Consumo Elevado</p>
                 <p class="text-xs mt-0.5 alert-text-amber">
                   Consumo superior al 50% del promedio. Verifique lectura antes de confirmar.
+                </p>
+              </div>
+            </div>
+          }
+          @if (esConsumoBajo()) {
+            <div class="alert-box alert-box-amber rounded-xl p-3 mb-3 flex items-start gap-3">
+              <span class="text-base mt-0.5">🟡</span>
+              <div>
+                <p class="text-xs font-bold alert-title-amber">Consumo Muy Bajo</p>
+                <p class="text-xs mt-0.5 alert-text-amber">
+                  Menos del 30% del promedio ({{ promedio() }} m³). Verifique que el medidor no esté detenido.
+                  Al confirmar, la IA evaluará la lectura.
                 </p>
               </div>
             </div>

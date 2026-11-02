@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Lectura;
 use App\Models\Medidor;
 use App\Models\HistorialMedidor;
 use App\Models\Cuenta;
@@ -33,6 +34,12 @@ class MedidorController extends Controller
                 'message' => 'No se encontró un medidor con ese código.',
             ], 404);
         }
+
+        // Promedio de consumo de las lecturas válidas: la pantalla de terreno
+        // lo muestra como referencia antes de confirmar la lectura
+        $medidor->promedio_historico = round((float) Lectura::where('medidor_id', $medidor->id)
+            ->where('estado_validacion', 'Valida')
+            ->avg('consumo'), 1);
 
         return response()->json(['status' => 'success', 'data' => $medidor]);
     }

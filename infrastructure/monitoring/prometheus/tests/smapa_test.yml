@@ -114,3 +114,24 @@ tests:
             exp_annotations:
               summary: "smapa-lecturas-1 usa el 94.99% de su memoria"
               description: "Sobre el 90 % de su límite durante 5 minutos. Si llega al 100 %, Docker lo reinicia."
+
+  # 6. La IA cae: warning a los 2 minutos (el sistema sigue con la regla de promedio)
+  - interval: 15s
+    input_series:
+      - series: 'up{job="ia", servicio="ai-service", instance="ai-service:8000"}'
+        values: '1 1 0x18'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: IANoDisponible
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: IANoDisponible
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: ia
+              servicio: ai-service
+              instance: ai-service:8000
+            exp_annotations:
+              summary: "El servicio de IA no responde"
+              description: "ai-service no responde desde hace 2 minutos. Las lecturas se siguen registrando, pero los consumos atípicos se evalúan con la regla de promedio (menos precisa)."

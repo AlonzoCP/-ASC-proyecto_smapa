@@ -24,6 +24,10 @@ class Lectura extends Model
         'observacion',
         'estado_validacion',
         'es_atipica',
+        'ia_puntaje',
+        'ia_consumo_esperado',
+        'ia_motivo',
+        'ia_modelo',
     ];
 
     protected $casts = [
@@ -31,6 +35,8 @@ class Lectura extends Model
         'valor' => 'decimal:2',
         'consumo' => 'decimal:2',
         'es_atipica' => 'boolean',
+        'ia_puntaje' => 'float',
+        'ia_consumo_esperado' => 'decimal:2',
     ];
 
     // Relaciones

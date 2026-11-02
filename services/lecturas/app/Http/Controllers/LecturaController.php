@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lectura;
 use App\Models\Medidor;
 use App\Http\Requests\StoreLecturaRequest;
+use App\Services\DetectorConsumo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Redis;
@@ -44,16 +45,11 @@ class LecturaController extends Controller
             ], 422);
         }
 
-        // 2. RU 20: Algoritmo de Detección de Consumos Atípicos
+        // 2. RU 20: Detección de Consumos Atípicos con IA (ai-service).
+        //    Si la IA no responde, DetectorConsumo aplica la regla de promedio.
         $promedioHistorico = Lectura::where('medidor_id', $medidor->id)->avg('consumo');
-        $esAtipica = false;
-
-        if ($promedioHistorico && $promedioHistorico > 0) {
-            // Se marca atípica si supera el 100% de incremento o cae por debajo del 70% del promedio
-            if ($consumoActual > ($promedioHistorico * 2.0) || $consumoActual < ($promedioHistorico * 0.3)) {
-                $esAtipica = true;
-            }
-        }
+        $ia = app(DetectorConsumo::class)->evaluar($medidor, (float) $consumoActual);
+        $esAtipica = $ia['es_atipica'];
 
         // 3. RU 18: Procesamiento de carga de evidencia fotográfica
         $rutaImagen = null;
@@ -75,6 +71,10 @@ class LecturaController extends Controller
             'observacion'       => $request->observacion,
             'estado_validacion' => $esAtipica ? 'Pendiente Revisión' : 'Valida',
             'es_atipica'        => $esAtipica,
+            'ia_puntaje'        => $ia['puntaje'],
+            'ia_consumo_esperado' => $ia['esperado'],
+            'ia_motivo'         => $ia['motivo'],
+            'ia_modelo'         => $ia['modelo'],
         ]);
 
         // Actualizar la lectura actual en la ficha del Medidor
@@ -98,11 +98,12 @@ class LecturaController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => $esAtipica 
-                ? 'Lectura registrada. ¡ALERTA! Se detectó un consumo atípico fuera del promedio histórico.' 
+            'message' => $esAtipica
+                ? 'Lectura registrada. ¡ALERTA! ' . ($ia['motivo'] ?? 'Se detectó un consumo atípico.') . ' Queda pendiente de revisión.'
                 : 'Lectura registrada y validada correctamente.',
             'data' => $lectura,
-            'promedio_historico_m3' => round($promedioHistorico, 2)
+            'promedio_historico_m3' => round($promedioHistorico ?? 0, 2),
+            'ia' => $ia,
         ], 201);
     }
 
