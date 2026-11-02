@@ -35,6 +35,9 @@ inhibit_rules:
   # Si MySQL cae, los /api/health fallan por la base de datos
   - source_matchers: ['alertname="MySQLCaido"']
     target_matchers: ['alertname=~"SistemaNoDisponible|ServicioNoDisponible"']
+  # Si el primario cae, la réplica no puede leer sus cambios: es consecuencia
+  - source_matchers: ['alertname="MySQLCaido"']
+    target_matchers: ['alertname="ReplicacionDetenida"']
   # /api/health a través del gateway lo atiende lecturas
   - source_matchers: ['alertname="ServicioNoDisponible"', 'servicio="lecturas"']
     target_matchers: ['alertname="SistemaNoDisponible"']

@@ -53,6 +53,13 @@ scrape_configs:
         labels:
           servicio: mysql
 
+  # Réplica de MySQL: estado de la replicación y atraso respecto del primario
+  - job_name: mysql-replica
+    static_configs:
+      - targets: ['mysqld-exporter-replica:9104']
+        labels:
+          servicio: mysql-replica
+
   # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
   - job_name: ia
     static_configs:
