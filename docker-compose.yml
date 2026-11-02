@@ -12,6 +12,7 @@
 #   Prometheus, Grafana y         ->   prometheus, grafana, alertmanager,
 #   Alertmanager en vm-lb              blackbox, mysqld-exporter,
 #                                      nginx-exporter y cadvisor
+#   scripts y cron de respaldo    ->   backup
 #   red pública 192.168.56.0/24   ->   frontend-net    172.29.10.0/24
 #   red interna 10.10.10.0/24     ->   backend-net     172.29.20.0/24 (interna)
 #                                      data-net        172.29.30.0/24 (interna)
@@ -177,6 +178,8 @@ services:
       # Contraseña del usuario de solo lectura para mysqld-exporter.
       # deploy.ps1 crea ese usuario (infrastructure/database/usuarios.sh).
       MYSQL_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+      # Contraseña del usuario "backup" (también lo crea usuarios.sh)
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Falta MYSQL_BACKUP_PASSWORD en .env}
       TZ: America/Santiago
     # Configuración como parámetros de arranque (equivale a zz-smapa.cnf
     # de la Unidad 1). Se evita montar un .cnf desde Windows porque
@@ -188,8 +191,7 @@ services:
       - --skip-name-resolve
       # Binlog y GTID: base de los respaldos incrementales y de la réplica
       - --server-id=1
-      - --log-bin=mysql-bin
-      - --binlog-format=ROW
+      - --log-bin=mysql-bin           # formato ROW: el predeterminado de MySQL 8
       - --gtid-mode=ON
       - --enforce-gtid-consistency=ON
       - --binlog-expire-logs-seconds=864000   # 10 días, igual que la Unidad 1
@@ -201,6 +203,9 @@ services:
     # Administración: docker compose exec mysql mysql -u root -p
     volumes:
       - mysql-data:/var/lib/mysql
+      # Respaldos en solo lectura: desde aquí se aplica una restauración
+      # (scripts/restore/restaurar.ps1). MySQL no puede modificarlos.
+      - backups:/respaldos:ro
     healthcheck:
       # Responde solo cuando el servidor definitivo acepta conexiones TCP
       # (durante la inicialización MySQL corre sin red).
@@ -215,6 +220,39 @@ services:
       resources:
         limits:
           memory: 768M
+    logging: *logging
+
+  # -----------------------------------------------------------
+  # Respaldos (pauta 4.7; equivale a los scripts y al cron de vm-lb)
+  #   - completo semanal (mysqldump) + incremental cada hora (binlogs)
+  #   - dos ubicaciones: volumen smapa-backups y carpeta de Windows
+  #   - checksum SHA-256 de cada archivo y registro respaldos.log
+  #   - restauración a un punto en el tiempo: scripts/restore/restaurar.ps1
+  # -----------------------------------------------------------
+  backup:
+    build:
+      context: ./services/backup
+    image: smapa/backup:1.0
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${DB_DATABASE:-smapa}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Falta MYSQL_BACKUP_PASSWORD en .env}
+      INTERVALO_SEGUNDOS: ${BACKUP_INTERVALO_SEGUNDOS:-3600}
+      RETENCION_COMPLETOS_DIAS: 28
+      RETENCION_BINLOGS_DIAS: 35
+    volumes:
+      - backups:/respaldos                                   # 1.ª ubicación
+      - ${BACKUP_HOST_DIR:-./backups}:/respaldos-externo     # 2.ª ubicación (Windows)
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     logging: *logging
 
 
@@ -473,6 +511,8 @@ volumes:
     name: smapa-grafana-data
   alertmanager-data:
     name: smapa-alertmanager-data
+  backups:
+    name: smapa-backups
 
 
 # -------------------------------------------------------------
