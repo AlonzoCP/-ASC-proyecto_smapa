@@ -1,0 +1,38 @@
+%% Arquitectura containerizada de la Unidad 2: contenedores por red
+flowchart LR
+    H["Equipo anfitrión<br/>localhost:80 · :3000 · :9090"]
+    subgraph FN["frontend-net 172.29.10.0/24"]
+        FE["frontend<br/>Nginx + Angular"]
+    end
+    GW["gateway<br/>Nginx :8080 / :8081 interno"]
+    subgraph BN["backend-net 172.29.20.0/24 (interna)"]
+        AC["auth-clientes ×2"]
+        RE["reclamos ×2"]
+        LE["lecturas ×2"]
+        IA["ai-service<br/>FastAPI + scikit-learn"]
+    end
+    subgraph DN["data-net 172.29.30.0/24 (interna)"]
+        DB[("mysql<br/>volumen smapa-mysql-data")]
+        DR[("mysql-replica<br/>volumen smapa-mysql-replica-data")]
+        BK["backup<br/>volumen smapa-backups"]
+    end
+    subgraph MN["monitoring-net 172.29.40.0/24"]
+        PR["prometheus"]
+        AM["alertmanager"]
+        GF["grafana"]
+        EX["blackbox · mysqld-exporter ×2<br/>nginx-exporter · cadvisor (opcional)"]
+    end
+    H --> GW
+    H -.-> GF & PR
+    GW --- FN
+    GW --- BN
+    AC & RE & LE --- DN
+    LE --> IA
+    DB --> DR
+    BK --> DB
+    PR --> EX
+    PR --> AM
+    GF --> PR
+    PR -.-> IA
+    EX -.-> GW & DB & DR
+    AM --> TG["Telegram"]
