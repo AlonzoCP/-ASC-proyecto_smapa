@@ -10,7 +10,7 @@
       2. Construye las imágenes.
       3. Levanta MySQL y espera a que esté "healthy".
       4. Ejecuta las migraciones UNA sola vez (desde auth-clientes) y
-         crea los usuarios de servicio de MySQL (exporter de monitoreo).
+         crea los usuarios de servicio de MySQL (exporter y respaldos).
       5. Solo la primera vez: carga el seeder y los datos de demostración.
       6. Levanta el resto del sistema y espera a que todo esté "healthy".
       7. Comprueba la aplicación a través del gateway y el monitoreo.
@@ -62,6 +62,9 @@ $Redes = @{
 # almacén de imágenes de containerd de Docker Desktop puede no ver los
 # contenedores. Si falla, no detiene el despliegue: se informa como aviso.
 $PerfilOpcional = 'recursos'
+
+# Contraseñas de usuarios de servicio de MySQL: se generan automáticamente
+$ClavesInternas = @('MYSQL_EXPORTER_PASSWORD', 'MYSQL_BACKUP_PASSWORD')
 
 # -------------------------------------------------------------
 # Funciones de apoyo
@@ -148,7 +151,9 @@ if (-not (Test-Path '.env')) {
     # Primera vez: crear .env desde la plantilla, con una APP_KEY nueva
     $plantilla = Get-Content -Path '.env.example' -Raw -Encoding UTF8
     $plantilla = $plantilla -replace '(?m)^APP_KEY=.*$', ('APP_KEY=' + (New-AppKey))
-    $plantilla = $plantilla -replace '(?m)^MYSQL_EXPORTER_PASSWORD=.*$', ('MYSQL_EXPORTER_PASSWORD=' + (New-Clave))
+    foreach ($interna in $ClavesInternas) {
+        $plantilla = $plantilla -replace "(?m)^$interna=.*$", ("$interna=" + (New-Clave))
+    }
     Write-Utf8 '.env' $plantilla
     Write-Aviso 'Se creó el archivo .env con una APP_KEY nueva.'
     Write-Aviso 'Complete las contraseñas (valores "cambiar-...") en .env, sin el carácter $, y vuelva a ejecutar.'
@@ -169,11 +174,14 @@ if ($nuevas.Count -gt 0) {
     Write-Aviso "Se agregaron variables nuevas a .env: $($nuevas -join ', ')"
 }
 
-# La contraseña del exporter es interna (nadie la escribe): se genera sola
-if (Test-Pendiente $Vars['MYSQL_EXPORTER_PASSWORD']) {
-    Set-EnvValue 'MYSQL_EXPORTER_PASSWORD' (New-Clave)
-    $Vars = Read-EnvFile '.env'
-    Write-Ok 'Contraseña del usuario exporter generada en .env'
+# Las contraseñas de los usuarios de servicio son internas (nadie las
+# escribe): se generan solas
+foreach ($interna in $ClavesInternas) {
+    if (Test-Pendiente $Vars[$interna]) {
+        Set-EnvValue $interna (New-Clave)
+        $Vars = Read-EnvFile '.env'
+        Write-Ok "Contraseña generada en .env: $interna"
+    }
 }
 
 # Telegram es opcional; el resto es obligatorio
@@ -181,13 +189,19 @@ $pendientes = @($Vars.Keys | Where-Object { $_ -notlike 'TELEGRAM_*' -and (Test-
 if ($pendientes.Count -gt 0) {
     Stop-Despliegue "complete estas variables en .env: $($pendientes -join ', ')" 'Edite el archivo .env y vuelva a ejecutar.'
 }
-foreach ($clave in 'DB_PASSWORD', 'MYSQL_ROOT_PASSWORD', 'MYSQL_EXPORTER_PASSWORD', 'GRAFANA_ADMIN_PASSWORD') {
+foreach ($clave in @('DB_PASSWORD', 'MYSQL_ROOT_PASSWORD', 'GRAFANA_ADMIN_PASSWORD') + $ClavesInternas) {
     if ($Vars[$clave] -match '[\$''"\\ ]') {
         Stop-Despliegue "$clave no puede contener `$, comillas, barras invertidas ni espacios." 'Edite el archivo .env y vuelva a ejecutar.'
     }
 }
 $Puerto = if ($Vars['GATEWAY_PORT']) { $Vars['GATEWAY_PORT'] } else { '80' }
 Write-Ok 'Archivo .env completo'
+
+# Segunda ubicación de los respaldos: una carpeta de Windows (fuera de Docker),
+# para que una copia sobreviva aunque se borren los volúmenes
+$DirRespaldos = if ($Vars['BACKUP_HOST_DIR']) { $Vars['BACKUP_HOST_DIR'] } else { './backups' }
+New-Item -ItemType Directory -Force -Path $DirRespaldos | Out-Null
+Write-Ok "Carpeta de respaldos en Windows: $((Resolve-Path $DirRespaldos).Path)"
 
 # Secretos de Telegram: archivos fuera de Git que Alertmanager lee en /run/secrets
 New-Item -ItemType Directory -Force -Path (Join-Path $Raiz 'secrets') | Out-Null
@@ -274,7 +288,7 @@ Write-Ok 'Esquema de base de datos al día'
 # los saltos de línea de Windows por si el archivo se guardó con CRLF.
 Invoke-Compose cp $Usuarios mysql:/tmp/usuarios.sh
 Invoke-Compose exec -T mysql sh -c 'tr -d \\015 < /tmp/usuarios.sh | sh && rm -f /tmp/usuarios.sh'
-Write-Ok 'Usuario de monitoreo (exporter) listo'
+Write-Ok 'Usuarios de servicio listos: exporter (monitoreo) y backup (respaldos)'
 
 # -------------------------------------------------------------
 # 5. Datos iniciales (solo la primera vez)
@@ -303,9 +317,9 @@ if ($PrimeraVez) {
 # -------------------------------------------------------------
 # 6. Resto del sistema
 # -------------------------------------------------------------
-Write-Paso '6/7' 'Iniciando microservicios, frontend, gateway y monitoreo'
-Invoke-Compose up --detach --wait --wait-timeout 180
-Write-Ok 'Servicios principales y de monitoreo healthy'
+Write-Paso '6/7' 'Iniciando microservicios, frontend, gateway, respaldos y monitoreo'
+Invoke-Compose up --detach --wait --wait-timeout 240
+Write-Ok 'Servicios principales, respaldos y monitoreo healthy'
 
 # cAdvisor (opcional): se intenta aparte para que una falla no detenga nada
 & docker compose --profile $PerfilOpcional up --detach cadvisor *> $null
@@ -351,6 +365,15 @@ try {
     Write-Aviso "Prometheus no responde en http://localhost:9090: docker compose logs prometheus"
 }
 
+# Respaldos: el contenedor hace un ciclo apenas arranca (el primero es completo)
+$ultimos = & docker compose exec -T backup tail -n 3 /respaldos/respaldos.log 2>$null
+if ($LASTEXITCODE -eq 0 -and ($ultimos -match '\[(COMPLETO|INCREMENTAL)\] OK')) {
+    Write-Ok 'Respaldos funcionando. Últimas líneas del registro:'
+    foreach ($l in $ultimos) { Write-Host "        $l" }
+} else {
+    Write-Aviso 'Los respaldos aún no registran un ciclo correcto: docker compose logs backup'
+}
+
 # ¿cAdvisor ve los contenedores? Con containerd puede correr sin verlos.
 if ($CadvisorIniciado) {
     $vistos = 0
@@ -376,5 +399,8 @@ Write-Host "   Sucursal Virtual:  RUT 15432876-5 / Demo2026!Smapa"
 Write-Host " Monitoreo (solo desde este equipo):"                           -ForegroundColor Green
 Write-Host "   Grafana:           http://localhost:3000  (usuario admin, contraseña de .env)"
 Write-Host "   Prometheus:        http://localhost:9090"
+Write-Host " Respaldos:"                                                     -ForegroundColor Green
+Write-Host "   Copia en Windows:  $((Resolve-Path $DirRespaldos).Path)"
+Write-Host "   Restaurar:         .\scripts\restore\restaurar.ps1 -Hasta 'AAAA-MM-DD HH:MM:SS'"
 if (-not $TelegramListo) { Write-Host "   Telegram:          sin configurar (TELEGRAM_* en .env)" -ForegroundColor Yellow }
 Write-Host "=============================================================" -ForegroundColor Green
