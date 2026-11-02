@@ -13,6 +13,7 @@
 #   Alertmanager en vm-lb              blackbox, mysqld-exporter,
 #                                      nginx-exporter y cadvisor
 #   scripts y cron de respaldo    ->   backup
+#   regla fija de consumo atípico ->   ai-service (IA: Isolation Forest)
 #   red pública 192.168.56.0/24   ->   frontend-net    172.29.10.0/24
 #   red interna 10.10.10.0/24     ->   backend-net     172.29.20.0/24 (interna)
 #                                      data-net        172.29.30.0/24 (interna)
@@ -127,7 +128,7 @@ services:
   frontend:
     build:
       context: ./services/frontend
-    image: smapa/frontend:1.1
+    image: smapa/frontend:1.2
     restart: unless-stopped
     networks:
       - frontend-net
@@ -162,7 +163,38 @@ services:
       context: ./services/lecturas
       args:
         SERVICIO: lecturas
-    image: smapa/lecturas:1.1
+    image: smapa/lecturas:1.2
+    environment:
+      <<: *laravel-env
+      # Servicio de IA para detectar consumos atípicos (RU 20). Si no
+      # responde en 2 s, lecturas usa la regla de promedio: registrar una
+      # lectura nunca depende de la IA. Por eso no hay "depends_on".
+      IA_URL: http://ai-service:8000
+      IA_TIMEOUT_SEGUNDOS: "2"
+
+  # -----------------------------------------------------------
+  # Inteligencia artificial (pauta 4.9): detección de consumos atípicos
+  # API interna: solo la llama lecturas (backend-net) y la lee
+  # Prometheus (monitoring-net). Sin puertos publicados.
+  # -----------------------------------------------------------
+  ai-service:
+    build:
+      context: ./services/ai-service
+    image: smapa/ai-service:1.0
+    restart: unless-stopped
+    # Sistema de archivos de solo lectura: el modelo viene en la imagen y el
+    # servicio no necesita escribir nada (salvo temporales, en memoria)
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - backend-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
 
   # -----------------------------------------------------------
   # Base de datos (equivale a vm-db1)

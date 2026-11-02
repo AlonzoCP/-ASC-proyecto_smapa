@@ -53,6 +53,13 @@ scrape_configs:
         labels:
           servicio: mysql
 
+  # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
+  - job_name: ia
+    static_configs:
+      - targets: ['ai-service:8000']
+        labels:
+          servicio: ai-service
+
   # Conexiones y peticiones del gateway (stub_status)
   - job_name: gateway
     static_configs:

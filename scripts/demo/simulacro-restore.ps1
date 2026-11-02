@@ -23,6 +23,8 @@
 param([switch]$Confirmado)
 
 $ErrorActionPreference = 'Continue'
+# La salida de docker viene en UTF-8: sin esto, PowerShell 5.1 muestra mal las tildes
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..\..'))
 
 function Write-Paso([string]$Texto) { Write-Host ""; Write-Host "==> $Texto" -ForegroundColor Cyan }

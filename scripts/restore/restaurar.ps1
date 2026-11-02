@@ -34,6 +34,8 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# La salida de docker viene en UTF-8: sin esto, PowerShell 5.1 muestra mal las tildes
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $Raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $Raiz
 

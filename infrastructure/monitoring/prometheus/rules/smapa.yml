@@ -52,6 +52,19 @@ groups:
           summary: "{{ $labels.servicio }} funciona con {{ $value }} de 2 réplicas"
           description: "Una réplica de {{ $labels.servicio }} dejó de responder. El servicio sigue atendiendo con la otra, pero sin redundancia."
 
+  # IA: si cae, el sistema sigue funcionando con la regla de promedio,
+  # por eso es "warning" y no "critical"
+  - name: smapa-ia
+    rules:
+      - alert: IANoDisponible
+        expr: up{job="ia"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El servicio de IA no responde"
+          description: "ai-service no responde desde hace 2 minutos. Las lecturas se siguen registrando, pero los consumos atípicos se evalúan con la regla de promedio (menos precisa)."
+
   - name: smapa-base-de-datos
     rules:
 

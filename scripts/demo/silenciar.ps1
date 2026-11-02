@@ -25,6 +25,8 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# La salida de docker viene en UTF-8: sin esto, PowerShell 5.1 muestra mal las tildes
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..\..'))
 
 $salida = & docker compose exec -T alertmanager amtool --enable-feature=classic-mode silence add 'alertname=~.+' `

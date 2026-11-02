@@ -59,14 +59,22 @@ export class LecturasComponent implements OnInit {
     return isNaN(num) ? null : num - this.lecturaAnterior();
   });
 
+  // Aviso previo (referencia rápida para el operador). Solo se muestra si el
+  // medidor tiene promedio: sin historial no hay con qué comparar. La decisión
+  // final la toma la IA en el backend al confirmar la lectura.
   readonly esAnomaliaAlta = computed(() => {
     const c = this.consumoActual();
-    return c !== null && c > this.promedio() * 2;
+    return c !== null && this.promedio() > 0 && c > this.promedio() * 2;
   });
 
   readonly esAnomaliaMedia = computed(() => {
     const c = this.consumoActual();
-    return c !== null && c > this.promedio() * 1.5 && !this.esAnomaliaAlta();
+    return c !== null && this.promedio() > 0 && c > this.promedio() * 1.5 && !this.esAnomaliaAlta();
+  });
+
+  readonly esConsumoBajo = computed(() => {
+    const c = this.consumoActual();
+    return c !== null && c >= 0 && this.promedio() > 0 && c < this.promedio() * 0.3;
   });
 
   readonly porcentajePromedio = computed(() => {
@@ -76,7 +84,7 @@ export class LecturasComponent implements OnInit {
 
   readonly inputBorderColor = computed(() => {
     if (this.esAnomaliaAlta()) return 'var(--c-red)';
-    if (this.esAnomaliaMedia()) return 'var(--c-amber)';
+    if (this.esAnomaliaMedia() || this.esConsumoBajo()) return 'var(--c-amber)';
     if (this.lectura()) return 'var(--c-green)';
     return 'var(--c-gray-200)';
   });

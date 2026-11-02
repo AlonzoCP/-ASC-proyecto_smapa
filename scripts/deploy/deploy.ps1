@@ -41,6 +41,8 @@ param(
 # que se revisa en cada paso. 'Continue' evita que PowerShell trate como
 # error los mensajes de progreso que Docker escribe en stderr.
 $ErrorActionPreference = 'Continue'
+# La salida de docker viene en UTF-8: sin esto, PowerShell 5.1 muestra mal las tildes
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 # Trabajar siempre desde la raíz del repositorio (dos carpetas arriba)
 $Raiz = Resolve-Path (Join-Path $PSScriptRoot '..\..')
@@ -321,6 +323,15 @@ Write-Paso '6/7' 'Iniciando microservicios, frontend, gateway, respaldos y monit
 Invoke-Compose up --detach --wait --wait-timeout 240
 Write-Ok 'Servicios principales, respaldos y monitoreo healthy'
 
+# Prometheus y Alertmanager leen su configuración solo al arrancar, y Compose
+# no los recrea si su definición no cambió. Además, un archivo montado desde
+# Windows puede no actualizarse dentro de un contenedor en ejecución. Por eso
+# se reinician siempre: así usan la configuración vigente (el historial se
+# conserva en sus volúmenes).
+Invoke-Compose restart prometheus alertmanager
+Invoke-Compose up --detach --wait --wait-timeout 120 prometheus alertmanager
+Write-Ok 'Prometheus y Alertmanager con la configuración vigente'
+
 # cAdvisor (opcional): se intenta aparte para que una falla no detenga nada
 & docker compose --profile $PerfilOpcional up --detach cadvisor *> $null
 $CadvisorIniciado = ($LASTEXITCODE -eq 0)
@@ -402,5 +413,7 @@ Write-Host "   Prometheus:        http://localhost:9090"
 Write-Host " Respaldos:"                                                     -ForegroundColor Green
 Write-Host "   Copia en Windows:  $((Resolve-Path $DirRespaldos).Path)"
 Write-Host "   Restaurar:         .\scripts\restore\restaurar.ps1 -Hasta 'AAAA-MM-DD HH:MM:SS'"
+Write-Host " IA (consumos atípicos):"                                       -ForegroundColor Green
+Write-Host "   Demostración:      .\scripts\demo\probar-ia.ps1"
 if (-not $TelegramListo) { Write-Host "   Telegram:          sin configurar (TELEGRAM_* en .env)" -ForegroundColor Yellow }
 Write-Host "=============================================================" -ForegroundColor Green
