@@ -1,0 +1,21 @@
+%% Infraestructura de la Unidad 1 (VirtualBox, 5 VMs Ubuntu 24.04)
+flowchart TB
+    W["Equipo anfitrión (Windows)<br/>navegador, SSH, copia de respaldos"]
+    subgraph PUB["Red pública solo-anfitrión 192.168.56.0/24"]
+        LB["vm-lb · 192.168.56.10 / 10.10.10.1<br/>Nginx balanceador · bastión SSH · NAT<br/>Prometheus · Grafana · Alertmanager · respaldos (cron)"]
+    end
+    subgraph INT["Red interna 10.10.10.0/24"]
+        A1["vm-app1 · 10.10.10.11<br/>Nginx + PHP-FPM 8.3 (Laravel 12) + Angular 19"]
+        A2["vm-app2 · 10.10.10.12<br/>idéntica a vm-app1"]
+        VIP{{"IP virtual 10.10.10.20<br/>(keepalived)"}}
+        D1[("vm-db1 · 10.10.10.21<br/>MySQL 8.0 primario preferido")]
+        D2[("vm-db2 · 10.10.10.22<br/>MySQL 8.0 standby")]
+    end
+    W -->|"HTTP 80, SSH 22, Grafana 3000"| LB
+    LB -->|balanceo| A1 & A2
+    A1 & A2 -->|3306| VIP
+    VIP --- D1
+    VIP -.->|si vm-db1 cae| D2
+    D1 <-->|"replicación GTID con SSL y VRRP"| D2
+    LB -->|"respaldos, modalidad pull"| D1
+    LB -->|alertas| TG["Telegram"]

@@ -1,0 +1,26 @@
+%% Arquitectura general del sistema SMAPA (Unidad 2)
+flowchart LR
+    U["Clientes y funcionarios<br/>(navegador)"] -->|HTTP :80| GW
+    subgraph SMAPA["SMAPA en Docker Compose"]
+        GW["gateway<br/>Nginx: entrada única"]
+        FE["frontend<br/>Angular"]
+        subgraph APP["Microservicios Laravel (2 réplicas c/u)"]
+            AC["auth-clientes<br/>identidad y clientes"]
+            RE["reclamos<br/>tickets"]
+            LE["lecturas<br/>lecturas, cuentas, boletas"]
+        end
+        IA["ai-service<br/>IA: consumos atípicos"]
+        DB[("mysql<br/>primario")]
+        DR[("mysql-replica<br/>solo lectura")]
+        BK["backup<br/>completo + binlogs"]
+        MON["prometheus · alertmanager · grafana<br/>blackbox y exporters"]
+    end
+    GW --> FE
+    GW --> AC & RE & LE
+    LE -->|evalúa cada lectura| IA
+    AC & RE & LE --> DB
+    DB -->|replicación GTID| DR
+    BK -->|lee binlogs| DB
+    BK -->|2.ª copia| WIN[("Carpeta de Windows")]
+    MON -.->|vigila| GW & APP & IA & DB & DR
+    MON -->|alertas| TG["Telegram<br/>SMAPA - Operación"]

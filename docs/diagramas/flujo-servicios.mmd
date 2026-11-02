@@ -1,0 +1,26 @@
+%% Flujo entre los servicios principales: registrar una lectura (con IA)
+sequenceDiagram
+    autonumber
+    actor O as Operador (Panel Interno)
+    participant G as gateway
+    participant A as auth-clientes
+    participant L as lecturas
+    participant I as ai-service
+    participant M as mysql
+    participant R as mysql-replica
+    O->>G: POST /api/auth/interno/login
+    G->>A: enruta por recurso (sesión)
+    A->>M: valida usuario y guarda token Sanctum
+    A-->>O: token
+    O->>G: POST /api/lecturas (Bearer token)
+    G->>L: enruta por recurso (lecturas)
+    L->>M: verifica el token (personal_access_tokens) y lee el historial
+    L->>I: POST /v1/consumo/evaluar (consumo, mes, historial)
+    alt la IA responde antes de 2 s
+        I-->>L: normal / alto / bajo + motivo
+    else la IA no responde
+        L->>L: regla de promedio (respaldo)
+    end
+    L->>M: guarda la lectura ("Valida" o "Pendiente Revisión")
+    M-->>R: replica el cambio (GTID)
+    L-->>O: mensaje verde o amarillo con la explicación

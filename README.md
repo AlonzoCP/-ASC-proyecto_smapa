@@ -1,143 +1,113 @@
-# Proyecto de Administración de Sistemas Computacionales
+# SMAPA — Sistema de Gestión Comercial en contenedores
 
-Sistema de Gestión Comercial de la empresa SMAPA.
+Proyecto integrado de Administración de Redes (Unidad 1 y Unidad 2), basado en la licitación pública **2770-120-LR26** de la Municipalidad de Maipú: *Sistema de Gestión Integrado SMAPA*, el servicio municipal de agua potable de Maipú, con unos 206.000 clientes.
 
-Este repositorio contiene el código del frontend (Angular) y backend para el proyecto de ASC.
+El proyecto implementa un corte vertical funcional del módulo comercial:
 
-## Estructura del proyecto
+- **Sucursal Virtual** para clientes: cuentas, consumo, boletas, pagos y reclamos.
+- **Panel Interno** para funcionarios: clientes, lecturas en terreno, facturación y atención de reclamos.
+- **IA** que detecta consumos de agua atípicos al registrar cada lectura.
+
+En la **Unidad 1** la solución corrió en 5 máquinas virtuales. En la **Unidad 2** corre en 20 contenedores orquestados con Docker Compose, con monitoreo, respaldos, réplica de base de datos e IA.
+
+![Arquitectura general](docs/diagramas/general.png)
+
+## Inicio rápido
+
+Requisitos: **Docker Desktop** (Windows) en ejecución.
+
+```powershell
+git clone https://github.com/AlonzoCP/-ASC-proyecto_smapa.git
+cd -ASC-proyecto_smapa
+.\scripts\deploy\deploy.ps1
+```
+
+La primera vez, el script crea `.env` desde `.env.example`, con una `APP_KEY` nueva, y se detiene para que se completen las contraseñas (valores `cambiar-...`). Después se vuelve a ejecutar. El script construye las imágenes, levanta MySQL, ejecuta las migraciones, configura la réplica, carga los datos de demostración y verifica que todo quede `healthy`.
+
+| Acceso | Dirección | Credenciales de demostración |
+| --- | --- | --- |
+| Aplicación | http://localhost | Panel Interno: `admin@smapa.cl` / `admin123` · Sucursal Virtual: RUT `15432876-5` / `Demo2026!Smapa` |
+| Grafana | http://localhost:3000 | usuario `admin`, contraseña de `.env` (solo desde este equipo) |
+| Prometheus | http://localhost:9090 | solo desde este equipo |
+
+> **Nota:** si Windows bloquea la ejecución de los scripts por venir de internet, se desbloquean con `Get-ChildItem .\scripts -Recurse -Filter *.ps1 | Unblock-File`.
+
+## Operación
+
+Cada tarea es un script con un nombre claro:
+
+| Tarea | Comando |
+| --- | --- |
+| Desplegar o actualizar | `.\scripts\deploy\deploy.ps1` (`-Reiniciar` borra los datos y despliega desde cero) |
+| Ver el estado | `docker compose ps` |
+| Alerta de prueba a Telegram | `.\scripts\demo\probar-alerta.ps1` |
+| Silenciar alertas (mantención) | `.\scripts\demo\silenciar.ps1 -Minutos 30` |
+| Listar respaldos / restaurar | `.\scripts\restore\restaurar.ps1` / `.\scripts\restore\restaurar.ps1 -Hasta "AAAA-MM-DD HH:MM:SS"` |
+| Simulacro de borrado y recuperación | `.\scripts\demo\simulacro-restore.ps1` |
+| Si cae el primario de MySQL | `.\scripts\failover\promover-replica.ps1` y, después, `.\scripts\failover\volver-a-primario.ps1` |
+| Demostración de la IA | `.\scripts\demo\probar-ia.ps1` |
+
+## Arquitectura en breve
+
+| Capa | Servicios |
+| --- | --- |
+| Entrada | `gateway` (Nginx): único puerto publicado; enruta por recurso hacia cada microservicio |
+| Frontend | `frontend` (Angular 19 servido por Nginx) |
+| Microservicios | `auth-clientes`, `reclamos` y `lecturas` (Laravel 12, PHP 8.3-FPM), 2 réplicas cada uno |
+| IA | `ai-service` (Python, FastAPI, scikit-learn: Isolation Forest) |
+| Datos | `mysql` (primario) y `mysql-replica` (solo lectura, GTID), en una red interna |
+| Respaldos | `backup`: completo semanal + incremental cada hora, en dos ubicaciones |
+| Monitoreo | `prometheus`, `alertmanager` (Telegram), `grafana`, `blackbox`, exporters y `cadvisor` (opcional) |
+
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [docs/licitacion/](docs/licitacion/README.md) | La licitación, el problema abordado y los requisitos implementados |
+| [docs/infraestructura-u1.md](docs/infraestructura-u1.md) | Infraestructura de la Unidad 1 (VMs, redes, alta disponibilidad, monitoreo y respaldos) |
+| [docs/arquitectura.md](docs/arquitectura.md) | Arquitectura de la Unidad 2: servicios, redes, tecnologías, despliegue, alta disponibilidad, monitoreo, respaldos e IA |
+| [docs/diagramas/](docs/diagramas/README.md) | Arquitectura general, Unidad 1, Unidad 2 y flujo entre servicios |
+| [docs/presupuesto.md](docs/presupuesto.md) | Presupuesto: desarrollo, infraestructura en la nube, operación e IA |
+| [docs/defensa.md](docs/defensa.md) | Guion de la defensa, con los comandos y las preguntas probables |
+| [services/ai-service/README.md](services/ai-service/README.md) | Detalle técnico del componente de IA |
+
+## Estructura del repositorio
 
 ```text
 .
-├── frontend/       # Aplicación Angular
-├── backend/        # Servidor backend (en desarrollo)
-└── README.md
-
+├── docker-compose.yml        # 17 servicios, 4 redes, 6 volúmenes
+├── .env.example              # plantilla de variables (.env no se sube a Git)
+├── docs/                     # documentación y diagramas
+├── services/
+│   ├── gateway/              # Nginx: entrada única
+│   ├── frontend/             # Angular
+│   ├── auth-clientes/        # microservicio de identidad y clientes
+│   ├── reclamos/             # microservicio de reclamos
+│   ├── lecturas/             # microservicio comercial y de lecturas
+│   ├── ai-service/           # IA: consumos atípicos
+│   └── backup/               # respaldos de MySQL
+├── infrastructure/
+│   ├── database/             # datos de demostración, usuarios de servicio, réplica y failover
+│   └── monitoring/           # Prometheus, Alertmanager, Grafana y blackbox
+└── scripts/
+    ├── deploy/               # despliegue
+    ├── restore/              # restauración
+    ├── failover/             # promoción de la réplica de MySQL
+    └── demo/                 # demostraciones y utilidades
 ```
-# FrontEnd (Angular)
 
-## Requisitos Previos
-- [Node.js](https://nodejs.org/) 18 o superior.
-- npm (incluido con Node.js) o un gestor compatible.
-- Angular CLI (pnpm add -g @angular/cli) (Opcional, pero recomendado)
+## Desarrollo local del frontend (opcional)
 
-## Instalación 
+Para trabajar solo en la interfaz, sin Docker: Node.js 22 y pnpm 10.28.0.
 
-1. Clona el repositorio e ingresa a la carpeta del proyecto:
-
-```text
-git clone [https://github.com/AlonzoCP/-ASC-proyecto_smapa.git](https://github.com/AlonzoCP/-ASC-proyecto_smapa.git)
-cd -ASC-proyecto_smapa/frontend
-```
-
-2. Instala las dependencias con PNPM:
-
-```text
+```powershell
+cd services\frontend
 pnpm install
+pnpm start      # http://localhost:4200
 ```
 
-3. Levantar la aplicación en desarrollo
+En modo desarrollo, el frontend llama a la API en `http://127.0.0.1:8000/api` (`src/environments/environment.ts`). En los contenedores usa `/api`, a través del gateway (`environment.prod.ts`).
 
-```text
-pnpm start
-```
+## Equipo
 
-Una vez compilado, abre tu navegador en http://localhost:4200. La aplicación se recargará automáticamente si cambias alguno de los archivos fuente.
-
-## Comandos útiles
-
-- Generar version de producción (Los archivos compilados se guardarán en el directorio dist/)
-
-```text
-	pnpm build
-```
-
-- Ejecutar pruebas unitarias
-
-```text
-	pnpm test
-```
-
-## Estructura principal
-
-- `frontend/src/app/`: Componentes, servicios, módulos y lógica principal de la aplicación Angular.
-- `frontend/src/assets`: Archivos estáticos (imágenes, estilos globales, fuentes).
-- `frontend/src/environments/`: Configuraciones por entorno (desarrollo, producción).
-- `frontend/angular.json`: Configuración principal de CLI de Angular.
-
-## Solución de problemas
-
-- Error de dependencias: Si ocurren problemas al instalar paquetes o levantar la app, borra la carpeta node_modules y el archivo de bloqueo, luego reinstala:
-
-```text
-	Remove-Item -Recurse -Force node_modules, pnpm-lock.yaml
-	pnpm install
-```
-
-- Error de ejecución de scripts en Windows PowerShell: Si al ejecutar comandos te aparece un bloqueo de seguridad, abre PowerShell como Administrador y ejecuta:
-
-```text
-	Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-# BackEnd (Laravel)
-## Requisitos Previos
-- PHP (v8.2 o superior) con las extensiones `zip`, `pdo_mysql` y `mbstring` habilitadas en el `php.ini`.
-- Composer (gestor de dependencias PHP).
-- Docker Desktop (en ejecución).
-
-## Instalación 
-
-### Paso 1: Levantar la Base de Datos con Docker
-1. Asegúrate de que Docker Desktop esté corriendo.
-2. Crea la red interna de Docker:
-   ```bash
-   docker network create smapa-network
-   ```
-3. Inicia el contenedor de MySQL (configurado en el puerto 3307):
-	```bash
-   docker run -d --name smapa-mysql --network smapa-network -p 3307:3306 -e MYSQL_ROOT_PASSWORD=rengo -e MYSQL_DATABASE=smapa_comercial -e MYSQL_USER=smapa_user -e MYSQL_PASSWORD=rengo -v smapa_mysql_data:/var/lib/mysql mysql:8.0
-	```
-5. Verifica que el contenedor esté en estado Up:
-   ```bash
-   docker ps
-   ```
-
-### Paso 2: Configuración del Proyecto Laravel
-1. Desde la carpeta backend, instala las dependencias de Composer:
-   ```bash
-   composer install
-   ```
-2. Copia el archivo de entorno de ejemplo:
-   ```bash
-   cp .env.example .env
-   ```
-4. Configura los parámetros de la base de datos en el archivo .env:
-   ```bash
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3307
-   DB_DATABASE=smapa_comercial
-   DB_USERNAME=smapa_user
-   DB_PASSWORD=rengo
-   ```
-6. Genera la clave de encriptación de la aplicación:
-   ```bash
-   php artisan key:generate
-   ```
-
-### Paso 3: Migraciones y Publicación de Rutas API
-1. Ejecuta las migraciones de la base de datos para construir todas las tablas del Módulo Comercial:
-   ```bash
-	php artisan migrate
-   ```  
-2. (Opcional) Si vuelves a clonar en una máquina limpia, asegúrate de que las rutas API estén instaladas:
-   ```bash
-	php artisan install:api
-   ```
-
-### Paso 4: Levantar el servidor Backend:
-1. Inicia el servidor local de desarrollo de Laravel:
-   ```bash
-	php artisan serve
-   ```
-El servidor quedará escuchando en http://127.0.0.1:8000.
+Proyecto del curso Administración de Redes, Universidad de Talca, 2026-II.
