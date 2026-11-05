@@ -1,122 +1,163 @@
-# Presupuesto y cotización — SMAPA (Unidad 2)
+# Presupuesto académico — SMAPA (Unidad 2)
 
-Presupuesto estimado para poner en producción la solución de este proyecto: el corte vertical del módulo comercial de la licitación **2770-120-LR26** (Sucursal Virtual, lecturas con IA, facturación simplificada y reclamos), con la arquitectura de contenedores de la Unidad 2, dimensionada para los **206.000 clientes y 250 usuarios internos** de SMAPA. Responde al punto 4.10 de la pauta.
+Presupuesto referencial para desplegar y mantener el corte vertical desarrollado
+por dos estudiantes durante dos meses: Sucursal Virtual, lecturas con IA,
+facturación simplificada y reclamos. Este escenario corresponde a una
+demostración académica y no a una operación municipal productiva para 206.000
+clientes.
 
-> Valores en pesos chilenos **netos** (sin IVA) salvo que se indique. Tipo de cambio: dólar observado **$991,82** (01-11-2026). UF: **$41.258,26** (02-11-2026).
+> Valores en pesos chilenos netos (sin IVA). Los montos son estimaciones
+> referenciales y deben confirmarse con una cotización vigente del proveedor.
 
 ## 1. Resumen
 
-| Concepto | Monto |
-| --- | ---: |
-| Desarrollo (una vez, con 10 % de imprevistos) | $46.412.457 |
-| Infraestructura Azure (12 meses) | $15.680.424 |
-| Operación y mantención (12 meses) | $14.621.976 |
-| IA: reentrenamiento trimestral (12 meses) | $1.178.184 |
-| **Total año 1 (neto)** | **$77.893.041** |
-| IVA (19 %) | $14.799.678 |
-| **Total año 1 con IVA** | **$92.692.719** |
-| Total año 1 en UF (neto) | 1.887,9 UF |
+| Concepto | Cálculo | Monto |
+| --- | ---: | ---: |
+| Desarrollo del sistema (dos meses) | Precio cerrado del proyecto | $3.500.000 |
+| VPS NVMe 8 (primer año) | $7.500 aprox. × 12 meses | $90.000 |
+| Mantenimiento durante el primer año | $200.000 × 10 meses | $2.000.000 |
+| **Total primer año (neto)** |  | **$5.590.000** |
+| IVA (19 %) |  | $1.062.100 |
+| **Total primer año con IVA** |  | **$6.652.100** |
 
-Desde el segundo año, el costo recurrente es de **$2.623.382 al mes** neto (63,6 UF): infraestructura, operación y reentrenamiento de la IA.
+El mantenimiento se cobra durante 10 meses el primer año, porque se considera
+un período inicial de garantía y puesta en marcha. Desde el segundo año se
+consideran 12 meses de mantenimiento:
 
-## 2. Supuestos
-
-- **Nube:** Microsoft Azure, región **Chile Central** (Santiago). Los datos personales de los clientes quedan en Chile (Ley 21.719) y la latencia para los usuarios es mínima. Responde a RS 01 (solución en la nube).
-- **Mismas imágenes y mismo Compose:** se despliegan las mismas imágenes Docker del proyecto. No se reescribe nada para la nube.
-- **Precios de lista de Azure**, pago por uso, Linux. Las VM tienen precio publicado para Chile Central. Para discos, almacenamiento y balanceador se usa el precio de East US multiplicado por **1,40**, que es la diferencia de precio entre ambas regiones para la misma VM (D4s_v5: US$ 0,269/h en Chile Central y US$ 0,192/h en East US).
-- **Sueldos:** brutos mensuales de mercado en Chile (fuentes al final). Costo empresa = sueldo × **1,35**: leyes sociales del empleador (~7 %), equipos y gastos generales (~8 %) y margen de la empresa (~20 %).
-- **Plazo de desarrollo:** 5 meses. El proyecto académico se construyó en 6 semanas; a producción se agregan pruebas de carga, seguridad, integraciones y puesta en marcha.
-
-## 3. Costos de desarrollo (una vez)
-
-| Rol | Sueldo bruto mensual | Dedicación | Meses | Subtotal |
+| Período | Desarrollo | VPS | Mantenimiento | Total neto |
 | --- | ---: | ---: | ---: | ---: |
-| Jefe de proyecto | $1.723.763 | 50 % | 5 | $4.309.408 |
-| Desarrolladores full stack semi senior (2) | $1.850.000 c/u | 100 % | 5 | $18.500.000 |
-| Ingeniero DevOps | $1.757.909 | 50 % | 5 | $4.394.772 |
-| Ingeniero de IA / datos | $2.400.000 | 50 % | 2 | $2.400.000 |
-| Analista QA | $1.100.000 | 50 % | 3 | $1.650.000 |
-| **Suma de sueldos** | | | | **$31.254.180** |
-| Costo empresa (× 1,35) | | | | $42.193.143 |
-| Imprevistos (10 %) | | | | $4.219.314 |
-| **Total desarrollo** | | | | **$46.412.457** (1.124,9 UF) |
+| Año 1 | $3.500.000 | $90.000 | $2.000.000 | **$5.590.000** |
+| Año 2 | — | $90.000 | $2.400.000 | **$2.490.000** |
+| Año 3 | — | $90.000 | $2.400.000 | **$2.490.000** |
+| **Total 3 años** | **$3.500.000** | **$270.000** | **$6.800.000** | **$10.570.000** |
 
-El equipo cubre lo que se hizo en este proyecto: la separación en 3 microservicios, el frontend, la infraestructura de contenedores (gateway, réplicas, monitoreo, respaldos, réplica de MySQL), el componente de IA y las pruebas.
+## 2. Supuestos del escenario académico
 
-## 4. Infraestructura en Azure Chile Central (mensual)
+- El sistema se despliega completo en un único VPS Linux con Docker Engine y
+  Docker Compose.
+- El VPS considerado tiene como referencia 4 vCPU, 8 GB de RAM, 120 GB NVMe,
+  IPv4 pública y Ubuntu Server 22.04/24.04 LTS. Si el plan NVMe 8 ofrece menos
+  recursos, se debe validar el rendimiento antes de contratarlo.
+- Se mantienen los contenedores actuales, las cuatro redes Docker, el
+  monitoreo, los respaldos, la réplica de MySQL y el servicio de IA.
+- El VPS es suficiente para demostraciones y carga baja; no garantiza la
+  disponibilidad, capacidad ni separación física requeridas para una
+  operación municipal.
+- El precio del VPS se estima en $90.000 por año, equivalente a $269.568 por
+  tres años según la referencia considerada. La diferencia se debe confirmar
+  con el proveedor y puede incluir impuestos, promociones o renovación.
+- El desarrollo corresponde a dos estudiantes durante dos meses. El monto
+  incluye implementación, integración, pruebas básicas, documentación y
+  despliegue inicial.
+- El dominio, los respaldos externos y eventuales servicios adicionales no
+  están incluidos, salvo que se acuerde expresamente.
 
-### Producción
+## 3. Costos de desarrollo
 
-| Recurso | US$/mes | CLP/mes |
+| Actividad | Alcance | Monto |
+| --- | --- | ---: |
+| Análisis y planificación | Revisión del alcance y preparación del entorno | Incluido |
+| Desarrollo de la aplicación | Frontend, microservicios y funcionalidades comerciales | Incluido |
+| Infraestructura | Docker Compose, redes, volúmenes y configuración | Incluido |
+| Datos y continuidad | MySQL, réplica, respaldos y restauración | Incluido |
+| Monitoreo | Prometheus, Grafana, alertas y logs | Incluido |
+| IA | `ai-service`, Isolation Forest e integración con lecturas | Incluido |
+| Pruebas y documentación | Validaciones básicas, manuales y despliegue | Incluido |
+| **Precio de desarrollo por dos meses** |  | **$3.500.000** |
+
+El precio es una referencia comercial para el trabajo realizado por el equipo
+académico. No equivale al costo de contratar cinco roles profesionales ni
+incluye pruebas de carga, auditorías de seguridad, SLA o soporte 24/7.
+
+## 4. Infraestructura del VPS
+
+### Requisitos recomendados
+
+| Recurso | Mínimo funcional | Recomendado |
 | --- | ---: | ---: |
-| 2 VM D4s_v5 (4 vCPU, 16 GB): nodos de aplicación en zonas 1 y 2 | US$ 392,74 | $389.527 |
-| 2 VM D4s_v5: MySQL primario y réplica, en zonas distintas | US$ 392,74 | $389.527 |
-| 1 VM D2s_v5 (2 vCPU, 8 GB): monitoreo y respaldos | US$ 97,82 | $97.020 |
-| 5 discos Premium SSD P10 (128 GB) | US$ 138,07 | $136.943 |
-| Blob Storage frío, 300 GB (segunda ubicación de respaldos) | US$ 4,20 | $4.169 |
-| Load Balancer Standard (5 reglas, 500 GB procesados) | US$ 28,07 | $27.839 |
-| IP pública estática | US$ 3,65 | $3.620 |
-| Tráfico de salida: 300 GB (100 GB gratis) | US$ 36,20 | $35.904 |
-| **Subtotal producción** | **US$ 1.093,49** | **$1.084.550** |
+| CPU | 2 vCPU | 4 vCPU |
+| Memoria RAM | 8 GB | 12–16 GB |
+| Almacenamiento | 80 GB NVMe | 120 GB NVMe |
+| Sistema operativo | Ubuntu Server 22.04 LTS | Ubuntu Server 24.04 LTS |
+| Swap | 2 GB | 2–4 GB |
+| Red | IPv4 pública y 100 Mbps | 1 Gbps |
 
-### Ambiente de pruebas (bases 9.6)
+El Compose actual define límites de memoria cercanos a 4,8 GB para todos los
+servicios y réplicas. El sistema operativo, Docker, MySQL, los respaldos y el
+crecimiento de logs requieren memoria adicional. Por eso 8 GB permite una
+demostración con poca carga, mientras que 12–16 GB entrega un margen más
+seguro.
 
-| Recurso | US$/mes | CLP/mes |
-| --- | ---: | ---: |
-| 1 VM D4s_v5: ambiente de pruebas con el mismo Compose (bases 9.6) | US$ 196,37 | $194.764 |
-| 1 disco Premium SSD P10 | US$ 27,61 | $27.389 |
-| **Subtotal pruebas** | **US$ 223,98** | **$222.152** |
+Se deben permitir los puertos 22/TCP para administración y 80/443 TCP para la
+aplicación. Grafana y Prometheus deben permanecer restringidos a localhost,
+VPN o túnel SSH, no expuestos directamente a Internet. Alertmanager necesita
+salida HTTPS para enviar avisos a Telegram.
 
-**Total infraestructura: US$ 1.317,48 al mes ≈ $1.306.702.**
+## 5. Operación y mantenimiento
 
-**Por qué este tamaño:**
+| Actividad | Frecuencia | Cobertura |
+| --- | --- | --- |
+| Revisión de alertas y salud | Según alerta | Prometheus, Grafana y Telegram |
+| Aplicación de actualizaciones | Mensual | Sistema operativo e imágenes Docker |
+| Verificación de respaldos | Mensual | Integridad y espacio disponible |
+| Simulacro de restauración | Trimestral | Validación de recuperación |
+| Corrección de errores menores | Según necesidad | Aplicación y configuración |
+| **Mantenimiento** | **10 meses el primer año** | **$200.000 mensuales** |
 
-- En Docker Desktop, los 20 contenedores caben en un solo computador: sus límites de memoria suman unos 4,1 GB. En producción se separan en nodos para cumplir **RS 03** (98,91 % de disponibilidad): dos nodos de aplicación en **zonas de disponibilidad distintas** detrás de un balanceador, igual que las 2 réplicas por servicio del proyecto.
-- **MySQL primario y réplica en nodos propios**, también en zonas distintas, con 16 GB cada uno: la tabla de lecturas crece unos 2,5 millones de filas al año (206.000 medidores × 12 meses). Es la réplica con failover de la sección 10.
-- **Monitoreo y respaldos en un nodo aparte:** si cae un nodo de aplicación, el monitoreo sigue funcionando y avisa. La segunda ubicación de los respaldos pasa de la carpeta de Windows a **Blob Storage** (bases 9.8).
-- **Ambiente de pruebas idéntico a producción** (bases 9.6): una VM con el mismo `docker-compose.yml` que se usa en Docker Desktop.
+El primer año se cobran 10 meses de mantenimiento por el período inicial de
+garantía y puesta en marcha. Desde el segundo año se cobran 12 meses, por lo
+que el mantenimiento anual asciende a $2.400.000.
 
-**Optimización:** reservar las VM por 1 año rebaja su precio en torno a 37 %: unos **US$ 399,48 menos al mes** (≈ $396.210). Conviene hacerlo después de 2 o 3 meses, cuando el consumo real confirme el tamaño.
-
-## 5. Operación y mantención (mensual)
-
-| Concepto | CLP/mes |
-| --- | ---: |
-| DevOps / SRE al 25 % (monitoreo, respaldos, parches, simulacros) | $593.294 |
-| Desarrollador al 25 % (mantención correctiva y evolutiva) | $624.375 |
-| Dominio .cl (NIC Chile, $9.950 al año) y certificado TLS (Let's Encrypt, sin costo) | $829 |
-| **Total operación y mantención** | **$1.218.498** |
-
-Lo que ya está automatizado reduce este costo: el monitoreo avisa solo por Telegram (sin costo), los respaldos corren cada hora, la restauración y el failover son un comando cada uno, y el despliegue es un script. El 25 % de un DevOps alcanza para revisar alertas, aplicar parches, actualizar imágenes y hacer un simulacro de restauración al mes.
+El mantenimiento no incluye nuevas funcionalidades mayores, migraciones de
+arquitectura, atención 24/7, soporte presencial ni garantías de disponibilidad
+municipal. Esos servicios se cotizan por separado.
 
 ## 6. Componente de IA
 
 | Concepto | Costo |
 | --- | ---: |
-| Desarrollo del modelo e integración | Incluido en desarrollo (ingeniero de IA, 2 meses al 50 %) |
-| Infraestructura | **Sin costo adicional:** `ai-service` usa 256 MB y unos 30 ms por evaluación, dentro de los nodos de aplicación |
-| Licencias o API externas | **Sin costo:** scikit-learn y FastAPI son software libre; el modelo corre en nuestros servidores y no paga por consulta |
-| Reentrenamiento trimestral con datos reales (16 h de ingeniero de IA) | $294.545 por trimestre ≈ $98.182 al mes |
+| Modelo Isolation Forest e integración | Incluido en desarrollo |
+| Infraestructura adicional | $0; usa el VPS existente |
+| Licencias o API externas | $0; usa FastAPI y scikit-learn |
+| Reentrenamiento | Incluido en mantenimiento, si se requiere |
 
-Se eligió un modelo propio y liviano (Isolation Forest) en vez de un servicio de IA externo pagado por consulta: el costo no crece con el número de lecturas (206.000 al mes) y los datos de consumo de los clientes no salen de la infraestructura de SMAPA (Ley 21.719).
+El `ai-service` no requiere GPU ni un proveedor externo de IA. Utiliza poca
+memoria y procesa las evaluaciones dentro del mismo VPS. Si la IA no responde,
+el servicio `lecturas` utiliza la regla anterior y continúa registrando la
+lectura.
 
-## 7. Comparación con la licitación
+## 7. Alcance y limitaciones
 
-La licitación estima **54.017,67 UF** para un ERP completo de unos 25 módulos, con 360 días de implementación y 54 meses de contrato. Este proyecto cubre 4 de esos módulos (Sucursal Virtual, lecturas, facturación simplificada y reclamos).
+Este presupuesto es apropiado para:
 
-| Horizonte | Neto | UF | % del monto de la licitación |
-| --- | ---: | ---: | ---: |
-| Año 1 | $77.893.041 | 1.887,9 UF | 3,5 % |
-| 54 meses (desarrollo + 54 meses de infraestructura, operación e IA) | $188.075.085 | 4.558,5 UF | 8,4 % |
+- defensa y demostración del proyecto;
+- pruebas funcionales y carga baja;
+- un entorno académico o piloto;
+- acceso remoto mediante un VPS.
 
-Una proporción del orden de 8 % para 4 de 25 módulos es coherente: la infraestructura y el monitoreo de este proyecto ya están dimensionados para todo el sistema y servirían a los módulos que se agreguen.
+No representa una cotización para operar toda la plataforma de SMAPA. Para
+producción municipal se necesitarían, entre otros elementos, nodos redundantes,
+zonas de disponibilidad, balanceo, respaldos externos, pruebas de carga,
+seguridad formal, soporte y un SLA.
 
-## 8. Fuentes
+La reposición automática de contenedores se mantiene mediante
+`restart: unless-stopped`. Sin embargo, la promoción de la réplica de MySQL y
+el retorno al primario siguen siendo procedimientos manuales para evitar dos
+primarios aceptando escrituras simultáneamente.
 
-- Precios de VM en Azure Chile Central y East US (D2s_v5, D4s_v5): [AzureSpeed, precios por región](https://www.azurespeed.com/AzureVmPricing/Regions/chilecentral) y [Standard_D4s_v5](https://www.azurespeed.com/AzureVmPricing/Standard_D4s_v5).
-- Disco Premium SSD P10 (US$ 19,71/mes, East US, API de precios de Azure, octubre 2026): [Lucidity, Azure Disk Pricing 2026](https://lucidity.cloud/blog/azure-disk-pricing).
-- Blob Storage (frío US$ 0,010/GB) y tráfico de salida desde Sudamérica (US$ 0,181/GB): [Eon, Azure Blob Storage pricing](https://www.eon.io/blog/azure-blob-storage-pricing).
-- Load Balancer Standard (US$ 0,025/h por 5 reglas, US$ 0,005/GB): [Pump, Azure Load Balancer pricing](https://www.pump.co/blog/azure-load-balancer/).
-- Dólar: [La Tercera, 02-11-2026](https://www.latercera.com/pulso/noticia/el-valor-del-dolar-en-chile-el-2-de-noviembre-de-2026/), [dolaronline.cl](https://www.dolaronline.cl/) y [Bloomberg Línea](https://www.bloomberglinea.com/quote/USDCLP:CUR/). UF: [UF Hoy, noviembre 2026](https://www.uf-hoy.com/valor-uf-noviembre-2026.html).
-- Sueldos: jefe de proyecto [ChileTrabajos, julio 2026](https://www.chiletrabajos.cl/sueldos/jefe/proyecto); DevOps [Indeed Chile, agosto 2026](https://cl.indeed.com/career/devops/salaries); desarrollador full stack por nivel [Coderhouse, 2026](https://www.coderhouse.com/cl/sueldos/sueldo-desarrollador-full-stack-chile-2025) (semi senior: punto medio de su rango; IA: nivel senior; QA: nivel junior).
-- Monto y alcance de la licitación: bases de la licitación 2770-120-LR26 (Mercado Público).
+## 8. Comparación con el escenario productivo
+
+El presupuesto anterior, basado en Azure y en la escala de la licitación,
+estimaba una operación productiva municipal. Este presupuesto académico reduce
+el costo al compartir un único VPS y limitar el soporte al mantenimiento
+periódico.
+
+| Escenario | Primer año neto | Objetivo |
+| --- | ---: | --- |
+| Académico en VPS | **$5.590.000** | Demostración, piloto y carga baja |
+| Productivo municipal | $77.893.041 | Alta disponibilidad y escala de la licitación |
+
+La diferencia no representa una contradicción: son niveles de servicio y
+riesgo distintos. La primera alternativa es la adecuada para el contexto de
+dos estudiantes y un presupuesto limitado; la segunda solo sería necesaria si
+el sistema se ofreciera como servicio municipal productivo.
