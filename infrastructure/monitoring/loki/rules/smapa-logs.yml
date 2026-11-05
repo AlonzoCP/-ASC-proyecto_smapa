@@ -1,0 +1,27 @@
+# =============================================================
+# SMAPA - Alertas basadas en logs (las evalúa Loki, las envía Alertmanager)
+#
+# Complementan a las de Prometheus: un servicio puede estar "arriba"
+# (responde a su healthcheck) y aun así fallar en sus peticiones. Eso
+# solo se ve en sus logs.
+# =============================================================
+groups:
+  - name: smapa-logs
+    rules:
+      - alert: ErroresEnLogs
+        # Líneas de error en 5 minutos, por servicio de la aplicación:
+        # "error", excepciones, errores críticos de Nginx y respuestas 5xx
+        expr: |
+          sum by (servicio) (
+            count_over_time(
+              {servicio=~"gateway|frontend|auth-clientes|reclamos|lecturas|ai-service|backup"}
+                |~ `(?i)(\berror\b|exception|fatal|critical|\[crit\]|\[emerg\]|" 5\d\d )`
+                !~ "(?i)level=(info|debug|warn|warning)" [5m]
+            )
+          ) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.servicio }}: muchos errores en sus logs"
+          description: "Más de 10 líneas de error en 5 minutos ({{ $value }}). Revisar en Grafana el dashboard SMAPA - Logs, filtrando por ese servicio."

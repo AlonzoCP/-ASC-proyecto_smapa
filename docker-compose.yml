@@ -415,6 +415,9 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Sin esto, Grafana anota cada consulta a Loki en su log y llena el
+      # dashboard de logs con su propia actividad
+      GF_LOG_LEVEL: warn
     volumes:
       - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
@@ -425,12 +428,63 @@ services:
     depends_on:
       prometheus:
         condition: service_healthy
+      loki:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  # -----------------------------------------------------------
+  # Logs centralizados (pauta 4.8: "información útil para diagnóstico")
+  #   alloy lee los logs de todos los contenedores del proyecto y los
+  #   envía a loki; Grafana los muestra en el dashboard "SMAPA - Logs"
+  # -----------------------------------------------------------
+  loki:
+    image: grafana/loki:3.7.6
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./infrastructure/monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - ./infrastructure/monitoring/loki/rules:/etc/loki/rules/fake:ro
+      - loki-data:/loki
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *logging
+
+  # Recolector de logs. Excepción justificada a "sin root" (como cAdvisor):
+  # necesita leer el socket de Docker para ver los logs de los demás
+  # contenedores. Socket en solo lectura, sin puertos publicados y solo en
+  # monitoring-net. Su estado lo vigila Prometheus (trabajo "alloy").
+  alloy:
+    image: grafana/alloy:v1.20.1
+    restart: unless-stopped
+    user: "0:0"
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
     networks:
       - monitoring-net
     deploy:
@@ -622,6 +676,10 @@ volumes:
     name: smapa-alertmanager-data
   backups:
     name: smapa-backups
+  loki-data:
+    name: smapa-loki-data
+  alloy-data:
+    name: smapa-alloy-data
 
 
 # -------------------------------------------------------------

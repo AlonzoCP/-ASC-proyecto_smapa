@@ -15,7 +15,7 @@
     "to": "now"
   },
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "panels": [
     {
       "id": 1,
@@ -1155,5 +1155,14 @@
   "annotations": {
     "list": []
   },
-  "links": []
+  "links": [
+    {
+      "title": "SMAPA - Logs",
+      "type": "link",
+      "url": "/d/smapa-logs",
+      "icon": "doc",
+      "keepTime": true,
+      "tooltip": "Logs de todos los contenedores"
+    }
+  ]
 }

@@ -76,6 +76,20 @@ En http://localhost:
 
 El aviso llega a Telegram en unos 30 segundos.
 
+**Logs.** Mostrar el dashboard **"SMAPA - Logs"** (enlace arriba a la derecha en el dashboard principal) y luego:
+
+```powershell
+.\scripts\demo\probar-logs.ps1
+```
+
+1. El script detiene `reclamos` y hace peticiones: el gateway responde 502.
+2. En Grafana aparecen:
+   - la barra de errores del gateway;
+   - "502 /api/tickets" en las respuestas 5xx;
+   - en "Solo errores", la línea `reclamos could not be resolved`.
+3. Elegir **Servicio = reclamos** para ver sus últimas líneas.
+4. Presionar Enter en la consola para levantar `reclamos` de nuevo.
+
 **Caída de una réplica** (opcional, si hay tiempo):
 
 ```powershell
@@ -146,6 +160,7 @@ Frase para cerrar: *"La IA es un segundo par de ojos en el momento en que se reg
 | Un contenedor no está `healthy` | `docker compose logs <servicio> --tail 50` |
 | La app responde 503 | `docker compose ps`: revisar MySQL y los microservicios. `Invoke-RestMethod http://localhost/api/health` muestra el estado de la base de datos |
 | Grafana sin datos | `docker compose restart prometheus` |
+| "SMAPA - Logs" vacío | `docker compose logs alloy --tail 20` y `docker compose restart alloy` |
 | No llegan avisos a Telegram | Revisar los valores `TELEGRAM_*` en `.env` y luego `docker compose logs alertmanager` (no compartir esa salida: puede contener el token) |
 | `deploy.ps1` no descarga imágenes | Si las imágenes ya están en el equipo, el script continúa solo. Si no, revisar la conexión, la VPN o la sesión de Docker Desktop |
 | `deploy.ps1` dice "contingencia de MySQL activa" | Ejecutar primero `.\scripts\failover\volver-a-primario.ps1` |

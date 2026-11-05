@@ -60,6 +60,19 @@ scrape_configs:
         labels:
           servicio: mysql-replica
 
+  # Logs: Loki (almacena) y Alloy (recolecta). Si caen, los logs dejan de llegar
+  - job_name: loki
+    static_configs:
+      - targets: ['loki:3100']
+        labels:
+          servicio: loki
+
+  - job_name: alloy
+    static_configs:
+      - targets: ['alloy:12345']
+        labels:
+          servicio: alloy
+
   # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
   - job_name: ia
     static_configs:

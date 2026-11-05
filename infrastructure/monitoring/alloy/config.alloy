@@ -1,0 +1,58 @@
+// =============================================================
+// SMAPA - Recolector de logs (Grafana Alloy)
+//
+// Lee los logs de TODOS los contenedores del proyecto "smapa" a través
+// de la API de Docker (lo mismo que muestra "docker compose logs") y los
+// envía a Loki con etiquetas para filtrarlos en Grafana:
+//   servicio   = nombre del servicio en docker-compose.yml (gateway, reclamos...)
+//   contenedor = nombre del contenedor (smapa-reclamos-2: distingue réplicas)
+//   flujo      = stdout o stderr
+// Los servicios no se modifican: todos escriben sus logs en la salida
+// estándar, que es la práctica recomendada para contenedores.
+// =============================================================
+
+// 1. Descubre los contenedores del proyecto
+discovery.docker "smapa" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=smapa"]
+  }
+}
+
+// 2. Etiquetas legibles a partir de los datos de Docker
+discovery.relabel "smapa" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "servicio"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "contenedor"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "flujo"
+  }
+}
+
+// 3. Lee los logs de cada contenedor
+loki.source.docker "smapa" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.smapa.targets
+  relabel_rules = discovery.relabel.smapa.rules
+  forward_to    = [loki.write.loki.receiver]
+}
+
+// 4. Los envía a Loki
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
