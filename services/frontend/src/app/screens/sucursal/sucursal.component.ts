@@ -244,8 +244,22 @@ export class SucursalComponent implements OnInit {
   }
 
   descargarBoleta(f: FacturaBackend): void {
-    this.feedback.set(`La boleta ${f.numero || f.folio} está registrada, pero la descarga del archivo aún no está disponible.`);
-    setTimeout(() => this.feedback.set(null), 6000);
+    this.facturasService.downloadPortalFacturaPdf(f.id).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `boleta-${f.numero || f.folio}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      },
+      error: () => {
+        this.feedback.set('No fue posible descargar la boleta. Inténtalo nuevamente.');
+        setTimeout(() => this.feedback.set(null), 6000);
+      },
+    });
   }
 
   abrirHistorialPagos(): void {

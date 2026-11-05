@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('cuentas/{id}/consumos', [ReporteController::class, 'historialConsumos']);
         Route::get('facturas', [FacturaController::class, 'index']);
         Route::get('facturas/{id}', [FacturaController::class, 'show']);
+        Route::get('facturas/{id}/pdf', [FacturaController::class, 'downloadPdf']);
         Route::get('pagos', [PagoController::class, 'index']);
         Route::post('pagos', [PagoController::class, 'registrarPago']);
         Route::post('convenios', [ConvenioPagoController::class, 'crearConvenio']);

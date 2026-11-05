@@ -10,6 +10,7 @@ use App\Models\Dte;
 use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class FacturaController extends Controller
 {
@@ -181,6 +182,30 @@ class FacturaController extends Controller
         $factura = $query->find($id);
         if (!$factura) return response()->json(['message' => 'Factura no encontrada.'], 404);
         return response()->json(['status' => 'success', 'data' => $factura]);
+    }
+
+    public function downloadPdf(Request $request, $id)
+    {
+        $query = Factura::with(['cuenta.cliente', 'dte']);
+
+        if ($request->user() instanceof Cliente) {
+            $query->whereHas('cuenta', function ($q) use ($request) {
+                $q->where('cliente_id', $request->user()->id);
+            });
+        }
+
+        $factura = $query->find($id);
+
+        if (!$factura) {
+            return response()->json(['message' => 'Factura no encontrada.'], 404);
+        }
+
+        $pdf = Pdf::loadView('facturas.boleta', ['factura' => $factura])
+            ->setPaper('letter', 'portrait');
+
+        $filename = 'boleta-' . ($factura->numero ?: $factura->folio) . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**

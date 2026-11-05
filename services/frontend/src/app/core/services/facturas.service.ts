@@ -70,6 +70,12 @@ export class FacturasService {
     return this.http.get<{ status: string; data: FacturaBackend }>(`${this.baseUrl}/cliente/facturas/${id}`);
   }
 
+  downloadPortalFacturaPdf(id: number | string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/cliente/facturas/${id}/pdf`, {
+      responseType: 'blob',
+    });
+  }
+
   generarFactura(payload: {
     cuenta_id: number;
     periodo: string;
