@@ -148,7 +148,7 @@ groups:
 
       # Si un exporter cae, se pierde visibilidad: hay que saberlo
       - alert: ObjetivoMonitoreoCaido
-        expr: up{job=~"prometheus|alertmanager|cadvisor|mysql|mysql-replica|gateway"} == 0
+        expr: up{job=~"prometheus|alertmanager|cadvisor|mysql|mysql-replica|gateway|loki|alloy"} == 0
         for: 2m
         labels:
           severity: warning

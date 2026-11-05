@@ -414,6 +414,19 @@ try {
     Write-Aviso "Prometheus no responde en http://localhost:9090: docker compose logs prometheus"
 }
 
+# Logs: Alloy debe estar enviando los logs de los contenedores a Loki
+# (Prometheus lee el contador de líneas recibidas de Loki cada 15 s)
+$lineas = 0
+for ($i = 0; $i -lt 12 -and $lineas -eq 0; $i++) {
+    try {
+        $r = Invoke-RestMethod -Uri 'http://localhost:9090/api/v1/query?query=sum(loki_distributor_lines_received_total)' -TimeoutSec 5
+        if ($r.data.result.Count -gt 0) { $lineas = [int][double]$r.data.result[0].value[1] }
+    } catch { }
+    if ($lineas -eq 0) { Start-Sleep -Seconds 5 }
+}
+if ($lineas -gt 0) { Write-Ok "Logs: Loki ya recibió $lineas líneas (Grafana, dashboard SMAPA - Logs)" }
+else { Write-Aviso 'Loki aún no recibe logs: docker compose logs alloy' }
+
 # Respaldos: el contenedor hace un ciclo apenas arranca (el primero es completo)
 $ultimos = & docker compose exec -T backup tail -n 3 /respaldos/respaldos.log 2>$null
 if ($LASTEXITCODE -eq 0 -and ($ultimos -match '\[(COMPLETO|INCREMENTAL)\] OK')) {
@@ -448,6 +461,7 @@ Write-Host "   Sucursal Virtual:  RUT 15432876-5 / Demo2026!Smapa"
 Write-Host " Monitoreo (solo desde este equipo):"                           -ForegroundColor Green
 Write-Host "   Grafana:           http://localhost:3000  (usuario admin, contraseña de .env)"
 Write-Host "   Prometheus:        http://localhost:9090"
+Write-Host "   Logs:              Grafana, dashboard SMAPA - Logs (o .\scripts\demo\probar-logs.ps1)"
 Write-Host " Respaldos:"                                                     -ForegroundColor Green
 Write-Host "   Copia en Windows:  $((Resolve-Path $DirRespaldos).Path)"
 Write-Host "   Restaurar:         .\scripts\restore\restaurar.ps1 -Hasta 'AAAA-MM-DD HH:MM:SS'"

@@ -1,0 +1,499 @@
+{
+  "uid": "smapa-logs",
+  "title": "SMAPA - Logs",
+  "description": "Logs de todos los contenedores (Loki + Alloy): búsqueda, errores por servicio y respuestas 5xx del gateway.",
+  "tags": [
+    "smapa",
+    "logs"
+  ],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "schemaVersion": 41,
+  "version": 3,
+  "editable": false,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "title": "SMAPA - Estado de servicios",
+      "type": "link",
+      "url": "/d/smapa-estado",
+      "icon": "dashboard",
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "servicio",
+        "label": "Servicio",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": "label_values(servicio)",
+        "definition": "label_values(servicio)",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "gateway",
+            "frontend",
+            "auth-clientes",
+            "reclamos",
+            "lecturas",
+            "ai-service",
+            "mysql",
+            "mysql-replica",
+            "backup"
+          ],
+          "value": [
+            "gateway",
+            "frontend",
+            "auth-clientes",
+            "reclamos",
+            "lecturas",
+            "ai-service",
+            "mysql",
+            "mysql-replica",
+            "backup"
+          ]
+        },
+        "sort": 1,
+        "description": "Por defecto, la plataforma (aplicación y datos). 'All' agrega los componentes de monitoreo."
+      },
+      {
+        "name": "busqueda",
+        "label": "Buscar",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Líneas de log por servicio",
+      "description": "Cuántas líneas escribe cada servicio por minuto. Un servicio que deja de escribir, o que de pronto escribe mucho, merece una revisión.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\"$servicio\"} [1m]))",
+          "legendFormat": "{{servicio}}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1m"
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Líneas de error por servicio",
+      "description": "Líneas con 'error', excepciones, errores críticos de Nginx o respuestas HTTP 5xx, por minuto. Alerta ErroresEnLogs: más de 10 en 5 minutos.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\"$servicio\"} |~ `(?i)(\\berror\\b|exception|fatal|critical|\\[crit\\]|\\[emerg\\]|\" 5\\d\\d )` !~ \"(?i)level=(info|debug|warn|warning)\" [1m]))",
+          "legendFormat": "{{servicio}}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "1m"
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Errores por servicio (últimos 15 min)",
+      "description": "Total de líneas de error de cada servicio en los últimos 15 minutos.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\"$servicio\"} |~ `(?i)(\\berror\\b|exception|fatal|critical|\\[crit\\]|\\[emerg\\]|\" 5\\d\\d )` !~ \"(?i)level=(info|debug|warn|warning)\" [1m]))",
+          "legendFormat": "{{servicio}}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "minVizHeight": 12,
+        "maxVizHeight": 40
+      },
+      "timeFrom": "15m",
+      "hideTimeOverride": false,
+      "interval": "1m"
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Respuestas 5xx del gateway (última hora)",
+      "description": "Peticiones que terminaron en error del servidor, por ruta y código. 502 y 504 suelen indicar que un microservicio no responde.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (ruta, estado) (count_over_time({servicio=\"gateway\"} |~ `\" 5\\d\\d ` | regexp `\"(?P<metodo>[A-Z]+) (?P<ruta>/[^ ?\"]*)[^\"]*\" (?P<estado>5\\d\\d) ` [1m]))",
+          "legendFormat": "{{estado}} {{ruta}}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "minVizHeight": 12,
+        "maxVizHeight": 40
+      },
+      "timeFrom": "1h",
+      "hideTimeOverride": false,
+      "interval": "1m"
+    },
+    {
+      "id": 5,
+      "type": "bargauge",
+      "title": "Logs recibidos por servicio (últimos 5 min)",
+      "description": "Confirma que cada servicio está enviando sus logs. Un servicio sin barra no escribió nada en 5 minutos (o está detenido).",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\".+\"} [1m]))",
+          "legendFormat": "{{servicio}}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "minVizHeight": 12,
+        "maxVizHeight": 40
+      },
+      "timeFrom": "5m",
+      "hideTimeOverride": false,
+      "interval": "1m"
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Solo errores",
+      "description": "Las líneas de error de los servicios elegidos arriba. Clic en una línea para ver sus etiquetas (contenedor, flujo).",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{servicio=~\"$servicio\"} |~ `(?i)(\\berror\\b|exception|fatal|critical|\\[crit\\]|\\[emerg\\]|\" 5\\d\\d )` !~ \"(?i)level=(info|debug|warn|warning)\"",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 7,
+      "type": "logs",
+      "title": "Todos los logs (con búsqueda)",
+      "description": "Todas las líneas de los servicios elegidos. El cuadro 'Buscar' de arriba filtra por texto (sin distinguir mayúsculas).",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{servicio=~\"$servicio\"} |~ `(?i)$busqueda`",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

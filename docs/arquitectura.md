@@ -54,8 +54,10 @@ En la Unidad 1, cada VM era un computador completo, con sistema operativo, SSH, 
 | `mysqld-exporter` ×2 | `prom/mysqld-exporter:v0.20.0` | Métricas del primario y de la réplica | data, monitoring | 1 | 32 MB |
 | `nginx-exporter` | `nginx/nginx-prometheus-exporter:1.5.1` | Conexiones y peticiones del gateway | monitoring | 1 | 32 MB |
 | `cadvisor` (perfil `recursos`) | `ghcr.io/google/cadvisor:0.56.1` | CPU y memoria por contenedor (opcional) | monitoring | 1 | 160 MB |
+| `loki` | `grafana/loki:3.7.6` | Almacena los logs de todos los contenedores (7 días) y evalúa alertas sobre ellos | monitoring | 1 | 384 MB |
+| `alloy` | `grafana/alloy:v1.20.1` | Recolecta los logs de cada contenedor por la API de Docker y los envía a Loki | monitoring | 1 | 256 MB |
 
-En total son 17 servicios y 20 contenedores, con 4 redes y 6 volúmenes.
+En total son 19 servicios y 22 contenedores, con 4 redes y 8 volúmenes.
 
 ### Microservicios (pauta 4.5)
 
@@ -109,7 +111,7 @@ Las subredes son fijas porque los usuarios de servicio de MySQL (`exporter`, `ba
 - `.dockerignore`, para que `.env` y `vendor/` no entren a la imagen;
 - `ai-service` con disco de solo lectura.
 
-La única excepción a "sin root" es cAdvisor, que necesita leer los cgroups del anfitrión: es opcional, con montajes de solo lectura y sin puertos publicados.
+Las excepciones a "sin root" son cAdvisor y Alloy. cAdvisor necesita leer los cgroups del anfitrión. Alloy necesita leer el socket de Docker para obtener los logs de los demás contenedores. Ambos usan montajes de solo lectura, no publican puertos y solo están en `monitoring-net`.
 
 ## 4. Despliegue
 
@@ -161,7 +163,17 @@ Prometheus recolecta métricas cada 15 s:
 
 Hay 13 reglas de alerta, con pruebas unitarias en `infrastructure/monitoring/prometheus/tests/`. Alertmanager las envía a Telegram con reglas de inhibición: si cae MySQL, llega un aviso y no cinco. El dashboard de Grafana tiene filas de disponibilidad, rendimiento, réplica de MySQL, IA y recursos.
 
+**Logs centralizados.** Alloy lee los logs de **todos** los contenedores: accesos y errores del gateway, errores de Laravel, PHP-FPM, la IA, MySQL y los respaldos. Los envía a Loki con las etiquetas `servicio`, `contenedor` y `flujo`. Ningún servicio se modificó: todos escriben en la salida estándar, la práctica recomendada para contenedores.
+
+En Grafana, el dashboard **"SMAPA - Logs"** muestra:
+- las líneas por servicio y las líneas de error por servicio;
+- las respuestas 5xx del gateway, por ruta;
+- un panel "Solo errores" y todos los logs, con filtro por servicio y búsqueda de texto.
+
+La alerta `ErroresEnLogs` (más de 10 líneas de error en 5 minutos), evaluada por Loki, llega a Telegram como las demás. Así se detecta un servicio que sigue "arriba" pero falla en sus peticiones, algo que las métricas no siempre muestran.
+
 ```powershell
+.\scripts\demo\probar-logs.ps1    # detiene un microservicio y muestra sus errores en Grafana
 .\scripts\demo\probar-alerta.ps1   # alerta de prueba a Telegram
 .\scripts\demo\silenciar.ps1       # silencia los avisos durante una mantención
 ```

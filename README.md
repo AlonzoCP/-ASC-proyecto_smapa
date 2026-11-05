@@ -8,7 +8,7 @@ El proyecto implementa un corte vertical funcional del módulo comercial:
 - **Panel Interno** para funcionarios: clientes, lecturas en terreno, facturación y atención de reclamos.
 - **IA** que detecta consumos de agua atípicos al registrar cada lectura.
 
-En la **Unidad 1** la solución corrió en 5 máquinas virtuales. En la **Unidad 2** corre en 20 contenedores orquestados con Docker Compose, con monitoreo, respaldos, réplica de base de datos e IA.
+En la **Unidad 1** la solución corrió en 5 máquinas virtuales. En la **Unidad 2** corre en 22 contenedores orquestados con Docker Compose, con monitoreo, respaldos, réplica de base de datos e IA.
 
 ![Arquitectura general](docs/diagramas/general.png)
 
@@ -40,6 +40,7 @@ Cada tarea es un script con un nombre claro:
 | --- | --- |
 | Desplegar o actualizar | `.\scripts\deploy\deploy.ps1` (`-Reiniciar` borra los datos y despliega desde cero) |
 | Ver el estado | `docker compose ps` |
+| Ver los logs de todos los servicios | Grafana → dashboard **SMAPA - Logs** (demostración: `.\scripts\demo\probar-logs.ps1`) |
 | Alerta de prueba a Telegram | `.\scripts\demo\probar-alerta.ps1` |
 | Silenciar alertas (mantención) | `.\scripts\demo\silenciar.ps1 -Minutos 30` |
 | Listar respaldos / restaurar | `.\scripts\restore\restaurar.ps1` / `.\scripts\restore\restaurar.ps1 -Hasta "AAAA-MM-DD HH:MM:SS"` |
@@ -58,6 +59,7 @@ Cada tarea es un script con un nombre claro:
 | Datos | `mysql` (primario) y `mysql-replica` (solo lectura, GTID), en una red interna |
 | Respaldos | `backup`: completo semanal + incremental cada hora, en dos ubicaciones |
 | Monitoreo | `prometheus`, `alertmanager` (Telegram), `grafana`, `blackbox`, exporters y `cadvisor` (opcional) |
+| Logs | `loki` (almacena 7 días) y `alloy` (recolecta los logs de todos los contenedores); se ven en Grafana |
 
 ## Documentación
 
@@ -75,7 +77,7 @@ Cada tarea es un script con un nombre claro:
 
 ```text
 .
-├── docker-compose.yml        # 17 servicios, 4 redes, 6 volúmenes
+├── docker-compose.yml        # 19 servicios, 4 redes, 8 volúmenes
 ├── .env.example              # plantilla de variables (.env no se sube a Git)
 ├── docs/                     # documentación y diagramas
 ├── services/
