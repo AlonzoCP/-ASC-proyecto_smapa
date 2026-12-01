@@ -1,0 +1,270 @@
+name: smapa-edge
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  gateway:
+    build:
+      context: ./services/gateway
+    image: smapa/gateway:1.2
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-80}:8080"
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  frontend:
+    build:
+      context: ./services/frontend
+    image: smapa/frontend:1.2
+    restart: unless-stopped
+    networks:
+      - frontend-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v3.13.4
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net
+      - backend-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.33.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    secrets:
+      - telegram_bot_token
+      - telegram_chat_id
+    volumes:
+      - ./infrastructure/monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infrastructure/monitoring/alertmanager/templates:/etc/alertmanager/templates:ro
+      - alertmanager-data:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:13.2.3
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Falta GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_LOG_LEVEL: warn
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  loki:
+    image: grafana/loki:3.7.6
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./infrastructure/monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - ./infrastructure/monitoring/loki/rules:/etc/loki/rules/fake:ro
+      - loki-data:/loki
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *logging
+
+  alloy:
+    image: grafana/alloy:v1.20.1
+    restart: unless-stopped
+    user: "0:0"
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.28.0
+    restart: unless-stopped
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./infrastructure/monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9115/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - monitoring-net
+      - backend-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.1
+    restart: unless-stopped
+    command:
+      - --nginx.scrape-uri=http://gateway:8081/stub_status
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.56.1
+    profiles: ["recursos"]
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service
+      - --enable_metrics=cpu,memory,network
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+    logging: *logging
+
+networks:
+  frontend-net:
+    name: smapa-frontend-net
+    ipam:
+      config:
+        - subnet: 172.29.10.0/24
+  backend-net:
+    name: smapa-backend-net
+    ipam:
+      config:
+        - subnet: 172.29.20.0/24
+  monitoring-net:
+    name: smapa-monitoring-net
+    ipam:
+      config:
+        - subnet: 172.29.40.0/24
+
+volumes:
+  prometheus-data:
+    name: smapa-prometheus-data
+  grafana-data:
+    name: smapa-grafana-data
+  alertmanager-data:
+    name: smapa-alertmanager-data
+  loki-data:
+    name: smapa-loki-data
+  alloy-data:
+    name: smapa-alloy-data
+
+secrets:
+  telegram_bot_token:
+    file: ./secrets/telegram_bot_token
+  telegram_chat_id:
+    file: ./secrets/telegram_chat_id

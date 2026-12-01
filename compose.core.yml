@@ -1,0 +1,284 @@
+name: smapa-core
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-laravel-env: &laravel-env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?Falta APP_KEY en .env}
+  APP_URL: ${APP_URL:-http://localhost}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: ${DB_DATABASE:-smapa}
+  DB_USERNAME: ${DB_USERNAME:-smapa_app}
+  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+  CACHE_STORE: database
+  SESSION_DRIVER: database
+  QUEUE_CONNECTION: sync
+  BROADCAST_CONNECTION: log
+  FILESYSTEM_DISK: local
+
+x-laravel-service: &laravel-service
+  restart: unless-stopped
+  environment: *laravel-env
+  depends_on:
+    mysql:
+      condition: service_healthy
+  networks:
+    - backend-net
+    - data-net
+  deploy:
+    replicas: 2
+    resources:
+      limits:
+        memory: 256M
+  logging: *logging
+
+services:
+  auth-clientes:
+    <<: *laravel-service
+    build:
+      context: ./services/auth-clientes
+      args:
+        SERVICIO: auth-clientes
+    image: smapa/auth-clientes:1.1
+    ports:
+      - "9001-9002:9000"
+
+  reclamos:
+    <<: *laravel-service
+    build:
+      context: ./services/reclamos
+      args:
+        SERVICIO: reclamos
+    image: smapa/reclamos:1.1
+    ports:
+      - "9003-9004:9000"
+
+  lecturas:
+    <<: *laravel-service
+    build:
+      context: ./services/lecturas
+      args:
+        SERVICIO: lecturas
+    image: smapa/lecturas:1.2
+    ports:
+      - "9005-9006:9000"
+    environment:
+      <<: *laravel-env
+      IA_URL: http://ai-service:8000
+      IA_TIMEOUT_SEGUNDOS: "2"
+
+  ai-service:
+    build:
+      context: ./services/ai-service
+    image: smapa/ai-service:1.0
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - backend-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  mysql:
+    image: mysql:8.0.40
+    container_name: smapa-mysql-primary
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: ${DB_DATABASE:-smapa}
+      MYSQL_USER: ${DB_USERNAME:-smapa_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      MYSQL_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Falta MYSQL_BACKUP_PASSWORD en .env}
+      MYSQL_REPLICATION_PASSWORD: ${MYSQL_REPLICATION_PASSWORD:?Falta MYSQL_REPLICATION_PASSWORD en .env}
+      TZ: America/Santiago
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --binlog-expire-logs-seconds=864000
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+      - --max-connections=100
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - backups:/respaldos:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    logging: *logging
+
+  mysql-replica:
+    image: mysql:8.0.40
+    container_name: smapa-mysql-replica
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_REPLICATION_PASSWORD: ${MYSQL_REPLICATION_PASSWORD:?Falta MYSQL_REPLICATION_PASSWORD en .env}
+      TZ: America/Santiago
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --relay-log=relay-bin
+      - --binlog-expire-logs-seconds=864000
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
+    volumes:
+      - mysql-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *logging
+
+  backup:
+    build:
+      context: ./services/backup
+    image: smapa/backup:1.0
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${DB_DATABASE:-smapa}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Falta MYSQL_BACKUP_PASSWORD en .env}
+      INTERVALO_SEGUNDOS: ${BACKUP_INTERVALO_SEGUNDOS:-3600}
+      RETENCION_COMPLETOS_DIAS: 28
+      RETENCION_BINLOGS_DIAS: 35
+    volumes:
+      - backups:/respaldos
+      - ${BACKUP_HOST_DIR:-./backups}:/respaldos-externo
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - data-net
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *logging
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.20.0
+    restart: unless-stopped
+    ports:
+      - "9104:9104"
+    command:
+      - --mysqld.address=mysql:3306
+      - --mysqld.username=exporter
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9104/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - data-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+  mysqld-exporter-replica:
+    image: prom/mysqld-exporter:v0.20.0
+    restart: unless-stopped
+    ports:
+      - "9105:9104"
+    command:
+      - --mysqld.address=mysql-replica:3306
+      - --mysqld.username=exporter
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Falta MYSQL_EXPORTER_PASSWORD en .env}
+    depends_on:
+      mysql-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9104/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - data-net
+      - monitoring-net
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
+
+networks:
+  backend-net:
+    name: smapa-backend-net
+    ipam:
+      config:
+        - subnet: 172.29.20.0/24
+  data-net:
+    name: smapa-data-net
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.30.0/24
+  monitoring-net:
+    name: smapa-monitoring-net
+    ipam:
+      config:
+        - subnet: 172.29.40.0/24
+
+volumes:
+  mysql-data:
+    name: smapa-mysql-data
+  mysql-replica-data:
+    name: smapa-mysql-replica-data
+  backups:
+    name: smapa-backups

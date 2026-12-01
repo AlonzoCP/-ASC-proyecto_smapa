@@ -49,14 +49,14 @@ scrape_configs:
   # Estado de MySQL
   - job_name: mysql
     static_configs:
-      - targets: ['mysqld-exporter:9104']
+      - targets: ['10.20.2.10:9104']
         labels:
           servicio: mysql
 
   # Réplica de MySQL: estado de la replicación y atraso respecto del primario
   - job_name: mysql-replica
     static_configs:
-      - targets: ['mysqld-exporter-replica:9104']
+      - targets: ['10.20.2.10:9105']
         labels:
           servicio: mysql-replica
 
@@ -76,7 +76,7 @@ scrape_configs:
   # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
   - job_name: ia
     static_configs:
-      - targets: ['ai-service:8000']
+      - targets: ['10.20.2.10:8000']
         labels:
           servicio: ai-service
 
@@ -150,3 +150,16 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
+
+  # Exporters que corren en EC2-Core
+  - job_name: ec2-core-mysql
+    static_configs:
+      - targets: ['10.20.2.10:9104', '10.20.2.10:9105']
+        labels:
+          node: ec2-core
+
+  - job_name: ec2-core-node
+    static_configs:
+      - targets: ['10.20.2.10:9100']
+        labels:
+          node: ec2-core

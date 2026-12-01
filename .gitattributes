@@ -13,6 +13,9 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# Scripts de Linux: LF
+*.sh text eol=lf
+
 # Archivos binarios: nunca convertir
 *.png  binary
 *.jpg  binary
