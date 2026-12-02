@@ -1,12 +1,20 @@
 // =============================================================
 // SMAPA - Recolector de logs (Grafana Alloy)
 //
-// Lee los logs de TODOS los contenedores del proyecto "smapa" a través
-// de la API de Docker (lo mismo que muestra "docker compose logs") y los
-// envía a Loki con etiquetas para filtrarlos en Grafana:
+// Lee los logs de TODOS los contenedores del proyecto a través de la API
+// de Docker (lo mismo que muestra "docker compose logs") y los envía a
+// Loki con etiquetas para filtrarlos en Grafana:
 //   servicio   = nombre del servicio en docker-compose.yml (gateway, reclamos...)
 //   contenedor = nombre del contenedor (smapa-reclamos-2: distingue réplicas)
 //   flujo      = stdout o stderr
+//   nodo       = edge o core (Unidad 3: el sistema corre en dos instancias)
+//
+// Unidad 3: la misma configuración corre en EC2-Edge y en EC2-Core. Las
+// variables de entorno del contenedor (compose.edge.yml / compose.core.yml)
+// indican qué proyecto de Compose leer y a qué Loki enviar:
+//   SMAPA_PROYECTO  smapa-edge | smapa-core
+//   SMAPA_NODO      edge | core
+//   LOKI_URL        http://loki:3100/... (edge) o la IP privada de edge (core)
 // Los servicios no se modifican: todos escriben sus logs en la salida
 // estándar, que es la práctica recomendada para contenedores.
 // =============================================================
@@ -17,7 +25,7 @@ discovery.docker "smapa" {
 
   filter {
     name   = "label"
-    values = ["com.docker.compose.project=smapa"]
+    values = ["com.docker.compose.project=" + sys.env("SMAPA_PROYECTO")]
   }
 }
 
@@ -40,6 +48,11 @@ discovery.relabel "smapa" {
     source_labels = ["__meta_docker_container_log_stream"]
     target_label  = "flujo"
   }
+
+  rule {
+    target_label = "nodo"
+    replacement  = sys.env("SMAPA_NODO")
+  }
 }
 
 // 3. Lee los logs de cada contenedor
@@ -53,6 +66,6 @@ loki.source.docker "smapa" {
 // 4. Los envía a Loki
 loki.write "loki" {
   endpoint {
-    url = "http://loki:3100/loki/api/v1/push"
+    url = sys.env("LOKI_URL")
   }
 }

@@ -66,11 +66,10 @@ Cada tarea es un script con un nombre claro:
 | Documento | Contenido |
 | --- | --- |
 | [docs/licitacion/](docs/licitacion/README.md) | La licitación, el problema abordado y los requisitos implementados |
-| [docs/infraestructura-u1.md](docs/infraestructura-u1.md) | Infraestructura de la Unidad 1 (VMs, redes, alta disponibilidad, monitoreo y respaldos) |
-| [docs/arquitectura.md](docs/arquitectura.md) | Arquitectura de la Unidad 2: servicios, redes, tecnologías, despliegue, alta disponibilidad, monitoreo, respaldos e IA |
 | [docs/diagramas/](docs/diagramas/README.md) | Arquitectura general, Unidad 1, Unidad 2 y flujo entre servicios |
 | [docs/presupuesto.md](docs/presupuesto.md) | Presupuesto: desarrollo, infraestructura en la nube, operación e IA |
-| [docs/defensa.md](docs/defensa.md) | Guion de la defensa, con los comandos y las preguntas probables |
+| [infrastructure/aws/](infrastructure/aws/README.md) | Unidad 3: creación y borrado de la infraestructura en AWS (VPC, subredes, instancias) |
+| [docs/evidencia/](docs/evidencia/README.md) | Unidad 3: evidencia de seguridad antes y después de cada medida |
 | [services/ai-service/README.md](services/ai-service/README.md) | Detalle técnico del componente de IA |
 
 ## Estructura del repositorio

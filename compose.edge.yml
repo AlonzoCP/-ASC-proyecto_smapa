@@ -1,3 +1,10 @@
+# =============================================================
+# SMAPA - Unidad 3 - EC2-Edge (subred publica 10.20.1.0/24, Elastic IP)
+# Gateway (unico puerto publicado hacia Internet), frontend y monitoreo.
+# Grafana (3000) y Prometheus (9090) solo en 127.0.0.1, como en la
+# Unidad 2: se usan con un tunel SSH. Loki (3100) solo en la IP privada,
+# para recibir los logs que envia el Alloy de EC2-Core.
+# =============================================================
 name: smapa-edge
 
 x-logging: &logging
@@ -53,7 +60,7 @@ services:
       - ./infrastructure/monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
       interval: 15s
@@ -112,7 +119,7 @@ services:
       - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       prometheus:
         condition: service_healthy
@@ -136,6 +143,8 @@ services:
     image: grafana/loki:3.7.6
     restart: unless-stopped
     command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "${EC2_EDGE_PRIVATE_IP:-10.20.1.10}:3100:3100"   # recibe los logs de EC2-Core
     volumes:
       - ./infrastructure/monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
       - ./infrastructure/monitoring/loki/rules:/etc/loki/rules/fake:ro
@@ -152,6 +161,10 @@ services:
     image: grafana/alloy:v1.20.1
     restart: unless-stopped
     user: "0:0"
+    environment:
+      SMAPA_PROYECTO: smapa-edge
+      SMAPA_NODO: edge
+      LOKI_URL: http://loki:3100/loki/api/v1/push
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345

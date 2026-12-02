@@ -8,7 +8,12 @@
 #   mysqld_exporter en las BD   ->   mysqld-exporter
 #   exporter de Nginx (vm-lb)   ->   nginx-exporter (gateway)
 #   blackbox a /api/health      ->   blackbox (sistema y cada microservicio)
-#   -                           ->   blackbox TCP a cada réplica (DNS de Docker)
+#   -                           ->   blackbox TCP a cada réplica
+#
+# Unidad 3: Prometheus corre en EC2-Edge y el backend en EC2-Core
+# (10.20.2.10). Lo que está en core se consulta por su IP privada, en los
+# puertos que compose.core.yml publica solo en esa IP. El DNS de Docker
+# no sirve para lo que está en la otra instancia.
 # =============================================================
 
 global:
@@ -72,6 +77,11 @@ scrape_configs:
       - targets: ['alloy:12345']
         labels:
           servicio: alloy
+          nodo: edge
+      - targets: ['10.20.2.10:12345']
+        labels:
+          servicio: alloy
+          nodo: core
 
   # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
   - job_name: ia
@@ -127,39 +137,28 @@ scrape_configs:
     relabel_configs: *blackbox
 
   # -----------------------------------------------------------
-  # Réplicas: el DNS de Docker devuelve la IP de cada réplica de un
-  # servicio. Prometheus las descubre y blackbox prueba que cada una
-  # acepte conexiones en el puerto 9000 (PHP-FPM). Si se detiene una
-  # réplica, desaparece del DNS y el conteo baja (regla ReplicaCaida).
+  # Réplicas: cada réplica de cada microservicio publica su PHP-FPM en
+  # un puerto propio de EC2-Core (compose.core.yml). Blackbox prueba que
+  # cada una acepte conexiones TCP. Si se detiene una réplica, su sonda
+  # falla y el conteo de réplicas sanas baja (regla ReplicaCaida).
+  # En la Unidad 2 se descubrían por el DNS de Docker, que no cruza
+  # entre instancias.
   # -----------------------------------------------------------
   - job_name: replicas
     metrics_path: /probe
     params:
       module: [tcp_fpm]
-    dns_sd_configs:
-      - names: ['auth-clientes', 'reclamos', 'lecturas']
-        type: A
-        port: 9000
-        refresh_interval: 15s
+    static_configs:
+      - targets: ['10.20.2.10:9001', '10.20.2.10:9002']
+        labels: {servicio: auth-clientes}
+      - targets: ['10.20.2.10:9003', '10.20.2.10:9004']
+        labels: {servicio: reclamos}
+      - targets: ['10.20.2.10:9005', '10.20.2.10:9006']
+        labels: {servicio: lecturas}
     relabel_configs:
-      - source_labels: [__meta_dns_name]
-        target_label: servicio
       - source_labels: [__address__]
         target_label: __param_target
       - source_labels: [__address__]
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
-
-  # Exporters que corren en EC2-Core
-  - job_name: ec2-core-mysql
-    static_configs:
-      - targets: ['10.20.2.10:9104', '10.20.2.10:9105']
-        labels:
-          node: ec2-core
-
-  - job_name: ec2-core-node
-    static_configs:
-      - targets: ['10.20.2.10:9100']
-        labels:
-          node: ec2-core
