@@ -98,8 +98,9 @@ EOF
     echo "    Rol creado."
   fi
   if ! aws iam get-instance-profile --instance-profile-name "$ROL" > /dev/null 2>&1; then
-    aws iam create-instance-profile --instance-profile-name "$ROL" \
-      --tags Key=Proyecto,Value=SMAPA Key=Equipo,Value=equipo2 > /dev/null
+    # Sin etiquetas: la cuenta no permite iam:TagInstanceProfile. El perfil se
+    # identifica por su nombre (equipo-2-smapa-ec2), igual que el rol.
+    aws iam create-instance-profile --instance-profile-name "$ROL" > /dev/null
     aws iam add-role-to-instance-profile --instance-profile-name "$ROL" --role-name "$ROL"
     echo "    Instance profile creado."
   fi
