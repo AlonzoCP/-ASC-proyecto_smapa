@@ -98,7 +98,7 @@ failover_sql() {   # failover_sql <servicio> <acción> [host]
 # Comprueba la API a través del gateway de EC2-Edge (desde EC2-Core)
 api_salud() {
   local ip puerto
-  ip=$(leer_env EC2_EDGE_PRIVATE_IP); ip=${ip:-10.20.1.10}
+  ip=$(leer_env EC2_EDGE_PRIVATE_IP); ip=${ip:-172.31.100.10}
   puerto=$(leer_env GATEWAY_PORT); puerto=${puerto:-80}
   curl -fsSkL -m 5 "http://$ip:$puerto/api/health"
 }

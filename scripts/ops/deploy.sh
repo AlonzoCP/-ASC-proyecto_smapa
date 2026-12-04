@@ -74,8 +74,8 @@ else
 fi
 ok "Archivo .env completo"
 
-IP_CORE=$(leer_env EC2_CORE_PRIVATE_IP); IP_CORE=${IP_CORE:-10.20.2.10}
-IP_EDGE=$(leer_env EC2_EDGE_PRIVATE_IP); IP_EDGE=${IP_EDGE:-10.20.1.10}
+IP_CORE=$(leer_env EC2_CORE_PRIVATE_IP); IP_CORE=${IP_CORE:-172.31.101.10}
+IP_EDGE=$(leer_env EC2_EDGE_PRIVATE_IP); IP_EDGE=${IP_EDGE:-172.31.100.10}
 PUERTO=$(leer_env GATEWAY_PORT); PUERTO=${PUERTO:-80}
 
 if [ "$NODO" = core ]; then

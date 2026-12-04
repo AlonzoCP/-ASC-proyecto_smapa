@@ -4,15 +4,19 @@ Scripts de AWS CLI que crean y borran la infraestructura del equipo 2. Se ejecut
 
 La cuenta del curso no permite CloudFormation (`cloudformation:CreateStack` sin permiso para el grupo `Estudiantes`), así que la infraestructura reproducible es un script. La política `SoloVirginia` de la cuenta bloquea EC2 fuera de us-east-1.
 
+## Por qué la VPC por defecto
+
+La pauta (2.1) pide una VPC propia, pero la cuenta compartida llegó al máximo de 5 VPC en us-east-1 (`VpcLimitExceeded`, 2 de diciembre) y el profesor indicó usar la VPC por defecto (4 de diciembre). Para conservar la segmentación, dentro de ella se crean **subredes y tablas de rutas propias** (`172.31.100.0/24` pública y `172.31.101.0/24` privada), separadas de las subredes por defecto que usan los demás equipos. Los escaneos internos apuntan solo a las IPs del equipo.
+
 ## Qué crea `crear-linea-base.sh`
 
 ```text
-VPC 10.20.0.0/16 (equipo-2-smapa-vpc), zona us-east-1a
-├── Subred pública 10.20.1.0/24 ── ruta 0.0.0.0/0 → Internet Gateway
-│   └── EC2-Edge  t3.medium, 10.20.1.10, Elastic IP
+VPC por defecto de la cuenta (172.31.0.0/16), zona us-east-1a; subredes y rutas propias
+├── Subred pública 172.31.100.0/24 ── ruta 0.0.0.0/0 → Internet Gateway
+│   └── EC2-Edge  t3.medium, 172.31.100.10, Elastic IP
 │       gateway, frontend y monitoreo (compose.edge.yml) + NAT de la subred privada
-└── Subred privada 10.20.2.0/24 ── ruta 0.0.0.0/0 → EC2-Edge (NAT)
-    └── EC2-Core  t3.large, 10.20.2.10, sin IP pública
+└── Subred privada 172.31.101.0/24 ── ruta 0.0.0.0/0 → EC2-Edge (NAT)
+    └── EC2-Core  t3.large, 172.31.101.10, sin IP pública
         microservicios, IA, MySQL, réplica y respaldos (compose.core.yml)
 ```
 

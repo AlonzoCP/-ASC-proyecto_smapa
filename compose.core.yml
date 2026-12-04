@@ -1,5 +1,5 @@
 # =============================================================
-# SMAPA - Unidad 3 - EC2-Core (subred privada 10.20.2.0/24, sin IP publica)
+# SMAPA - Unidad 3 - EC2-Core (subred privada 172.31.101.0/24, sin IP publica)
 # Microservicios, IA, MySQL (primario y replica), respaldos y sus exporters.
 # Los puertos se publican SOLO en la IP privada de la instancia
 # (EC2_CORE_PRIVATE_IP): EC2-Edge llega a ellos por la VPC; desde
@@ -61,7 +61,7 @@ services:
         SERVICIO: auth-clientes
     image: smapa/auth-clientes:1.1
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:9001-9002:9000"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:9001-9002:9000"
 
   reclamos:
     <<: *laravel-service
@@ -71,7 +71,7 @@ services:
         SERVICIO: reclamos
     image: smapa/reclamos:1.1
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:9003-9004:9000"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:9003-9004:9000"
 
   lecturas:
     <<: *laravel-service
@@ -81,7 +81,7 @@ services:
         SERVICIO: lecturas
     image: smapa/lecturas:1.2
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:9005-9006:9000"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:9005-9006:9000"
     environment:
       <<: *laravel-env
       IA_URL: http://ai-service:8000
@@ -93,7 +93,7 @@ services:
     image: smapa/ai-service:1.0
     restart: unless-stopped
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:8000:8000"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:8000:8000"
     read_only: true
     tmpfs:
       - /tmp
@@ -218,7 +218,7 @@ services:
     image: prom/mysqld-exporter:v0.20.0
     restart: unless-stopped
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:9104:9104"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:9104:9104"
     command:
       - --mysqld.address=mysql:3306
       - --mysqld.username=exporter
@@ -245,7 +245,7 @@ services:
     image: prom/mysqld-exporter:v0.20.0
     restart: unless-stopped
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:9105:9104"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:9105:9104"
     command:
       - --mysqld.address=mysql-replica:3306
       - --mysqld.username=exporter
@@ -284,9 +284,9 @@ services:
     environment:
       SMAPA_PROYECTO: smapa-core
       SMAPA_NODO: core
-      LOKI_URL: http://${EC2_EDGE_PRIVATE_IP:-10.20.1.10}:3100/loki/api/v1/push
+      LOKI_URL: http://${EC2_EDGE_PRIVATE_IP:-172.31.100.10}:3100/loki/api/v1/push
     ports:
-      - "${EC2_CORE_PRIVATE_IP:-10.20.2.10}:12345:12345"
+      - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:12345:12345"
     volumes:
       - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro

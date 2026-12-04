@@ -16,7 +16,7 @@ ESTADO="${ESTADO:-$HOME/equipo-2-smapa.env}"
 # shellcheck disable=SC1090
 source "$ESTADO"
 
-echo "Se borrara la infraestructura del equipo 2 (VPC ${VPC_ID:-?}, instancias, Elastic IP, discos)."
+echo "Se borrara la infraestructura del equipo 2 (subredes, tablas de rutas, Security Groups, instancias, Elastic IP y discos; la VPC por defecto no se toca)."
 read -r -p "Escribe BORRAR para continuar: " R
 [ "$R" = "BORRAR" ] || { echo "Cancelado."; exit 1; }
 
@@ -46,12 +46,8 @@ paso "Subredes y tablas de rutas"
 for s in ${SUB_PUB:-} ${SUB_PRIV:-}; do intentar aws ec2 delete-subnet --subnet-id "$s"; done
 for rt in ${RT_PUB:-} ${RT_PRIV:-}; do intentar aws ec2 delete-route-table --route-table-id "$rt"; done
 
-paso "Internet Gateway y VPC"
-if [ -n "${IGW_ID:-}" ]; then
-  intentar aws ec2 detach-internet-gateway --internet-gateway-id "$IGW_ID" --vpc-id "${VPC_ID:-}"
-  intentar aws ec2 delete-internet-gateway --internet-gateway-id "$IGW_ID"
-fi
-[ -n "${VPC_ID:-}" ] && intentar aws ec2 delete-vpc --vpc-id "$VPC_ID"
+# La VPC y el Internet Gateway son los POR DEFECTO de la cuenta (los usan
+# todos los equipos): no se borran nunca.
 
 paso "Comprobacion: recursos del equipo 2 que siguen existiendo"
 aws ec2 describe-instances --filters Name=tag:Equipo,Values=equipo2 \
@@ -59,7 +55,7 @@ aws ec2 describe-instances --filters Name=tag:Equipo,Values=equipo2 \
   --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output text
 aws ec2 describe-addresses --filters Name=tag:Equipo,Values=equipo2 --query 'Addresses[].PublicIp' --output text
 aws ec2 describe-volumes --filters Name=tag:Equipo,Values=equipo2 --query 'Volumes[].VolumeId' --output text
-aws ec2 describe-vpcs --filters Name=tag:Equipo,Values=equipo2 --query 'Vpcs[].VpcId' --output text
+aws ec2 describe-subnets --filters Name=tag:Equipo,Values=equipo2 --query 'Subnets[].SubnetId' --output text
 
 mv "$ESTADO" "$ESTADO.borrado-$(date +%Y%m%d-%H%M%S)"
 echo "Listo. Si las cuatro lineas anteriores estan vacias, no queda nada cobrando."

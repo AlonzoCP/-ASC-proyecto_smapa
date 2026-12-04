@@ -11,7 +11,7 @@
 #   -                           ->   blackbox TCP a cada réplica
 #
 # Unidad 3: Prometheus corre en EC2-Edge y el backend en EC2-Core
-# (10.20.2.10). Lo que está en core se consulta por su IP privada, en los
+# (172.31.101.10). Lo que está en core se consulta por su IP privada, en los
 # puertos que compose.core.yml publica solo en esa IP. El DNS de Docker
 # no sirve para lo que está en la otra instancia.
 # =============================================================
@@ -54,14 +54,14 @@ scrape_configs:
   # Estado de MySQL
   - job_name: mysql
     static_configs:
-      - targets: ['10.20.2.10:9104']
+      - targets: ['172.31.101.10:9104']
         labels:
           servicio: mysql
 
   # Réplica de MySQL: estado de la replicación y atraso respecto del primario
   - job_name: mysql-replica
     static_configs:
-      - targets: ['10.20.2.10:9105']
+      - targets: ['172.31.101.10:9105']
         labels:
           servicio: mysql-replica
 
@@ -78,7 +78,7 @@ scrape_configs:
         labels:
           servicio: alloy
           nodo: edge
-      - targets: ['10.20.2.10:12345']
+      - targets: ['172.31.101.10:12345']
         labels:
           servicio: alloy
           nodo: core
@@ -86,7 +86,7 @@ scrape_configs:
   # Servicio de IA: métricas propias (evaluaciones por resultado y latencia)
   - job_name: ia
     static_configs:
-      - targets: ['10.20.2.10:8000']
+      - targets: ['172.31.101.10:8000']
         labels:
           servicio: ai-service
 
@@ -149,11 +149,11 @@ scrape_configs:
     params:
       module: [tcp_fpm]
     static_configs:
-      - targets: ['10.20.2.10:9001', '10.20.2.10:9002']
+      - targets: ['172.31.101.10:9001', '172.31.101.10:9002']
         labels: {servicio: auth-clientes}
-      - targets: ['10.20.2.10:9003', '10.20.2.10:9004']
+      - targets: ['172.31.101.10:9003', '172.31.101.10:9004']
         labels: {servicio: reclamos}
-      - targets: ['10.20.2.10:9005', '10.20.2.10:9006']
+      - targets: ['172.31.101.10:9005', '172.31.101.10:9006']
         labels: {servicio: lecturas}
     relabel_configs:
       - source_labels: [__address__]

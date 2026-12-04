@@ -4,9 +4,13 @@
 # Crea la LINEA BASE en AWS ("antes"): la solucion de la Unidad 2
 # sin el hardening de la Unidad 3.
 #
-#   VPC 10.20.0.0/16
-#   ├── subred publica  10.20.1.0/24 -> EC2-Edge (10.20.1.10, Elastic IP, NAT)
-#   └── subred privada  10.20.2.0/24 -> EC2-Core (10.20.2.10, sin IP publica)
+#   VPC por defecto de la cuenta (172.31.0.0/16), por indicacion del
+#   profesor: la cuenta compartida llego al maximo de 5 VPC en us-east-1.
+#   Dentro de ella se crean subredes y tablas de rutas PROPIAS:
+#   ├── subred publica  172.31.100.0/24 -> EC2-Edge (172.31.100.10, Elastic IP, NAT)
+#   └── subred privada  172.31.101.0/24 -> EC2-Core (172.31.101.10, sin IP publica)
+#   Las subredes por defecto (172.31.0.0/20 ... 172.31.80.0/20) son de
+#   todos los equipos y no se tocan.
 #
 # Los Security Groups son PERMISIVOS A PROPOSITO: este estado se mide
 # con nmap y Lynis y despues se endurece.
@@ -65,23 +69,26 @@ AZ=$(aws ec2 describe-instance-type-offerings --location-type availability-zone 
 guardar AZ "$AZ"
 
 # -------------------------------------------------------------
-paso "VPC, Internet Gateway y subredes"
-VPC_ID=$(aws ec2 create-vpc --cidr-block 10.20.0.0/16 \
-  --tag-specifications "$(etiquetas vpc $P-vpc)" --query Vpc.VpcId --output text)
+paso "VPC por defecto y subredes propias"
+# No se crea una VPC: se usa la por defecto (indicacion del profesor) y su
+# Internet Gateway. NUNCA se borran: borrar-todo.sh solo elimina lo propio.
+VPC_ID=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+[ -n "$VPC_ID" ] && [ "$VPC_ID" != "None" ] || { echo "No hay VPC por defecto en us-east-1"; exit 1; }
 guardar VPC_ID "$VPC_ID"
-aws ec2 wait vpc-available --vpc-ids "$VPC_ID"
-aws ec2 modify-vpc-attribute --vpc-id "$VPC_ID" --enable-dns-hostnames '{"Value":true}'
-
-IGW_ID=$(aws ec2 create-internet-gateway \
-  --tag-specifications "$(etiquetas internet-gateway $P-igw)" \
-  --query InternetGateway.InternetGatewayId --output text)
+IGW_ID=$(aws ec2 describe-internet-gateways --filters "Name=attachment.vpc-id,Values=$VPC_ID" \
+  --query 'InternetGateways[0].InternetGatewayId' --output text)
 guardar IGW_ID "$IGW_ID"
-aws ec2 attach-internet-gateway --internet-gateway-id "$IGW_ID" --vpc-id "$VPC_ID"
+# Las subredes propias no deben chocar con ninguna existente
+for cidr in 172.31.100.0/24 172.31.101.0/24; do
+  if [ -n "$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" "Name=cidr-block,Values=$cidr" --query 'Subnets[].SubnetId' --output text)" ]; then
+    echo "La subred $cidr ya existe en la VPC por defecto: elige otro rango."; exit 1
+  fi
+done
 
-SUB_PUB=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 10.20.1.0/24 --availability-zone "$AZ" \
+SUB_PUB=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 172.31.100.0/24 --availability-zone "$AZ" \
   --tag-specifications "$(etiquetas subnet $P-subred-publica)" --query Subnet.SubnetId --output text)
 guardar SUB_PUB "$SUB_PUB"
-SUB_PRIV=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 10.20.2.0/24 --availability-zone "$AZ" \
+SUB_PRIV=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 172.31.101.0/24 --availability-zone "$AZ" \
   --tag-specifications "$(etiquetas subnet $P-subred-privada)" --query Subnet.SubnetId --output text)
 guardar SUB_PRIV "$SUB_PRIV"
 
@@ -108,14 +115,14 @@ guardar SG_EDGE "$SG_EDGE"
 aws ec2 authorize-security-group-ingress --group-id "$SG_EDGE" --ip-permissions \
   "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$ORIGEN_SSH,Description=SSH-linea-base}]" \
   "IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0,Description=HTTP}]" \
-  "IpProtocol=-1,IpRanges=[{CidrIp=10.20.0.0/16,Description=Todo-desde-la-VPC-incluye-NAT}]" > /dev/null
+  "IpProtocol=-1,IpRanges=[{CidrIp=172.31.100.0/23,Description=Todo-desde-las-subredes-del-equipo-incluye-NAT}]" > /dev/null
 
 SG_CORE=$(aws ec2 create-security-group --vpc-id "$VPC_ID" --group-name $P-sg-core \
   --description "SMAPA linea base - Core" \
   --tag-specifications "$(etiquetas security-group $P-sg-core)" --query GroupId --output text)
 guardar SG_CORE "$SG_CORE"
 aws ec2 authorize-security-group-ingress --group-id "$SG_CORE" --ip-permissions \
-  "IpProtocol=-1,IpRanges=[{CidrIp=10.20.0.0/16,Description=Todo-desde-la-VPC}]" > /dev/null
+  "IpProtocol=-1,IpRanges=[{CidrIp=172.31.100.0/23,Description=Todo-desde-las-subredes-del-equipo}]" > /dev/null
 
 # -------------------------------------------------------------
 # Scripts de arranque (user data)
@@ -162,20 +169,20 @@ set -euxo pipefail
 exec > /var/log/smapa-userdata.log 2>&1
 hostnamectl set-hostname ec2-edge
 
-# --- NAT para la subred privada (10.20.2.0/24) ---
+# --- NAT para la subred privada (172.31.101.0/24) ---
 cat > /usr/local/sbin/smapa-nat.sh <<'NAT'
 #!/bin/bash
 # Reaplica el NAT. Corre al arrancar y despues de Docker, porque
 # Docker deja la cadena FORWARD en DROP.
 sysctl -w net.ipv4.ip_forward=1
 IF=$(ip route show default | awk '{print $5; exit}')
-iptables -t nat -C POSTROUTING -s 10.20.2.0/24 -o "$IF" -j MASQUERADE 2>/dev/null \
-  || iptables -t nat -A POSTROUTING -s 10.20.2.0/24 -o "$IF" -j MASQUERADE
+iptables -t nat -C POSTROUTING -s 172.31.101.0/24 -o "$IF" -j MASQUERADE 2>/dev/null \
+  || iptables -t nat -A POSTROUTING -s 172.31.101.0/24 -o "$IF" -j MASQUERADE
 iptables -N DOCKER-USER 2>/dev/null || true
-iptables -C DOCKER-USER -s 10.20.2.0/24 -o "$IF" -j ACCEPT 2>/dev/null \
-  || iptables -I DOCKER-USER -s 10.20.2.0/24 -o "$IF" -j ACCEPT
-iptables -C DOCKER-USER -d 10.20.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
-  || iptables -I DOCKER-USER -d 10.20.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+iptables -C DOCKER-USER -s 172.31.101.0/24 -o "$IF" -j ACCEPT 2>/dev/null \
+  || iptables -I DOCKER-USER -s 172.31.101.0/24 -o "$IF" -j ACCEPT
+iptables -C DOCKER-USER -d 172.31.101.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
+  || iptables -I DOCKER-USER -d 172.31.101.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 iptables -C FORWARD -j DOCKER-USER 2>/dev/null || iptables -I FORWARD -j DOCKER-USER
 NAT
 chmod 755 /usr/local/sbin/smapa-nat.sh
@@ -224,9 +231,9 @@ DISCO_EDGE='[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":30,"VolumeType":"gp3"
 DISCO_CORE='[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":40,"VolumeType":"gp3","DeleteOnTermination":true}}]'
 
 # -------------------------------------------------------------
-paso "EC2-Edge ($TIPO_EDGE, subred publica, 10.20.1.10)"
+paso "EC2-Edge ($TIPO_EDGE, subred publica, 172.31.100.10)"
 EDGE_ID=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TIPO_EDGE" --key-name "$LLAVE" \
-  --subnet-id "$SUB_PUB" --private-ip-address 10.20.1.10 --security-group-ids "$SG_EDGE" \
+  --subnet-id "$SUB_PUB" --private-ip-address 172.31.100.10 --security-group-ids "$SG_EDGE" \
   --block-device-mappings "$DISCO_EDGE" \
   --user-data "file://$TMP/edge-final.sh" \
   --tag-specifications "$(etiquetas instance $P-edge)" "$(etiquetas volume $P-edge-disco)" \
@@ -248,9 +255,9 @@ paso "Salida a Internet de la subred privada a traves de EC2-Edge"
 aws ec2 create-route --route-table-id "$RT_PRIV" --destination-cidr-block 0.0.0.0/0 --instance-id "$EDGE_ID" > /dev/null
 
 # -------------------------------------------------------------
-paso "EC2-Core ($TIPO_CORE, subred privada, 10.20.2.10)"
+paso "EC2-Core ($TIPO_CORE, subred privada, 172.31.101.10)"
 CORE_ID=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TIPO_CORE" --key-name "$LLAVE" \
-  --subnet-id "$SUB_PRIV" --private-ip-address 10.20.2.10 --security-group-ids "$SG_CORE" \
+  --subnet-id "$SUB_PRIV" --private-ip-address 172.31.101.10 --security-group-ids "$SG_CORE" \
   --block-device-mappings "$DISCO_CORE" \
   --user-data "file://$TMP/core-final.sh" \
   --tag-specifications "$(etiquetas instance $P-core)" "$(etiquetas volume $P-core-disco)" \
@@ -263,8 +270,8 @@ paso "Listo"
 cat <<EOF
 Identificadores guardados en: $ESTADO
 
-EC2-Edge  $EDGE_ID  IP publica $IP_EDGE  (privada 10.20.1.10)
-EC2-Core  $CORE_ID  sin IP publica       (privada 10.20.2.10)
+EC2-Edge  $EDGE_ID  IP publica $IP_EDGE  (privada 172.31.100.10)
+EC2-Core  $CORE_ID  sin IP publica       (privada 172.31.101.10)
 
 Docker y el repositorio se instalan solos en los proximos 5 a 10 minutos.
 Agrega esto a ~/.ssh/config en tu equipo:
@@ -275,7 +282,7 @@ Host smapa-edge
   IdentityFile ~/.ssh/smapa_equipo2
   IdentitiesOnly yes
 Host smapa-core
-  HostName 10.20.2.10
+  HostName 172.31.101.10
   User ubuntu
   IdentityFile ~/.ssh/smapa_equipo2
   IdentitiesOnly yes
