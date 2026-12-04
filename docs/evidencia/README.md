@@ -9,6 +9,21 @@ docs/evidencia/
 └── despues/    el mismo estado medido después de aplicar las medidas
 ```
 
+## Cómo se captura
+
+Con un solo script, `scripts/evidencia/capturar.sh <antes|despues> <ámbito>`, para que el antes y el después se obtengan con los mismos comandos y queden con los mismos nombres de archivo:
+
+| Ámbito | Dónde | Qué captura |
+| --- | --- | --- |
+| `aws` | CloudShell | Instancias, IMDS, rol, Security Groups, subredes, rutas, NACL, discos, Elastic IP |
+| `host` | Cada instancia, con `sudo` | Lynis, `sshd -T`, puertos, servicios, UFW, DOCKER-USER, fail2ban, actualizaciones, IMDS y seguridad de cada contenedor |
+| `imagenes` | Cada instancia, con `sudo` | Trivy (HIGH y CRITICAL) sobre las imágenes en ejecución, con un resumen |
+| `interno` | EC2-Edge | nmap hacia la IP de EC2-Core (solo esa IP) |
+| `externo` | PC del equipo | nmap, cabeceras HTTP/HTTPS, `/api/health`, login genérico y testssl.sh |
+| `gitleaks` | Raíz del repositorio | gitleaks sobre todo el historial |
+
+Trivy (0.77.0) y gitleaks (8.30.1) se descargan de sus publicaciones oficiales en GitHub y se verifican con su archivo de checksums SHA-256; testssl.sh se clona en la etiqueta v3.2.5. Cada ejecución deja un `.tar.gz` en la carpeta personal para descargarlo y copiarlo aquí.
+
 ## Reglas
 
 1. **Cada archivo indica la fecha y el comando exacto** con que se obtuvo, para que cualquiera pueda reproducirlo (Parte E del enunciado). En CloudShell se usa esta función:
