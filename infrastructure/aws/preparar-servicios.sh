@@ -185,7 +185,7 @@ paso_bucket() {
       "NoncurrentVersionExpiration": { "NoncurrentDays": 30 },
       "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 }
     }]
-  }'
+  }' > /dev/null
   cat > "$TMP/bucket.json" <<EOF
 {
   "Version": "2012-10-17",
@@ -212,7 +212,7 @@ paso_bucket() {
       "Principal": "*",
       "Action": "s3:PutObject",
       "Resource": "arn:aws:s3:::$BUCKET/*",
-      "Condition": { "StringNotEqualsIfExists": { "s3:x-amz-server-side-encryption": "aws:kms" } }
+      "Condition": { "StringNotEquals": { "s3:x-amz-server-side-encryption": "aws:kms" }, "Null": { "s3:x-amz-server-side-encryption": "false" } }
     }
   ]
 }
