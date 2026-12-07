@@ -40,6 +40,16 @@ if [ -n "${ALLOC_ID:-}" ]; then
 fi
 
 paso "Security Groups"
+# Despues del endurecimiento, cada grupo hace referencia al otro: AWS no deja
+# borrar un grupo referenciado, asi que primero se vacian las reglas de ambos.
+for sg in ${SG_CORE:-} ${SG_EDGE:-}; do
+  for sentido in ingress egress; do
+    campo=IpPermissions; [ "$sentido" = egress ] && campo=IpPermissionsEgress
+    REGLAS=$(aws ec2 describe-security-groups --group-ids "$sg" --query "SecurityGroups[0].$campo" --output json 2>/dev/null)
+    [ -n "$REGLAS" ] && [ "$REGLAS" != "[]" ] && [ "$REGLAS" != "null" ] \
+      && intentar aws ec2 "revoke-security-group-$sentido" --group-id "$sg" --ip-permissions "$REGLAS"
+  done
+done
 for sg in ${SG_CORE:-} ${SG_EDGE:-}; do intentar aws ec2 delete-security-group --group-id "$sg"; done
 
 paso "Subredes y tablas de rutas"
@@ -48,6 +58,10 @@ for rt in ${RT_PUB:-} ${RT_PRIV:-}; do intentar aws ec2 delete-route-table --rou
 
 # La VPC y el Internet Gateway son los POR DEFECTO de la cuenta (los usan
 # todos los equipos): no se borran nunca.
+
+paso "Discos y snapshots que dejo el cifrado (si los hay)"
+for v in ${VIEJO_DISCO_EDGE:-} ${VIEJO_DISCO_CORE:-}; do intentar aws ec2 delete-volume --volume-id "$v"; done
+for s in ${VIEJO_SNAP_EDGE:-} ${VIEJO_SNAP_CORE:-}; do intentar aws ec2 delete-snapshot --snapshot-id "$s"; done
 
 paso "Comprobacion: recursos del equipo 2 que siguen existiendo"
 aws ec2 describe-instances --filters Name=tag:Equipo,Values=equipo2 \
