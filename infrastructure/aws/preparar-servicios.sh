@@ -12,6 +12,10 @@
 #   permisos    Politica minima del rol (bucket, llave, /smapa/*,
 #               Session Manager)
 #   presupuesto Alerta de AWS Budgets por correo
+#   secretos-abrir   Permiso TEMPORAL para que las instancias escriban en
+#               Parameter Store (/smapa/*): solo para la migración inicial
+#               (scripts/ops/secretos.sh subir core|edge)
+#   secretos-cerrar  Quita ese permiso: el rol vuelve a ser de solo lectura
 #   estado      Muestra lo creado (sirve de evidencia)
 #   borrar      Elimina todo lo anterior (pide escribir BORRAR)
 #
@@ -287,6 +291,43 @@ EOF
 }
 
 # -------------------------------------------------------------
+# Permiso temporal de escritura en Parameter Store para el rol de las
+# instancias. Los secretos ya están en .env de cada instancia; la forma de
+# subirlos sin que pasen por la consola ni por el chat es que la propia
+# instancia los escriba (scripts/ops/secretos.sh subir). Después se quita.
+paso_secretos_abrir() {
+  paso "Permiso TEMPORAL de escritura en Parameter Store para $ROL"
+  existe_rol || { echo "Primero: ./preparar-servicios.sh rol"; exit 1; }
+  cat > "$TMP/temporal.json" <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MigracionDeSecretosTemporal",
+      "Effect": "Allow",
+      "Action": ["ssm:PutParameter", "ssm:AddTagsToResource"],
+      "Resource": "arn:aws:ssm:$AWS_REGION:$CUENTA:parameter/smapa/*"
+    }
+  ]
+}
+EOF
+  aws iam put-role-policy --role-name "$ROL" --policy-name "$P-ec2-escritura-temporal" \
+    --policy-document "file://$TMP/temporal.json"
+  ev 15-secretos-permiso-temporal aws iam list-role-policies --role-name "$ROL"
+  echo "    IAM tarda unos segundos en aplicarlo. Al terminar: ./preparar-servicios.sh secretos-cerrar"
+}
+
+paso_secretos_cerrar() {
+  paso "Quitar el permiso temporal de escritura en Parameter Store"
+  aws iam delete-role-policy --role-name "$ROL" --policy-name "$P-ec2-escritura-temporal" 2>/dev/null \
+    && echo "    Permiso quitado." || echo "    No estaba."
+  ev 16-secretos-rol-solo-lectura aws iam list-role-policies --role-name "$ROL"
+  ev 17-secretos-parametros aws ssm describe-parameters \
+    --parameter-filters "Key=Path,Option=Recursive,Values=/smapa" \
+    --query 'Parameters[].{Nombre:Name,Tipo:Type,Llave:KeyId,Version:Version,Modificado:LastModifiedDate}' --output table
+}
+
+# -------------------------------------------------------------
 paso_presupuesto() {
   paso "Alerta de AWS Budgets"
   : "${CORREO:?Indica el correo: CORREO=tu@correo.cl ./preparar-servicios.sh presupuesto}"
@@ -355,7 +396,15 @@ PY
     aws s3api delete-bucket --bucket "$BUCKET" && echo "    Bucket borrado."
   fi
   aws budgets delete-budget --account-id "$CUENTA" --budget-name "$P" 2>/dev/null && echo "    Presupuesto borrado." || true
+  # Secretos de Parameter Store (/smapa/*)
+  NOMBRES=$(aws ssm describe-parameters --parameter-filters "Key=Path,Option=Recursive,Values=/smapa" \
+            --query 'Parameters[].Name' --output text 2>/dev/null || true)
+  if [ -n "$NOMBRES" ] && [ "$NOMBRES" != None ]; then
+    # shellcheck disable=SC2086
+    aws ssm delete-parameters --names $NOMBRES > /dev/null && echo "    Parametros /smapa/* borrados."
+  fi
   if existe_rol; then
+    aws iam delete-role-policy --role-name "$ROL" --policy-name "$P-ec2-escritura-temporal" 2>/dev/null || true
     aws iam delete-role-policy --role-name "$ROL" --policy-name "$P-ec2-minimo" 2>/dev/null || true
     aws iam remove-role-from-instance-profile --instance-profile-name "$ROL" --role-name "$ROL" 2>/dev/null || true
     aws iam delete-instance-profile --instance-profile-name "$ROL" 2>/dev/null || true
@@ -377,7 +426,9 @@ case "${1:-}" in
   bucket) paso_bucket ;;
   permisos) paso_permisos ;;
   presupuesto) paso_presupuesto ;;
+  secretos-abrir) paso_secretos_abrir ;;
+  secretos-cerrar) paso_secretos_cerrar ;;
   estado) paso_estado ;;
   borrar) paso_borrar ;;
-  *) sed -n '2,32p' "$0"; exit 1 ;;
+  *) sed -n '2,36p' "$0"; exit 1 ;;
 esac

@@ -102,3 +102,102 @@ api_salud() {
   puerto=$(leer_env GATEWAY_PORT); puerto=${puerto:-80}
   curl -fsSkL -m 5 "http://$ip:$puerto/api/health"
 }
+
+# =============================================================
+# Unidad 3 (Parte C): secretos en Parameter Store
+# Cada secreto es un parámetro SecureString cifrado con la llave KMS del
+# equipo (alias/equipo-2-smapa), con el nombre /smapa/<instancia>/<VARIABLE>.
+# Parameter Store es la fuente de verdad: deploy.sh los lee con el rol de
+# la instancia (solo lectura) y los escribe en .env (permisos 600, disco
+# cifrado) justo antes de levantar los contenedores. Para cambiar un
+# secreto se cambia en Parameter Store y se vuelve a desplegar.
+# =============================================================
+SSM_PREFIJO=/smapa
+
+secretos_de() {   # secretos_de <core|edge>
+  case "$1" in
+    core) echo "APP_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD MYSQL_EXPORTER_PASSWORD MYSQL_BACKUP_PASSWORD MYSQL_REPLICATION_PASSWORD" ;;
+    edge) echo "GRAFANA_ADMIN_PASSWORD TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID" ;;
+  esac
+}
+
+# Trae los secretos de Parameter Store a .env sin mostrarlos. Si no puede
+# leerlos (sin AWS CLI, sin rol o sin red), avisa y sigue con los de .env.
+traer_secretos() {   # traer_secretos <core|edge>
+  local nodo="$1" salida nombre valor n=0
+  if ! command -v aws > /dev/null; then
+    aviso "AWS CLI no está instalada: se usan los secretos de .env (instálela con: sudo snap install aws-cli --classic)"
+    return 0
+  fi
+  if ! salida=$(AWS_REGION=us-east-1 AWS_PAGER="" aws ssm get-parameters-by-path --path "$SSM_PREFIJO/$nodo/" \
+        --with-decryption --query 'Parameters[].[Name,Value]' --output text 2> /dev/null); then
+    aviso "No se pudo leer Parameter Store ($SSM_PREFIJO/$nodo/): se usan los secretos de .env"
+    return 0
+  fi
+  while IFS=$'\t' read -r nombre valor; do
+    [ -n "$nombre" ] && [ "$nombre" != None ] || continue
+    escribir_env "${nombre##*/}" "$valor"
+    n=$((n + 1))
+  done <<< "$salida"
+  chmod 600 .env
+  if [ "$n" -eq 0 ]; then
+    aviso "Parameter Store no tiene secretos en $SSM_PREFIJO/$nodo/ (súbalos con: ./scripts/ops/secretos.sh subir $nodo)"
+  else
+    ok "$n secretos leídos de Parameter Store ($SSM_PREFIJO/$nodo/, cifrados con KMS)"
+  fi
+}
+
+# =============================================================
+# Unidad 3 (Parte C): TLS entre los microservicios y MySQL
+# Una CA propia firma el certificado de MySQL (válido para "mysql" y
+# "mysql-replica", también tras un failover). Laravel verifica ese
+# certificado con la CA (y el nombre del servidor), y el usuario de la
+# aplicación tiene REQUIRE SSL. La llave privada de la CA no se guarda:
+# para renovar se generan CA y certificado nuevos (deploy.sh --renovar-tls-mysql).
+# =============================================================
+TLS_MYSQL_DIR=secrets/mysql-tls
+TLS_MYSQL_NUEVO=0
+
+preparar_tls_mysql() {   # preparar_tls_mysql [renovar]
+  local d="$TLS_MYSQL_DIR" t
+  if [ "${1:-}" != renovar ] && [ -s "$d/ca.pem" ] && [ -s "$d/server-cert.pem" ] && [ -e "$d/server-key.pem" ] \
+     && openssl x509 -in "$d/server-cert.pem" -noout -checkend 2592000 > /dev/null; then
+    ok "TLS de MySQL: certificado vigente hasta $(openssl x509 -in "$d/server-cert.pem" -noout -enddate | cut -d= -f2)"
+    return 0
+  fi
+  sudo -n true 2> /dev/null || fallar "se necesita sudo sin contraseña para preparar los certificados de MySQL."
+  sudo rm -rf "$d"
+  mkdir -p secrets "$d" && chmod 700 secrets && chmod 755 "$d"
+  t=$(mktemp -d)
+  openssl ecparam -name prime256v1 -genkey -noout -out "$t/ca.key" 2> /dev/null
+  openssl req -x509 -new -key "$t/ca.key" -sha256 -days 1825 -subj "/O=SMAPA/CN=SMAPA MySQL CA" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" -out "$d/ca.pem"
+  openssl ecparam -name prime256v1 -genkey -noout 2> /dev/null | openssl pkcs8 -topk8 -nocrypt -out "$d/server-key.pem"
+  openssl req -new -key "$d/server-key.pem" -subj "/O=SMAPA/CN=mysql" -out "$t/server.csr"
+  printf '%s\n' "basicConstraints=CA:FALSE" "keyUsage=critical,digitalSignature" "extendedKeyUsage=serverAuth" \
+    "subjectAltName=DNS:mysql,DNS:mysql-replica,DNS:smapa-mysql-primary,DNS:smapa-mysql-replica" > "$t/ext"
+  openssl x509 -req -in "$t/server.csr" -CA "$d/ca.pem" -CAkey "$t/ca.key" -set_serial "0x$(openssl rand -hex 16)" \
+    -sha256 -days 825 -extfile "$t/ext" -out "$d/server-cert.pem" 2> /dev/null
+  rm -rf "$t"   # la llave de la CA no queda guardada en ninguna parte
+  openssl verify -CAfile "$d/ca.pem" "$d/server-cert.pem" > /dev/null || fallar "el certificado de MySQL no se pudo verificar."
+  chmod 444 "$d/ca.pem" "$d/server-cert.pem"
+  # mysqld corre como el usuario mysql (uid 999) dentro del contenedor
+  sudo chown 999:999 "$d/server-key.pem" && sudo chmod 400 "$d/server-key.pem"
+  # shellcheck disable=SC2034  # lo usa deploy.sh
+  TLS_MYSQL_NUEVO=1
+  ok "TLS de MySQL: CA y certificado nuevos (ECDSA P-256, vence $(openssl x509 -in "$d/server-cert.pem" -noout -enddate | cut -d= -f2))"
+}
+
+# Hace que un MySQL en ejecución vuelva a leer sus certificados
+recargar_tls_mysql() {   # recargar_tls_mysql <servicio>
+  docker compose -f compose.core.yml exec -T "$1" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "ALTER INSTANCE RELOAD TLS"' > /dev/null
+}
+
+# ¿La conexión de la aplicación a MySQL va cifrada? Imprime la versión de TLS
+tls_app_mysql() {   # tls_app_mysql [servicio]
+  docker compose -f compose.core.yml exec -T "${1:-auth-clientes}" php -r '
+    $p = new PDO("mysql:host=".getenv("DB_HOST").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD"),
+                 [PDO::MYSQL_ATTR_SSL_CA => getenv("MYSQL_ATTR_SSL_CA")]);
+    $s = $p->query("SHOW SESSION STATUS WHERE Variable_name IN (\"Ssl_version\",\"Ssl_cipher\")")->fetchAll(PDO::FETCH_KEY_PAIR);
+    echo ($s["Ssl_version"] ?: "SIN-TLS"), " ", $s["Ssl_cipher"], PHP_EOL;'
+}

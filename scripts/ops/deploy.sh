@@ -24,8 +24,14 @@
 #     5. Verifica la aplicación, Grafana, Prometheus y Loki.
 #
 # Opciones:
-#   --reiniciar      borra los datos de ESA instancia y despliega desde cero
-#   --sin-construir  usa las imágenes que ya existen
+#   --reiniciar           borra los datos de ESA instancia y despliega desde cero
+#   --sin-construir       usa las imágenes que ya existen
+#   --renovar-tls-mysql   (core) genera CA y certificado de MySQL nuevos
+#
+# Unidad 3 (Parte C): los secretos se leen de Parameter Store
+# (/smapa/<instancia>/*, SecureString con la llave KMS del equipo) y se
+# escriben en .env antes de levantar los contenedores. En core se preparan
+# además los certificados de MySQL para que la aplicación use TLS.
 #
 # Se puede ejecutar todas las veces que se quiera: si la base ya tiene
 # datos, no los vuelve a cargar.
@@ -36,12 +42,13 @@ cd "$(dirname "$0")/../.."
 source scripts/ops/comun.sh
 
 NODO="${1:-}"; shift || true
-REINICIAR=0; CONSTRUIR=1
+REINICIAR=0; CONSTRUIR=1; RENOVAR_TLS=""
 for a in "$@"; do
   case "$a" in
     --reiniciar) REINICIAR=1 ;;
     --sin-construir) CONSTRUIR=0 ;;
-    *) fallar "opción desconocida: $a" "Uso: ./scripts/ops/deploy.sh core|edge [--reiniciar] [--sin-construir]" ;;
+    --renovar-tls-mysql) RENOVAR_TLS=renovar ;;
+    *) fallar "opción desconocida: $a" "Uso: ./scripts/ops/deploy.sh core|edge [--reiniciar] [--sin-construir] [--renovar-tls-mysql]" ;;
   esac
 done
 [[ "$NODO" == "core" || "$NODO" == "edge" ]] || fallar "falta indicar la instancia." "Uso: ./scripts/ops/deploy.sh core|edge [--reiniciar] [--sin-construir]"
@@ -63,12 +70,14 @@ docker info --format '{{.ServerVersion}}' > /dev/null 2>&1 || fallar "no se pued
 ok "Docker $(docker info --format '{{.ServerVersion}}')"
 
 preparar_env
+traer_secretos "$NODO"
 if [ "$NODO" = core ]; then
   for k in MYSQL_EXPORTER_PASSWORD MYSQL_BACKUP_PASSWORD MYSQL_REPLICATION_PASSWORD; do
     if pendiente "$(leer_env "$k")"; then escribir_env "$k" "$(nueva_clave)"; ok "Contraseña generada en .env: $k"; fi
   done
   if pendiente "$(leer_env APP_KEY)"; then escribir_env APP_KEY "$(nueva_app_key)"; ok "APP_KEY generada en .env"; fi
   exigir_env APP_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD MYSQL_EXPORTER_PASSWORD MYSQL_BACKUP_PASSWORD MYSQL_REPLICATION_PASSWORD
+  preparar_tls_mysql $RENOVAR_TLS
 else
   exigir_env GRAFANA_ADMIN_PASSWORD
 fi
@@ -138,7 +147,8 @@ ok "Imágenes publicadas descargadas"
 if [ "$NODO" = core ]; then
   paso "3/7" "Iniciando MySQL"
   compose up --detach --wait --wait-timeout 180 mysql
-  ok "MySQL healthy"
+  recargar_tls_mysql mysql
+  ok "MySQL healthy, con TLS (certificados de $TLS_MYSQL_DIR)"
 
   # ¿La base ya tiene datos? Si la tabla de migraciones no existe,
   # "migrate:status" termina con error: es la primera vez.
@@ -165,6 +175,7 @@ if [ "$NODO" = core ]; then
   compose up --detach --wait --wait-timeout 180 mysql-replica
   compose cp infrastructure/database/replica.sh mysql-replica:/tmp/replica.sh
   compose exec -T mysql-replica sh -c "tr -d '\\015' < /tmp/replica.sh | sh && rm -f /tmp/replica.sh"
+  recargar_tls_mysql mysql-replica
   ok "Réplica de MySQL replicando en solo lectura"
 
   if [ "$PRIMERA_VEZ" = 1 ]; then
@@ -183,6 +194,10 @@ if [ "$NODO" = core ]; then
   fi
 
   paso "6/7" "Iniciando microservicios, IA, respaldos y exporters"
+  # Con certificados nuevos, los microservicios deben volver a montar ca.pem
+  if [ "$TLS_MYSQL_NUEVO" = 1 ]; then
+    compose up --detach --wait --wait-timeout 300 --force-recreate auth-clientes reclamos lecturas
+  fi
   compose up --detach --wait --wait-timeout 300
   ok "Todos los servicios de core healthy"
 
@@ -191,6 +206,8 @@ if [ "$NODO" = core ]; then
     if timeout 3 bash -c "</dev/tcp/$IP_CORE/$p" 2>/dev/null; then ok "Puerto $p escuchando en $IP_CORE"
     else aviso "Puerto $p no responde en $IP_CORE"; fi
   done
+  if TLS=$(tls_app_mysql 2>/dev/null) && [[ "$TLS" == TLS* ]]; then ok "Aplicación → MySQL cifrado: $TLS"
+  else aviso "La conexión de la aplicación a MySQL no usa TLS: ${TLS:-sin respuesta}"; fi
   if IA=$(curl -fsS -m 5 "http://$IP_CORE:8000/health" 2>/dev/null); then ok "IA: $IA"; else aviso "La IA no responde en http://$IP_CORE:8000/health"; fi
   ULTIMOS=$(docker compose -f "$ARCHIVO" exec -T backup tail -n 3 /respaldos/respaldos.log 2>/dev/null || true)
   if grep -Eq '\[(COMPLETO|INCREMENTAL)\] OK' <<< "$ULTIMOS"; then

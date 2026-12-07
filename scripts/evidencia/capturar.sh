@@ -21,6 +21,9 @@
 #                                          testssl.sh contra la IP publica o el dominio
 #   gitleaks   Cualquier equipo, en la     gitleaks sobre TODO el historial de Git
 #              raiz del repositorio
+#   cripto     EC2-Core y EC2-Edge, en     TLS de la aplicacion a MySQL, REQUIRE SSL,
+#              /opt/smapa (sin sudo)       certificado, replica, secretos de
+#                                          Parameter Store vs .env (sin valores)
 #
 # Ejemplos:
 #   ./capturar.sh antes aws                      (CloudShell)
@@ -39,7 +42,7 @@
 set -uo pipefail
 
 FASE="${1:-}"; AMBITO="${2:-}"; DESTINO="${3:-}"
-case "$FASE" in antes|despues) ;; *) sed -n '2,40p' "$0"; exit 1 ;; esac
+case "$FASE" in antes|despues) ;; *) sed -n '2,43p' "$0"; exit 1 ;; esac
 
 IP_CORE="${IP_CORE:-172.31.101.10}"
 VERSION_TRIVY="${VERSION_TRIVY:-0.77.0}"
@@ -57,7 +60,7 @@ EQUIPO=$(hostname -s 2>/dev/null || uname -n 2>/dev/null || echo desconocido)
 USUARIO_REAL="${SUDO_USER:-$(id -un)}"
 HOME_REAL=$(getent passwd "$USUARIO_REAL" | cut -d: -f6); HOME_REAL="${HOME_REAL:-$HOME}"
 case "$AMBITO" in
-  host|imagenes) CARPETA="$HOME_REAL/evidencia/$FASE/$AMBITO-$EQUIPO" ;;
+  host|imagenes|cripto) CARPETA="$HOME_REAL/evidencia/$FASE/$AMBITO-$EQUIPO" ;;
   *)             CARPETA="$HOME_REAL/evidencia/$FASE/$AMBITO" ;;
 esac
 mkdir -p "$CARPETA"
@@ -230,5 +233,21 @@ gitleaks)
   ev gitleaks "$GITLEAKS" git --redact --no-banner --no-color -v .
   empaquetar ;;
 
-*) sed -n '2,40p' "$0"; exit 1 ;;
+cripto)
+  [ -f scripts/ops/comun.sh ] || { echo "Ejecutar en la raiz del repositorio (/opt/smapa)"; exit 1; }
+  if [ -f compose.core.yml ] && [ -n "$(docker compose -f compose.core.yml ps -q mysql 2>/dev/null)" ]; then
+    evsh tls-aplicacion-mysql 'source scripts/ops/comun.sh; for s in auth-clientes reclamos lecturas; do printf "%-14s " "$s:"; tls_app_mysql "$s"; done'
+    evsh sin-tls-rechazado 'docker compose -f compose.core.yml exec -T auth-clientes php -r '"'"'try { new PDO("mysql:host=".getenv("DB_HOST"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); echo "CONECTO SIN TLS (no deberia)\n"; } catch (Throwable $e) { echo "Rechazado sin TLS: ", $e->getMessage(), "\n"; }'"'"''
+    evsh usuarios-mysql-ssl 'docker compose -f compose.core.yml exec -T mysql sh -c '"'"'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SELECT user, host, ssl_type FROM mysql.user WHERE user NOT LIKE \"mysql.%\" ORDER BY user; SHOW GLOBAL VARIABLES LIKE \"tls_version\"; SHOW GLOBAL STATUS LIKE \"Ssl_server_not_after\""'"'"''
+    evsh certificado-mysql 'openssl x509 -in secrets/mysql-tls/server-cert.pem -noout -subject -issuer -dates -ext subjectAltName; openssl verify -CAfile secrets/mysql-tls/ca.pem secrets/mysql-tls/server-cert.pem'
+    evsh replica-tls 'docker compose -f compose.core.yml exec -T mysql-replica sh -c '"'"'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SHOW REPLICA STATUS\G"'"'"' | grep -E "Source_Host|Source_SSL_Allowed|Replica_IO_Running|Replica_SQL_Running:|Seconds_Behind"'
+    NODO=core
+  else
+    NODO=edge
+  fi
+  evsh secretos-parameter-store "./scripts/ops/secretos.sh comprobar $NODO"
+  evsh permisos-secretos 'stat -c "%a %U:%G %n" .env secrets secrets/* secrets/*/* 2>/dev/null'
+  empaquetar ;;
+
+*) sed -n '2,43p' "$0"; exit 1 ;;
 esac
