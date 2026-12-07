@@ -80,9 +80,11 @@ listar() {
 }
 
 restaurar_prueba() {
-  local tmp ultimo nombre ct conteo_prod conteo_s3 root_pw
-  tmp=$(mktemp -d); ct="smapa-restore-prueba-$$"
-  trap 'docker rm -f "$ct" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+  local ultimo nombre conteo_prod conteo_s3 root_pw
+  # Globales (no "local"): el trap de salida las usa cuando la funcion ya termino
+  TMP_RESTORE=$(mktemp -d); CT_RESTORE="smapa-restore-prueba-$$"
+  local tmp="$TMP_RESTORE" ct="$CT_RESTORE"
+  trap 'docker rm -f "$CT_RESTORE" > /dev/null 2>&1 || true; rm -rf "$TMP_RESTORE"' EXIT
 
   paso "1. Ultimo respaldo completo en S3"
   ultimo=$(aws s3 ls "$DESTINO/completos/" | awk '$4 ~ /\.sql\.gz$/ {print $4}' | sort | tail -1)
@@ -119,7 +121,16 @@ restaurar_prueba() {
 case "${1:-}" in
   instalar) instalar ;;
   subir) subir ;;
-  listar) listar ;;
-  restaurar-prueba) restaurar_prueba ;;
+  listar)
+    EVID="/home/ubuntu/evidencia/despues/s3"; mkdir -p "$EVID"
+    { echo "# Fecha:   $(date -Is)"; echo "# Equipo:  $(hostname -s)"; echo "# Comando: $0 listar"; echo
+      listar; } 2>&1 | tee "$EVID/02-contenido-del-bucket.txt"
+    chown -R ubuntu: /home/ubuntu/evidencia ;;
+  restaurar-prueba)
+    # Deja la evidencia (fecha, comando y salida) junto al resto del "despues"
+    EVID="/home/ubuntu/evidencia/despues/s3"; mkdir -p "$EVID"
+    { echo "# Fecha:   $(date -Is)"; echo "# Equipo:  $(hostname -s)"; echo "# Comando: $0 restaurar-prueba"; echo
+      restaurar_prueba; } 2>&1 | tee "$EVID/01-restauracion-desde-s3.txt"
+    chown -R ubuntu: /home/ubuntu/evidencia ;;
   *) sed -n '2,22p' "$0"; exit 1 ;;
 esac
