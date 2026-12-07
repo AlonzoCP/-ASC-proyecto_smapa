@@ -11,7 +11,13 @@
 FROM mysql:8.0.40-debian
 
 # Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Solo los repositorios de Debian: el repositorio de MySQL de la imagen base
+# falla al actualizarse (su llave de firma ya no es valida), y las versiones
+# de MySQL se mantienen fijas (8.0.40) a proposito.
+RUN mkdir -p /tmp/apt-mysql \
+    && (mv /etc/apt/sources.list.d/mysql* /tmp/apt-mysql/ 2>/dev/null || true) \
+    && apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && (mv /tmp/apt-mysql/* /etc/apt/sources.list.d/ 2>/dev/null || true)
 
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="Respaldos de MySQL: completo semanal, incremental (binlogs) cada hora y restauración a un punto en el tiempo" \
