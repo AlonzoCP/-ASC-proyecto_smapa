@@ -52,7 +52,8 @@ HERRAMIENTAS="${HERRAMIENTAS:-$HOME/.cache/smapa-herramientas}"
 NMAP_SCAN="${NMAP_SCAN:--sS}"
 NMAP_RAPIDO=(--min-rate 1000 --max-retries 1 -T4)
 
-EQUIPO=$(hostname -s 2>/dev/null || echo desconocido)
+EQUIPO=$(hostname -s 2>/dev/null || uname -n 2>/dev/null || echo desconocido)
+[ -n "${AWS_EXECUTION_ENV:-}" ] && EQUIPO="cloudshell"
 USUARIO_REAL="${SUDO_USER:-$(id -un)}"
 HOME_REAL=$(getent passwd "$USUARIO_REAL" | cut -d: -f6); HOME_REAL="${HOME_REAL:-$HOME}"
 case "$AMBITO" in
@@ -178,7 +179,7 @@ host)
   ev redes-docker bash -c 'for n in $(docker network ls --format "{{.Name}}" | grep -v -E "^(bridge|host|none)$"); do docker network inspect --format "{{.Name}} interna={{.Internal}} subred={{range .IPAM.Config}}{{.Subnet}}{{end}}" "$n"; done'
   echo "    Lynis (tarda 1 a 3 minutos)..."
   ev lynis lynis audit system --quick --no-colors
-  evsh lynis-resumen 'grep -E "^(hardening_index|warning\[\]|suggestion\[\])" /var/log/lynis-report.dat | sed "s/|$//" | sort | uniq -c | sort -rn | head -80; echo; grep -m1 "^hardening_index" /var/log/lynis-report.dat'
+  evsh lynis-resumen 'R=/var/log/lynis-report.dat; grep -m1 "^hardening_index" $R; echo "advertencias=$(grep -c "^warning\[\]" $R)"; echo "sugerencias=$(grep -c "^suggestion\[\]" $R)"; echo; echo "Advertencias:"; grep "^warning\[\]" $R | cut -d"|" -f1,2; echo; echo "Sugerencias (prueba):"; grep "^suggestion\[\]" $R | cut -d"|" -f1 | sort | uniq -c'
   empaquetar ;;
 
 imagenes)
@@ -190,7 +191,7 @@ imagenes)
     echo "    Trivy: $img"
     ev "trivy-$nombre" "$TRIVY" image --quiet --scanners vuln --severity HIGH,CRITICAL --no-progress "$img"
   done
-  evsh trivy-resumen 'for f in '"$CARPETA"'/*-trivy-*.txt; do case "$f" in *trivy-version*) continue;; esac
+  evsh trivy-resumen 'for f in '"$CARPETA"'/*-trivy-*.txt; do case "$f" in *trivy-version*|*trivy-resumen*) continue;; esac
       img=$(sed -n "s/^# Comando:.* --no-progress //p" "$f")
       grep -oE "Total: [0-9]+ \(HIGH: [0-9]+, CRITICAL: [0-9]+\)" "$f" \
         | awk -v img="$img" "{gsub(/[^0-9 ]/,\" \"); t+=\$1; h+=\$2; c+=\$3} END {printf \"%-60s HIGH: %d  CRITICAL: %d\\n\", img, h, c}"
@@ -215,6 +216,7 @@ externo)
   ev login-generico curl -sS -i --max-time 10 -L -X POST -H 'Content-Type: application/json' \
     -d '{"email":"prueba@ejemplo.cl","password":"x"}' "http://$DESTINO/api/auth/login"
   ev version-servidor bash -c "curl -sS -I --max-time 10 -L http://$DESTINO/ | grep -iE '^(server|x-powered-by):' || echo 'No revela Server ni X-Powered-By'"
+  command -v dig >/dev/null || command -v host >/dev/null || { echo "testssl.sh necesita dig (CloudShell: sudo dnf install -y bind-utils)"; exit 1; }
   TESTSSL=$(testssl_bin) || exit 1
   echo "    testssl.sh (tarda unos minutos)..."
   ev testssl "$TESTSSL" --quiet --color 0 --warnings off "$DESTINO"
