@@ -5,6 +5,9 @@
 # Imagen base con versión fija (nunca :latest), la misma del frontend
 FROM nginx:1.27-alpine
 
+# Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
+RUN apk upgrade --no-cache
+
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="API Gateway Nginx: único punto de entrada y enrutamiento a los microservicios SMAPA" \
       version="1.3"

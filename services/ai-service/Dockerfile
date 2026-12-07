@@ -4,6 +4,9 @@
 # =============================================================
 FROM python:3.12.8-slim-bookworm
 
+# Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="IA de SMAPA: detecta consumos de agua atípicos (posibles fugas o medidores detenidos)" \
       version="1.0"

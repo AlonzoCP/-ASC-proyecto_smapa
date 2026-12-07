@@ -44,6 +44,9 @@ RUN pnpm run build --configuration=production
 # -------------------------------------------------------------
 FROM nginx:1.27-alpine
 
+# Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
+RUN apk upgrade --no-cache
+
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="Frontend Angular 19 de SMAPA (Sucursal Virtual y Panel Interno) servido por Nginx" \
       version="1.1"

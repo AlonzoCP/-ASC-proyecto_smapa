@@ -35,6 +35,9 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts
 # -------------------------------------------------------------
 FROM php:8.3-fpm-alpine
 
+# Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
+RUN apk upgrade --no-cache
+
 ARG SERVICIO=microservicio
 
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \

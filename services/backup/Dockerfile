@@ -10,6 +10,9 @@
 # =============================================================
 FROM mysql:8.0.40-debian
 
+# Unidad 3 (Parte B, Trivy): parches de seguridad del sistema base al construir
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 LABEL maintainer="Equipo SMAPA <contacto@smapa.local>" \
       description="Respaldos de MySQL: completo semanal, incremental (binlogs) cada hora y restauración a un punto en el tiempo" \
       version="1.0"
