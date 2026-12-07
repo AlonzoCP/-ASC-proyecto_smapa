@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T14:35:16+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c command\ -v\ fail2ban-client\ \>/dev/null\ \&\&\ \{\ fail2ban-client\ status\;\ fail2ban-client\ status\ sshd\;\ \}\ \|\|\ echo\ \"fail2ban\ no\ instalado\"
+
+fail2ban no instalado
+
+# Codigo de salida: 0

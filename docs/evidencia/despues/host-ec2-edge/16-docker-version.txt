@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T20:33:54+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: docker version --format Cliente\ \{\{.Client.Version\}\}\ /\ Servidor\ \{\{.Server.Version\}\}
+
+Cliente 29.10.1 / Servidor 29.10.1
+
+# Codigo de salida: 0

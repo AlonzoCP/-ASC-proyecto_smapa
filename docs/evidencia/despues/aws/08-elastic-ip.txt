@@ -1,0 +1,10 @@
+# Fecha:   2026-12-07T20:39:11+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: aws ec2 describe-addresses --allocation-ids eipalloc-01eadc017d8950b26 --query Addresses\[0\].\{IP:PublicIp\,Instancia:InstanceId\}
+
+{
+    "IP": "32.201.244.8",
+    "Instancia": "i-058c5ff2fa27a5e9d"
+}
+
+# Codigo de salida: 0

@@ -1,0 +1,26 @@
+# Fecha:   2026-12-07T20:34:02+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: ss -tulpn
+
+Netid State  Recv-Q Send-Q      Local Address:Port  Peer Address:PortProcess                                                
+udp   UNCONN 0      0              127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=16))             
+udp   UNCONN 0      0           127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=14))             
+udp   UNCONN 0      0      172.31.101.10%ens5:68         0.0.0.0:*    users:(("systemd-network",pid=539,fd=21))             
+udp   UNCONN 0      0               127.0.0.1:323        0.0.0.0:*    users:(("chronyd",pid=674,fd=5))                      
+udp   UNCONN 0      0                   [::1]:323           [::]:*    users:(("chronyd",pid=674,fd=6))                      
+tcp   LISTEN 0      4096              0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=5653,fd=3),("systemd",pid=1,fd=86))
+tcp   LISTEN 0      4096        172.31.101.10:9004       0.0.0.0:*    users:(("docker-proxy",pid=164184,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9005       0.0.0.0:*    users:(("docker-proxy",pid=164001,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9006       0.0.0.0:*    users:(("docker-proxy",pid=164272,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9001       0.0.0.0:*    users:(("docker-proxy",pid=163656,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9002       0.0.0.0:*    users:(("docker-proxy",pid=163739,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9003       0.0.0.0:*    users:(("docker-proxy",pid=163833,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9104       0.0.0.0:*    users:(("docker-proxy",pid=163921,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:9105       0.0.0.0:*    users:(("docker-proxy",pid=164102,fd=8))              
+tcp   LISTEN 0      4096        172.31.101.10:12345      0.0.0.0:*    users:(("docker-proxy",pid=2198,fd=8))                
+tcp   LISTEN 0      4096        127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=15))             
+tcp   LISTEN 0      4096           127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=17))             
+tcp   LISTEN 0      4096        172.31.101.10:8000       0.0.0.0:*    users:(("docker-proxy",pid=163458,fd=8))              
+tcp   LISTEN 0      4096                 [::]:22            [::]:*    users:(("sshd",pid=5653,fd=4),("systemd",pid=1,fd=87))
+
+# Codigo de salida: 0

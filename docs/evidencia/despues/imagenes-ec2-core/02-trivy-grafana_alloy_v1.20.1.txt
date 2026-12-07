@@ -1,0 +1,90 @@
+# Fecha:   2026-12-07T20:35:37+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy image --quiet --scanners vuln --severity HIGH\,CRITICAL --no-progress grafana/alloy:v1.20.1
+
+
+Report Summary
+
+┌──────────────────────────────────────┬──────────┬─────────────────┐
+│                Target                │   Type   │ Vulnerabilities │
+├──────────────────────────────────────┼──────────┼─────────────────┤
+│ grafana/alloy:v1.20.1 (ubuntu 24.04) │  ubuntu  │        4        │
+├──────────────────────────────────────┼──────────┼─────────────────┤
+│ usr/bin/alloy                        │ gobinary │        9        │
+└──────────────────────────────────────┴──────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+grafana/alloy:v1.20.1 (ubuntu 24.04)
+====================================
+Total: 4 (HIGH: 4, CRITICAL: 0)
+
+┌──────────────────┬─────────────────┬──────────┬────────┬────────────────────┬────────────────────┬──────────────────────────────────────────────────────────────┐
+│     Library      │  Vulnerability  │ Severity │ Status │ Installed Version  │   Fixed Version    │                            Title                             │
+├──────────────────┼─────────────────┼──────────┼────────┼────────────────────┼────────────────────┼──────────────────────────────────────────────────────────────┤
+│ apt              │ CVE-2026-109518 │ HIGH     │ fixed  │ 2.8.3              │ 2.8.4ubuntu0.1     │ apt: apt: Remote code execution via hard link reuse during   │
+│                  │                 │          │        │                    │                    │ package download...                                          │
+│                  │                 │          │        │                    │                    │ https://avd.aquasec.com/nvd/cve-2026-109518                  │
+├──────────────────┤                 │          │        │                    │                    │                                                              │
+│ libapt-pkg6.0t64 │                 │          │        │                    │                    │                                                              │
+│                  │                 │          │        │                    │                    │                                                              │
+│                  │                 │          │        │                    │                    │                                                              │
+├──────────────────┼─────────────────┤          │        ├────────────────────┼────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3t64       │ CVE-2026-84782  │          │        │ 3.0.13-0ubuntu3.15 │ 3.0.13-0ubuntu3.16 │ openssl: compat-openssl: openssl: Information disclosure via │
+│                  │                 │          │        │                    │                    │ DTLS handshake retransmission                                │
+│                  │                 │          │        │                    │                    │ https://avd.aquasec.com/nvd/cve-2026-84782                   │
+├──────────────────┤                 │          │        │                    │                    │                                                              │
+│ openssl          │                 │          │        │                    │                    │                                                              │
+│                  │                 │          │        │                    │                    │                                                              │
+│                  │                 │          │        │                    │                    │                                                              │
+└──────────────────┴─────────────────┴──────────┴────────┴────────────────────┴────────────────────┴──────────────────────────────────────────────────────────────┘
+
+usr/bin/alloy (gobinary)
+========================
+Total: 9 (HIGH: 9, CRITICAL: 0)
+
+┌─────────────────────────────────────────────────┬─────────────────────┬──────────┬────────┬───────────────────┬─────────────────┬──────────────────────────────────────────────────────────────┐
+│                     Library                     │    Vulnerability    │ Severity │ Status │ Installed Version │  Fixed Version  │                            Title                             │
+├─────────────────────────────────────────────────┼─────────────────────┼──────────┼────────┼───────────────────┼─────────────────┼──────────────────────────────────────────────────────────────┤
+│ github.com/go-jose/go-jose/v4                   │ CVE-2026-116587     │ HIGH     │ fixed  │ v4.1.5            │ 4.1.6           │ github.com/go-jose/go-jose: go-jose: Denial of Service via   │
+│                                                 │                     │          │        │                   │                 │ crafted RSA parameters in JWKs                               │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-116587                  │
+├─────────────────────────────────────────────────┼─────────────────────┤          │        ├───────────────────┼─────────────────┼──────────────────────────────────────────────────────────────┤
+│ go.opentelemetry.io/collector/config/configgrpc │ GHSA-vf52-ppm4-c35w │          │        │ v1.67.0           │ 1.71.0          │ OpenTelemetry Collector gRPC zstd decoder permits            │
+│                                                 │                     │          │        │                   │                 │ pre-authentication memory exhaustion                         │
+│                                                 │                     │          │        │                   │                 │ https://github.com/advisories/GHSA-vf52-ppm4-c35w            │
+├─────────────────────────────────────────────────┤                     │          │        ├───────────────────┤                 │                                                              │
+│ go.opentelemetry.io/collector/config/confighttp │                     │          │        │ v0.161.0          │                 │                                                              │
+│                                                 │                     │          │        │                   │                 │                                                              │
+│                                                 │                     │          │        │                   │                 │                                                              │
+├─────────────────────────────────────────────────┼─────────────────────┤          │        ├───────────────────┼─────────────────┼──────────────────────────────────────────────────────────────┤
+│ golang.org/x/net                                │ CVE-2026-78661      │          │        │ v0.58.0           │ 0.62.0          │ golang.org/x/net/html: golang.org/x/net/html: Denial of      │
+│                                                 │                     │          │        │                   │                 │ Service via crafted HTML input                               │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-78661                   │
+│                                                 ├─────────────────────┤          │        │                   ├─────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                 │ CVE-2026-78669      │          │        │                   │ 0.60.0          │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                                                 │                     │          │        │                   │                 │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                                                 │                     │          │        │                   │                 │ frames...                                                    │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+├─────────────────────────────────────────────────┼─────────────────────┤          │        ├───────────────────┼─────────────────┼──────────────────────────────────────────────────────────────┤
+│ stdlib                                          │ CVE-2026-111943     │          │        │ v1.26.7           │ 1.26.10, 1.27.3 │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
+│                                                 │                     │          │        │                   │                 │ via untrusted intermediate certificates                      │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-111943                  │
+│                                                 ├─────────────────────┤          │        │                   ├─────────────────┼──────────────────────────────────────────────────────────────┤
+│                                                 │ CVE-2026-78667      │          │        │                   │ 1.26.9, 1.27.2  │ net/http: golang: golang: Denial of Service via crafted HTTP │
+│                                                 │                     │          │        │                   │                 │ Range headers                                                │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-78667                   │
+│                                                 ├─────────────────────┤          │        │                   │                 ├──────────────────────────────────────────────────────────────┤
+│                                                 │ CVE-2026-78669      │          │        │                   │                 │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                                                 │                     │          │        │                   │                 │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                                                 │                     │          │        │                   │                 │ frames...                                                    │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+│                                                 ├─────────────────────┤          │        │                   │                 ├──────────────────────────────────────────────────────────────┤
+│                                                 │ CVE-2026-97031      │          │        │                   │                 │ crypto/tls: golang: crypto/tls: Denial of Service via        │
+│                                                 │                     │          │        │                   │                 │ multiple ECH outer extension references...                   │
+│                                                 │                     │          │        │                   │                 │ https://avd.aquasec.com/nvd/cve-2026-97031                   │
+└─────────────────────────────────────────────────┴─────────────────────┴──────────┴────────┴───────────────────┴─────────────────┴──────────────────────────────────────────────────────────────┘
+
+# Codigo de salida: 0

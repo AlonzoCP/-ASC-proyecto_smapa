@@ -1,0 +1,18 @@
+# Fecha:   2026-12-07T20:33:54+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c $'printf "%-34s %-10s %-6s %-8s %-18s %-26s %-9s %s\\n" CONTENEDOR USUARIO PRIV SOLO_LEC CAP_DROP SECURITY_OPT MEMORIA SOCKET_DOCKER\n    for c in $(docker ps -q); do docker inspect --format "{{.Name}}|{{if .Config.User}}{{.Config.User}}{{else}}root*{{end}}|{{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.CapDrop}}|{{.HostConfig.SecurityOpt}}|{{.HostConfig.Memory}}|{{range .Mounts}}{{if eq .Source \\"/var/run/docker.sock\\"}}SI{{end}}{{end}}" "$c"; done \\\n    | while IFS="|" read -r n u p r cd so m s; do printf "%-34s %-10s %-6s %-8s %-18s %-26s %-9s %s\\n" "${n#/}" "$u" "$p" "$r" "$cd" "$so" "$m" "${s:-no}"; done\n    echo; echo "root* = la imagen no define USER (puede igual bajar privilegios en su entrypoint)"'
+
+CONTENEDOR                         USUARIO    PRIV   SOLO_LEC CAP_DROP           SECURITY_OPT               MEMORIA   SOCKET_DOCKER
+smapa-edge-gateway-1               nginx      false  true     [ALL]              [no-new-privileges:true]   67108864  no
+smapa-edge-frontend-1              nginx      false  true     [ALL]              [no-new-privileges:true]   67108864  no
+smapa-edge-nginx-exporter-1        1001:1001  false  true     [ALL]              [no-new-privileges:true]   33554432  no
+smapa-edge-alertmanager-1          nobody     false  true     [ALL]              [no-new-privileges:true]   67108864  no
+smapa-edge-alloy-1                 0:0        false  true     [ALL]              [no-new-privileges:true]   268435456 no
+smapa-edge-prometheus-1            nobody     false  true     [ALL]              [no-new-privileges:true]   268435456 no
+smapa-edge-blackbox-1              65534:65534 false  true     [ALL]              [no-new-privileges:true]   33554432  no
+smapa-edge-grafana-1               472        false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-edge-loki-1                  10001      false  false    [ALL]              [no-new-privileges:true]   402653184 no
+
+root* = la imagen no define USER (puede igual bajar privilegios en su entrypoint)
+
+# Codigo de salida: 0

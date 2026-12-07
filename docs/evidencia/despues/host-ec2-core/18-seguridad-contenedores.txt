@@ -1,0 +1,22 @@
+# Fecha:   2026-12-07T20:34:05+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c $'printf "%-34s %-10s %-6s %-8s %-18s %-26s %-9s %s\\n" CONTENEDOR USUARIO PRIV SOLO_LEC CAP_DROP SECURITY_OPT MEMORIA SOCKET_DOCKER\n    for c in $(docker ps -q); do docker inspect --format "{{.Name}}|{{if .Config.User}}{{.Config.User}}{{else}}root*{{end}}|{{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.CapDrop}}|{{.HostConfig.SecurityOpt}}|{{.HostConfig.Memory}}|{{range .Mounts}}{{if eq .Source \\"/var/run/docker.sock\\"}}SI{{end}}{{end}}" "$c"; done \\\n    | while IFS="|" read -r n u p r cd so m s; do printf "%-34s %-10s %-6s %-8s %-18s %-26s %-9s %s\\n" "${n#/}" "$u" "$p" "$r" "$cd" "$so" "$m" "${s:-no}"; done\n    echo; echo "root* = la imagen no define USER (puede igual bajar privilegios en su entrypoint)"'
+
+CONTENEDOR                         USUARIO    PRIV   SOLO_LEC CAP_DROP           SECURITY_OPT               MEMORIA   SOCKET_DOCKER
+smapa-core-backup-1                root*      false  false    [ALL]              [no-new-privileges:true]   134217728 no
+smapa-core-reclamos-2              www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-lecturas-1              www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-lecturas-2              www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-auth-clientes-2         www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-reclamos-1              www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-auth-clientes-1         www-data   false  false    [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-ai-service-1            ia         false  true     [ALL]              [no-new-privileges:true]   268435456 no
+smapa-core-mysqld-exporter-1       nobody     false  true     [ALL]              [no-new-privileges:true]   33554432  no
+smapa-core-mysqld-exporter-replica-1 nobody     false  true     [ALL]              [no-new-privileges:true]   33554432  no
+smapa-core-alloy-1                 0:0        false  true     [ALL]              [no-new-privileges:true]   268435456 no
+smapa-mysql-replica                root*      false  false    [ALL]              [no-new-privileges:true]   536870912 no
+smapa-mysql-primary                root*      false  false    [ALL]              [no-new-privileges:true]   805306368 no
+
+root* = la imagen no define USER (puede igual bajar privilegios en su entrypoint)
+
+# Codigo de salida: 0

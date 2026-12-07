@@ -1,0 +1,36 @@
+# Fecha:   2026-12-07T14:35:36+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: aws ec2 describe-security-groups --group-ids sg-0be02961fe9f30c26 --query SecurityGroups\[0\].\{Nombre:GroupName\,Entrada:IpPermissions\,Salida:IpPermissionsEgress\}
+
+{
+    "Nombre": "equipo-2-smapa-sg-core",
+    "Entrada": [
+        {
+            "IpProtocol": "-1",
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "Todo-desde-las-subredes-del-equipo",
+                    "CidrIp": "172.31.100.0/23"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ],
+    "Salida": [
+        {
+            "IpProtocol": "-1",
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ]
+}
+
+# Codigo de salida: 0

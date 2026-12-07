@@ -1,0 +1,20 @@
+# Fecha:   2026-12-07T14:35:18+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: docker ps --format table\ \{\{.Names\}\}\\t\{\{.Image\}\}\\t\{\{.Status\}\}\\t\{\{.Ports\}\}
+
+NAMES                                  IMAGE                          STATUS                    PORTS
+smapa-core-alloy-1                     grafana/alloy:v1.20.1          Up 20 minutes             172.31.101.10:12345->12345/tcp
+smapa-core-ai-service-1                smapa/ai-service:1.0           Up 20 minutes (healthy)   172.31.101.10:8000->8000/tcp
+smapa-core-lecturas-2                  smapa/lecturas:1.2             Up 20 minutes (healthy)   172.31.101.10:9006->9000/tcp
+smapa-core-reclamos-2                  smapa/reclamos:1.1             Up 20 minutes (healthy)   172.31.101.10:9004->9000/tcp
+smapa-core-lecturas-1                  smapa/lecturas:1.2             Up 20 minutes (healthy)   172.31.101.10:9005->9000/tcp
+smapa-core-reclamos-1                  smapa/reclamos:1.1             Up 20 minutes (healthy)   172.31.101.10:9003->9000/tcp
+smapa-core-auth-clientes-2             smapa/auth-clientes:1.1        Up 20 minutes (healthy)   172.31.101.10:9002->9000/tcp
+smapa-core-auth-clientes-1             smapa/auth-clientes:1.1        Up 20 minutes (healthy)   172.31.101.10:9001->9000/tcp
+smapa-core-mysqld-exporter-replica-1   prom/mysqld-exporter:v0.20.0   Up 20 minutes (healthy)   172.31.101.10:9105->9104/tcp
+smapa-core-backup-1                    smapa/backup:1.0               Up 20 minutes (healthy)   3306/tcp, 33060/tcp
+smapa-core-mysqld-exporter-1           prom/mysqld-exporter:v0.20.0   Up 20 minutes (healthy)   172.31.101.10:9104->9104/tcp
+smapa-mysql-replica                    mysql:8.0.40                   Up 21 minutes (healthy)   3306/tcp, 33060/tcp
+smapa-mysql-primary                    mysql:8.0.40                   Up 21 minutes (healthy)   3306/tcp, 33060/tcp
+
+# Codigo de salida: 0

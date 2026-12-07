@@ -1,0 +1,10 @@
+# Fecha:   2026-12-07T15:37:12+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: /home/cloudshell-user/.cache/smapa-herramientas/testssl-v3.2.5/testssl.sh --quiet --color 0 --warnings off 32.201.244.8
+
+ Warning: Target is not a server name: results may be completely wrong, at minimum trust may show false results.
+
+Fatal error: Neither "dig", "host", "drill" nor "nslookup" is present
+
+
+# Codigo de salida: 249

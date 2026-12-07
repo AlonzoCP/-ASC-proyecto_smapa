@@ -1,0 +1,8 @@
+# Fecha:   2026-12-07T14:35:42+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: bash -c echo\ \"Commits\ revisados:\ \$\(git\ rev-list\ --all\ --count\)\"\;\ git\ log\ -1\ --format=\"Ultimo\ commit:\ %h\ %ad\ %s\"\ --date=iso
+
+Commits revisados: 68
+Ultimo commit: 16133b0 2026-12-07 11:24:41 -0300 fix(u3): capturar.sh permite elegir el tipo de escaneo de nmap y lo acelera
+
+# Codigo de salida: 0

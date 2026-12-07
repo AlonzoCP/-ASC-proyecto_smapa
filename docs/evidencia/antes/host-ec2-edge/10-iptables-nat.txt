@@ -1,0 +1,22 @@
+# Fecha:   2026-12-07T14:34:57+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: iptables -t nat -S
+
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N DOCKER
+-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER
+-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER
+-A POSTROUTING -s 172.29.40.0/24 ! -o br-31c195e5ee63 -j MASQUERADE
+-A POSTROUTING -s 172.29.20.0/24 ! -o br-3abd8e87d6f6 -j MASQUERADE
+-A POSTROUTING -s 172.29.10.0/24 ! -o br-a90eeb82f8fd -j MASQUERADE
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+-A POSTROUTING -s 172.31.101.0/24 -o ens5 -j MASQUERADE
+-A DOCKER -d 172.31.100.10/32 ! -i br-31c195e5ee63 -p tcp -m tcp --dport 3100 -j DNAT --to-destination 172.29.40.2:3100
+-A DOCKER ! -i br-3abd8e87d6f6 -p tcp -m tcp --dport 80 -j DNAT --to-destination 172.29.20.4:8080
+-A DOCKER -d 127.0.0.1/32 ! -i br-31c195e5ee63 -p tcp -m tcp --dport 3000 -j DNAT --to-destination 172.29.40.9:3000
+-A DOCKER -d 127.0.0.1/32 ! -i br-3abd8e87d6f6 -p tcp -m tcp --dport 9090 -j DNAT --to-destination 172.29.20.3:9090
+
+# Codigo de salida: 0

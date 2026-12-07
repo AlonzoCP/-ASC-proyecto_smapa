@@ -1,0 +1,30 @@
+# Fecha:   2026-12-07T20:36:28+00:00
+# Equipo:  ec2-core
+# Comando: ./scripts/ops/respaldos-s3.sh restaurar-prueba
+
+
+==> 1. Ultimo respaldo completo en S3
+    completo-20261207-111425.sql.gz
+{
+    "Cifrado": "aws:kms",
+    "Llave": "arn:aws:kms:us-east-1:960589047484:key/7b982343-3a60-4ebf-87ce-e06f39590e97",
+    "Version": "EqV_vK54Ee7AYbIoVpI3OgVqfy9YKVE0",
+    "Tamano": 11701
+}
+
+==> 2. Descarga desde S3 (por TLS) y verificacion SHA-256
+completo-20261207-111425.sql.gz: OK
+
+==> 3. Restauracion en un MySQL temporal (produccion no se toca)
+    Respaldo importado.
+
+==> 4. Conteos: restaurado desde S3 vs produccion
+    tabla        desde S3   produccion
+    clientes           21           21
+    cuentas            21           21
+    lecturas           45           45
+    facturas           21           21
+    tickets            11           11
+    usuarios            7            7
+    (produccion puede tener filas creadas despues del ultimo respaldo completo;
+     esas estan en los binlogs, tambien copiados a S3)

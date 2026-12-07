@@ -1,0 +1,16 @@
+# Fecha:   2026-12-07T15:37:11+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: curl -sS -i --max-time 10 -L http://32.201.244.8/api/health
+
+HTTP/1.1 200 OK
+Server: nginx
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-cache, private
+Date: Mon, 07 Dec 2026 15:37:11 GMT
+Access-Control-Allow-Origin: http://localhost:4200
+Access-Control-Allow-Credentials: true
+
+{"status":"ok","node":"bcc313879431","db":"up"}
+# Codigo de salida: 0

@@ -1,0 +1,15 @@
+# Fecha:   2026-12-07T20:34:02+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c command\ -v\ ufw\ \>/dev/null\ \&\&\ ufw\ status\ verbose\ \|\|\ echo\ \"ufw\ no\ instalado\"
+
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    172.31.100.10              # SSH solo desde el bastion (Edge)
+
+
+# Codigo de salida: 0

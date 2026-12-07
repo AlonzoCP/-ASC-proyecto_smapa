@@ -1,0 +1,16 @@
+# Fecha:   2026-12-07T20:33:53+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c command\ -v\ ufw\ \>/dev/null\ \&\&\ ufw\ status\ verbose\ \|\|\ echo\ \"ufw\ no\ instalado\"
+
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     LIMIT IN    Anywhere                   # SSH (el Security Group ya restringe el origen)
+22/tcp (v6)                LIMIT IN    Anywhere (v6)              # SSH (el Security Group ya restringe el origen)
+
+
+# Codigo de salida: 0

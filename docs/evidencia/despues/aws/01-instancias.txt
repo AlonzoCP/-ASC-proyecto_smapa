@@ -1,0 +1,50 @@
+# Fecha:   2026-12-07T20:39:03+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: aws ec2 describe-instances --instance-ids i-058c5ff2fa27a5e9d i-0266bbdb08ea6e14c --query Reservations\[\].Instances\[\].\{Nombre:Tags\[\?Key==\`Name\`\]\|\[0\].Value\,Id:InstanceId\,Tipo:InstanceType\,Estado:State.Name\,IPPrivada:PrivateIpAddress\,IPPublica:PublicIpAddress\,Subred:SubnetId\,SG:SecurityGroups\[\].GroupName\,Rol:IamInstanceProfile.Arn\,IMDS:MetadataOptions\}
+
+[
+    {
+        "Nombre": "equipo-2-smapa-core",
+        "Id": "i-0266bbdb08ea6e14c",
+        "Tipo": "t3.large",
+        "Estado": "running",
+        "IPPrivada": "172.31.101.10",
+        "IPPublica": null,
+        "Subred": "subnet-065d0c4100faadca5",
+        "SG": [
+            "equipo-2-smapa-sg-core"
+        ],
+        "Rol": "arn:aws:iam::960589047484:instance-profile/equipo-2-smapa-ec2",
+        "IMDS": {
+            "State": "applied",
+            "HttpTokens": "required",
+            "HttpPutResponseHopLimit": 2,
+            "HttpEndpoint": "enabled",
+            "HttpProtocolIpv6": "disabled",
+            "InstanceMetadataTags": "disabled"
+        }
+    },
+    {
+        "Nombre": "equipo-2-smapa-edge",
+        "Id": "i-058c5ff2fa27a5e9d",
+        "Tipo": "t3.medium",
+        "Estado": "running",
+        "IPPrivada": "172.31.100.10",
+        "IPPublica": "32.201.244.8",
+        "Subred": "subnet-0feda942a07df9f01",
+        "SG": [
+            "equipo-2-smapa-sg-edge"
+        ],
+        "Rol": "arn:aws:iam::960589047484:instance-profile/equipo-2-smapa-ec2",
+        "IMDS": {
+            "State": "applied",
+            "HttpTokens": "required",
+            "HttpPutResponseHopLimit": 1,
+            "HttpEndpoint": "enabled",
+            "HttpProtocolIpv6": "disabled",
+            "InstanceMetadataTags": "disabled"
+        }
+    }
+]
+
+# Codigo de salida: 0

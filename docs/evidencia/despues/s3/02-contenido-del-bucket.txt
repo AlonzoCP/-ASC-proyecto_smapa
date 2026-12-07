@@ -1,0 +1,31 @@
+# Fecha:   2026-12-07T20:36:27+00:00
+# Equipo:  ec2-core
+# Comando: ./scripts/ops/respaldos-s3.sh listar
+
+2026-12-07 16:53:17  180 Bytes core/binlogs/mysql-bin.000001
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000001.sha256
+2026-12-07 16:53:17    2.8 MiB core/binlogs/mysql-bin.000002
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000002.sha256
+2026-12-07 16:53:17   72.1 KiB core/binlogs/mysql-bin.000003
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000003.sha256
+2026-12-07 16:53:17  244 Bytes core/binlogs/mysql-bin.000004
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000004.sha256
+2026-12-07 16:53:17    2.5 KiB core/binlogs/mysql-bin.000005
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000005.sha256
+2026-12-07 16:53:17    2.0 KiB core/binlogs/mysql-bin.000006
+2026-12-07 16:53:17   83 Bytes core/binlogs/mysql-bin.000006.sha256
+2026-12-07 16:53:17  244 Bytes core/binlogs/mysql-bin.000007
+2026-12-07 16:53:18   83 Bytes core/binlogs/mysql-bin.000007.sha256
+2026-12-07 16:53:18  197 Bytes core/binlogs/mysql-bin.000008
+2026-12-07 16:53:18   83 Bytes core/binlogs/mysql-bin.000008.sha256
+2026-12-07 16:53:18    3.7 KiB core/binlogs/mysql-bin.000009
+2026-12-07 16:53:18   83 Bytes core/binlogs/mysql-bin.000009.sha256
+2026-12-07 20:10:25    2.6 KiB core/binlogs/mysql-bin.000010
+2026-12-07 20:10:25   83 Bytes core/binlogs/mysql-bin.000010.sha256
+2026-12-07 20:10:25  244 Bytes core/binlogs/mysql-bin.000011
+2026-12-07 20:10:25   83 Bytes core/binlogs/mysql-bin.000011.sha256
+2026-12-07 16:53:15   11.4 KiB core/completos/completo-20261207-111425.sql.gz
+2026-12-07 16:53:15   98 Bytes core/completos/completo-20261207-111425.sql.gz.sha256
+
+Total Objects: 24
+   Total Size: 2.9 MiB

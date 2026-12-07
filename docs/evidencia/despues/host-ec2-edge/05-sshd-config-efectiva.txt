@@ -1,0 +1,23 @@
+# Fecha:   2026-12-07T20:33:53+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c sshd\ -T\ 2\>/dev/null\ \|\ grep\ -Ei\ \"\^\(port\|permitrootlogin\|passwordauthentication\|kbdinteractiveauthentication\|pubkeyauthentication\|allowusers\|maxauthtries\|logingracetime\|clientaliveinterval\|clientalivecountmax\|x11forwarding\|allowtcpforwarding\|authenticationmethods\|hostkeyalgorithms\|kexalgorithms\|ciphers\|macs\)\ \"
+
+port 22
+logingracetime 30
+maxauthtries 3
+clientaliveinterval 300
+clientalivecountmax 2
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding no
+allowtcpforwarding local
+ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+macs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+kexalgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+hostkeyalgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256
+allowusers ubuntu
+authenticationmethods publickey
+
+# Codigo de salida: 0

@@ -1,0 +1,12 @@
+# Fecha:   2026-12-07T14:35:41+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: aws ec2 describe-instance-attribute --instance-id i-058c5ff2fa27a5e9d --attribute sourceDestCheck
+
+{
+    "InstanceId": "i-058c5ff2fa27a5e9d",
+    "SourceDestCheck": {
+        "Value": false
+    }
+}
+
+# Codigo de salida: 0

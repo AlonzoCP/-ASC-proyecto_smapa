@@ -1,0 +1,33 @@
+# Fecha:   2026-12-07T20:46:42+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: curl -sS -i --max-time 10 -L -X POST -H Content-Type:\ application/json -d \{\"email\":\"prueba@ejemplo.cl\"\,\"password\":\"x\"\} http://smapa-web.duckdns.org/api/auth/login
+
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Mon, 07 Dec 2026 20:46:42 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://smapa-web.duckdns.org/api/auth/login
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Cross-Origin-Opener-Policy: same-origin
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.seeklogo.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+HTTP/2 404 
+server: nginx
+date: Mon, 07 Dec 2026 20:46:43 GMT
+content-type: application/json
+content-length: 53
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cross-origin-opener-policy: same-origin
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.seeklogo.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+{"status":"error","message":"Recurso no encontrado."}
+# Codigo de salida: 0

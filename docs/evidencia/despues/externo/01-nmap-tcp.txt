@@ -1,0 +1,18 @@
+# Fecha:   2026-12-07T20:45:05+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: sudo nmap -Pn -sS -sV -p- --open --min-rate 1000 --max-retries 1 -T4 smapa-web.duckdns.org
+
+Starting Nmap 7.93 ( https://nmap.org ) at 2026-12-07 20:45 UTC
+Nmap scan report for smapa-web.duckdns.org (32.201.244.8)
+Host is up (0.00065s latency).
+rDNS record for 32.201.244.8: ec2-32-201-244-8.compute-1.amazonaws.com
+Not shown: 65533 filtered tcp ports (no-response)
+Some closed ports may be reported as filtered due to --defeat-rst-ratelimit
+PORT    STATE SERVICE  VERSION
+80/tcp  open  http     nginx
+443/tcp open  ssl/http nginx
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 97.70 seconds
+
+# Codigo de salida: 0

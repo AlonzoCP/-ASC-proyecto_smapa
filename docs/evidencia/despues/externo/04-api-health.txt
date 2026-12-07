@@ -1,0 +1,34 @@
+# Fecha:   2026-12-07T20:46:42+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: curl -sS -i --max-time 10 -L http://smapa-web.duckdns.org/api/health
+
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Mon, 07 Dec 2026 20:46:42 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://smapa-web.duckdns.org/api/health
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Cross-Origin-Opener-Policy: same-origin
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.seeklogo.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+HTTP/2 200 
+server: nginx
+content-type: application/json
+cache-control: no-cache, private
+date: Mon, 07 Dec 2026 20:46:42 GMT
+vary: Origin
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+cross-origin-opener-policy: same-origin
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.seeklogo.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+{"status":"ok","node":"bb9416a532f9","db":"up"}
+# Codigo de salida: 0

@@ -1,0 +1,50 @@
+# Fecha:   2026-12-07T14:35:37+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: aws ec2 describe-route-tables --route-table-ids rtb-091d3f76d115609d0 rtb-01fe89f43794fe925 --query RouteTables\[\].\{Nombre:Tags\[\?Key==\`Name\`\]\|\[0\].Value\,Rutas:Routes\,Subredes:Associations\[\].SubnetId\}
+
+[
+    {
+        "Nombre": "equipo-2-smapa-rutas-privada",
+        "Rutas": [
+            {
+                "DestinationCidrBlock": "172.31.0.0/16",
+                "GatewayId": "local",
+                "Origin": "CreateRouteTable",
+                "State": "active"
+            },
+            {
+                "DestinationCidrBlock": "0.0.0.0/0",
+                "InstanceId": "i-058c5ff2fa27a5e9d",
+                "InstanceOwnerId": "960589047484",
+                "NetworkInterfaceId": "eni-085f270ca6a82b8c1",
+                "Origin": "CreateRoute",
+                "State": "active"
+            }
+        ],
+        "Subredes": [
+            "subnet-065d0c4100faadca5"
+        ]
+    },
+    {
+        "Nombre": "equipo-2-smapa-rutas-publica",
+        "Rutas": [
+            {
+                "DestinationCidrBlock": "172.31.0.0/16",
+                "GatewayId": "local",
+                "Origin": "CreateRouteTable",
+                "State": "active"
+            },
+            {
+                "DestinationCidrBlock": "0.0.0.0/0",
+                "GatewayId": "igw-0e338760492b46297",
+                "Origin": "CreateRoute",
+                "State": "active"
+            }
+        ],
+        "Subredes": [
+            "subnet-0feda942a07df9f01"
+        ]
+    }
+]
+
+# Codigo de salida: 0

@@ -1,0 +1,35 @@
+# Fecha:   2026-12-07T20:36:23+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy image --quiet --scanners vuln --severity HIGH\,CRITICAL --no-progress smapa/reclamos:1.2
+
+
+Report Summary
+
+┌─────────────────────────────────────────────┬─────────────────┬─────────────────┐
+│                   Target                    │      Type       │ Vulnerabilities │
+├─────────────────────────────────────────────┼─────────────────┼─────────────────┤
+│ smapa/reclamos:1.2 (alpine 3.24.4)          │     alpine      │        0        │
+├─────────────────────────────────────────────┼─────────────────┼─────────────────┤
+│ var/www/html/vendor/composer/installed.json │ composer-vendor │        2        │
+└─────────────────────────────────────────────┴─────────────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+var/www/html/vendor/composer/installed.json (composer-vendor)
+=============================================================
+Total: 2 (HIGH: 2, CRITICAL: 0)
+
+┌───────────────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────┬──────────────────────────────────────────────────────────┐
+│      Library      │  Vulnerability  │ Severity │ Status │ Installed Version │  Fixed Version   │                          Title                           │
+├───────────────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────┼──────────────────────────────────────────────────────────┤
+│ laravel/framework │ CVE-2026-142610 │ HIGH     │ fixed  │ v12.69.2          │ 12.74.0, 13.44.1 │ Laravel: Numeric validation can exhaust resources via    │
+│                   │                 │          │        │                   │                  │ extreme exponent input                                   │
+│                   │                 │          │        │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-142610              │
+│                   ├─────────────────┤          │        │                   ├──────────────────┼──────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-142612 │          │        │                   │ 13.38.0, 12.74.0 │ Laravel: Denial of service via crafted JSON request body │
+│                   │                 │          │        │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-142612              │
+└───────────────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────┴──────────────────────────────────────────────────────────┘
+
+# Codigo de salida: 0

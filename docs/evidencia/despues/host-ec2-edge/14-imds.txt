@@ -1,0 +1,9 @@
+# Fecha:   2026-12-07T20:33:54+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c curl\ -s\ -o\ /dev/null\ -w\ \"IMDSv1\ \(sin\ token\):\ HTTP\ %\{http_code\}\\n\"\ --max-time\ 3\ http://169.254.169.254/latest/meta-data/\;\ T=\$\(curl\ -s\ -X\ PUT\ --max-time\ 3\ -H\ \"X-aws-ec2-metadata-token-ttl-seconds:\ 60\"\ http://169.254.169.254/latest/api/token\)\;\ curl\ -s\ -o\ /dev/null\ -w\ \"IMDSv2\ \(con\ token\):\ HTTP\ %\{http_code\}\\n\"\ --max-time\ 3\ -H\ \"X-aws-ec2-metadata-token:\ \$T\"\ http://169.254.169.254/latest/meta-data/\;\ echo\ -n\ \"Rol\ de\ la\ instancia:\ \"\;\ curl\ -s\ --max-time\ 3\ -H\ \"X-aws-ec2-metadata-token:\ \$T\"\ http://169.254.169.254/latest/meta-data/iam/info\ \|\ grep\ -o\ \"instance-profile/\[\^\\\"\]\*\"\ \|\|\ echo\ \"\(sin\ rol\)\"
+
+IMDSv1 (sin token): HTTP 401
+IMDSv2 (con token): HTTP 200
+Rol de la instancia: instance-profile/equipo-2-smapa-ec2
+
+# Codigo de salida: 0

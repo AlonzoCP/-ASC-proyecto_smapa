@@ -1,0 +1,11 @@
+# Fecha:   2026-12-07T20:34:02+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c for\ f\ in\ /root/.ssh/authorized_keys\ /home/\*/.ssh/authorized_keys\;\ do\ \[\ -f\ \"\$f\"\ \]\ \&\&\ \{\ echo\ \"==\ \$f\"\;\ awk\ \"\{print\ \\\$1\,\ \\\$NF\}\"\ \"\$f\"\;\ \}\;\ done
+
+== /root/.ssh/authorized_keys
+no-port-forwarding,no-agent-forwarding,no-X11-forwarding,command="echo equipo-2-smapa-cristobal
+== /home/ubuntu/.ssh/authorized_keys
+ssh-ed25519 equipo-2-smapa-cristobal
+ssh-ed25519 alonso-smapa
+
+# Codigo de salida: 0

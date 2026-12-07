@@ -4,9 +4,8 @@ La Unidad 3 se evalúa comparando el estado **antes** y **después** de cada med
 
 ```text
 docs/evidencia/
-├── entorno/    restricciones de la cuenta AWS (región, cuotas, permisos)
-├── antes/      línea base: la solución de la Unidad 2 en AWS, sin endurecer
-└── despues/    el mismo estado medido después de aplicar las medidas
+├── antes/      línea base: la solución de la Unidad 2 en AWS, sin endurecer (07-12-2026, 11:30–12:45)
+└── despues/    el mismo estado medido después de aplicar las medidas (07-12-2026, 17:30–17:55)
 ```
 
 ## Cómo se captura
@@ -19,7 +18,7 @@ Con un solo script, `scripts/evidencia/capturar.sh <antes|despues> <ámbito>`, p
 | `host` | Cada instancia, con `sudo` | Lynis, `sshd -T`, puertos, servicios, UFW, DOCKER-USER, fail2ban, actualizaciones, IMDS y seguridad de cada contenedor |
 | `imagenes` | Cada instancia, con `sudo` | Trivy (HIGH y CRITICAL) sobre las imágenes en ejecución, con un resumen |
 | `interno` | EC2-Edge | nmap hacia la IP de EC2-Core (solo esa IP) |
-| `externo` | PC del equipo | nmap, cabeceras HTTP/HTTPS, `/api/health`, login genérico y testssl.sh |
+| `externo` | CloudShell (con `nmap` y `bind-utils`) | nmap, cabeceras HTTP/HTTPS, `/api/health`, login genérico y testssl.sh |
 | `gitleaks` | Raíz del repositorio | gitleaks sobre todo el historial |
 
 Trivy (0.77.0) y gitleaks (8.30.1) se descargan de sus publicaciones oficiales en GitHub y se verifican con su archivo de checksums SHA-256; testssl.sh se clona en la etiqueta v3.2.5. Cada ejecución deja un `.tar.gz` en la carpeta personal para descargarlo y copiarlo aquí.
@@ -39,6 +38,8 @@ Trivy (0.77.0) y gitleaks (8.30.1) se descargan de sus publicaciones oficiales e
 4. Los escaneos (nmap, testssl) solo se ejecutan contra las IPs del equipo 2.
 5. **Nunca** se guardan aquí contraseñas, tokens, llaves privadas ni el contenido de `.env`.
 
-## Pendiente
+## Resultados
 
-- `antes/gitleaks-antes.json` (resultado vacío: sin secretos en el historial) no registra el comando ni la versión de gitleaks con que se generó. Conviene repetirlo con la función `ev` (el historial anterior a la Unidad 3 no cambió, así que el resultado es equivalente) y guardar el comando junto al resultado.
+El análisis y la tabla comparativa están en [`docs/seguridad-u3.md`](../seguridad-u3.md), sección 5. `despues/s3/` no tiene equivalente en `antes/` porque en la línea base no había respaldos fuera del host; lo generó `scripts/ops/respaldos-s3.sh restaurar-prueba`.
+
+`antes/gitleaks-antes.json` es el resultado inicial (vacío) de la Unidad 3; no registra el comando ni la versión, por eso se repitió con `capturar.sh antes gitleaks` (`antes/gitleaks/`).

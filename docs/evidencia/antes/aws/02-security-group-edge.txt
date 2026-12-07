@@ -1,0 +1,64 @@
+# Fecha:   2026-12-07T14:35:35+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: aws ec2 describe-security-groups --group-ids sg-088f23b1e90366fbb --query SecurityGroups\[0\].\{Nombre:GroupName\,Entrada:IpPermissions\,Salida:IpPermissionsEgress\}
+
+{
+    "Nombre": "equipo-2-smapa-sg-edge",
+    "Entrada": [
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "HTTP",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "-1",
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "Todo-desde-las-subredes-del-equipo-incluye-NAT",
+                    "CidrIp": "172.31.100.0/23"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "SSH-linea-base",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ],
+    "Salida": [
+        {
+            "IpProtocol": "-1",
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ]
+}
+
+# Codigo de salida: 0

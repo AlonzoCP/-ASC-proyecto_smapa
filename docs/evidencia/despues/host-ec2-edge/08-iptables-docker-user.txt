@@ -1,0 +1,11 @@
+# Fecha:   2026-12-07T20:33:53+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: iptables -L DOCKER-USER -v -n --line-numbers
+
+Chain DOCKER-USER (1 references)
+num   pkts bytes target     prot opt in     out     source               destination         
+1     109K 1290M SMAPA-ENTRADA  0    --  ens5   *       0.0.0.0/0            0.0.0.0/0           
+2    77050 1272M ACCEPT     0    --  *      *       0.0.0.0/0            172.31.101.0/24      ctstate RELATED,ESTABLISHED
+3    27603 1951K ACCEPT     0    --  *      ens5    172.31.101.0/24      0.0.0.0/0           
+
+# Codigo de salida: 0

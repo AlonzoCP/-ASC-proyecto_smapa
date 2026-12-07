@@ -1,0 +1,18 @@
+# Fecha:   2026-12-07T20:52:02+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy image --quiet --scanners vuln --severity HIGH\,CRITICAL --no-progress smapa/gateway:1.4
+
+
+Report Summary
+
+┌───────────────────────────────────┬────────┬─────────────────┐
+│              Target               │  Type  │ Vulnerabilities │
+├───────────────────────────────────┼────────┼─────────────────┤
+│ smapa/gateway:1.4 (alpine 3.21.3) │ alpine │        0        │
+└───────────────────────────────────┴────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+# Codigo de salida: 0

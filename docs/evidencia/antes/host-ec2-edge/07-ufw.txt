@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T14:34:56+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c command\ -v\ ufw\ \>/dev/null\ \&\&\ ufw\ status\ verbose\ \|\|\ echo\ \"ufw\ no\ instalado\"
+
+Status: inactive
+
+# Codigo de salida: 0

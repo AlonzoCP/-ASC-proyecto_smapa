@@ -1,0 +1,200 @@
+# Fecha:   2026-12-07T20:39:05+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: aws ec2 describe-security-groups --group-ids sg-088f23b1e90366fbb --query SecurityGroups\[0\].\{Nombre:GroupName\,Entrada:IpPermissions\,Salida:IpPermissionsEgress\}
+
+{
+    "Nombre": "equipo-2-smapa-sg-edge",
+    "Entrada": [
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "NAT: Core sale a Internet (HTTP)",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [
+                {
+                    "Description": "HTTP publico (redirige a HTTPS)",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "SSH administracion",
+                    "CidrIp": "179.60.70.167/32"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 3100,
+            "ToPort": 3100,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Logs de Core hacia Loki",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "NAT: Core sale a Internet (HTTPS)",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [
+                {
+                    "Description": "HTTPS publico",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ],
+    "Salida": [
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "Paquetes - imagenes - Lets Encrypt - NAT",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 8000,
+            "ToPort": 8000,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Gateway y monitoreo hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Bastion hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 9105,
+            "ToPort": 9105,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Gateway y monitoreo hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 9001,
+            "ToPort": 9006,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Gateway y monitoreo hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 9104,
+            "ToPort": 9104,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Gateway y monitoreo hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "UserIdGroupPairs": [],
+            "IpRanges": [
+                {
+                    "Description": "Paquetes - imagenes - S3 - Telegram - NAT",
+                    "CidrIp": "0.0.0.0/0"
+                }
+            ],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        },
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 12345,
+            "ToPort": 12345,
+            "UserIdGroupPairs": [
+                {
+                    "Description": "Gateway y monitoreo hacia Core",
+                    "UserId": "960589047484",
+                    "GroupId": "sg-0be02961fe9f30c26"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ]
+}
+
+# Codigo de salida: 0

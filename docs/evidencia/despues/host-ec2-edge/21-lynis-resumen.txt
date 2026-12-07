@@ -1,0 +1,47 @@
+# Fecha:   2026-12-07T20:34:48+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c R=/var/log/lynis-report.dat\;\ grep\ -m1\ \"\^hardening_index\"\ \$R\;\ echo\ \"advertencias=\$\(grep\ -c\ \"\^warning\\\[\\\]\"\ \$R\)\"\;\ echo\ \"sugerencias=\$\(grep\ -c\ \"\^suggestion\\\[\\\]\"\ \$R\)\"\;\ echo\;\ echo\ \"Advertencias:\"\;\ grep\ \"\^warning\\\[\\\]\"\ \$R\ \|\ cut\ -d\"\|\"\ -f1\,2\;\ echo\;\ echo\ \"Sugerencias\ \(prueba\):\"\;\ grep\ \"\^suggestion\\\[\\\]\"\ \$R\ \|\ cut\ -d\"\|\"\ -f1\ \|\ sort\ \|\ uniq\ -c
+
+hardening_index=68
+advertencias=1
+sugerencias=42
+
+Advertencias:
+warning[]=PKGS-7392|Found one or more vulnerable packages.
+
+Sugerencias (prueba):
+      1 suggestion[]=ACCT-9622
+      1 suggestion[]=ACCT-9626
+      1 suggestion[]=ACCT-9628
+      1 suggestion[]=AUTH-9230
+      1 suggestion[]=AUTH-9262
+      1 suggestion[]=AUTH-9284
+      2 suggestion[]=AUTH-9286
+      1 suggestion[]=AUTH-9328
+      1 suggestion[]=BANN-7126
+      1 suggestion[]=BANN-7130
+      1 suggestion[]=BOOT-5122
+      1 suggestion[]=BOOT-5264
+      1 suggestion[]=DEB-0280
+      1 suggestion[]=DEB-0810
+      1 suggestion[]=DEB-0880
+      3 suggestion[]=FILE-6310
+      1 suggestion[]=FILE-7524
+      1 suggestion[]=FINT-4350
+      1 suggestion[]=FIRE-4513
+      1 suggestion[]=HRDN-7230
+      1 suggestion[]=KRNL-5820
+      1 suggestion[]=KRNL-6000
+      1 suggestion[]=LOGG-2154
+      1 suggestion[]=LYNIS
+      1 suggestion[]=NAME-4028
+      1 suggestion[]=NAME-4404
+      4 suggestion[]=NETW-3200
+      1 suggestion[]=PKGS-7370
+      1 suggestion[]=PKGS-7392
+      1 suggestion[]=PKGS-7394
+      4 suggestion[]=SSH-7408
+      1 suggestion[]=TOOL-5002
+      1 suggestion[]=USB-1000
+
+# Codigo de salida: 0

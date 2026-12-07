@@ -1,0 +1,42 @@
+# Fecha:   2026-12-07T14:34:57+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: iptables -S
+
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-N DOCKER
+-N DOCKER-BRIDGE
+-N DOCKER-CT
+-N DOCKER-FORWARD
+-N DOCKER-INTERNAL
+-N DOCKER-USER
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-FORWARD
+-A DOCKER -d 172.29.20.3/32 ! -i br-3abd8e87d6f6 -o br-3abd8e87d6f6 -p tcp -m tcp --dport 9090 -j ACCEPT
+-A DOCKER -d 172.29.40.9/32 ! -i br-31c195e5ee63 -o br-31c195e5ee63 -p tcp -m tcp --dport 3000 -j ACCEPT
+-A DOCKER -d 172.29.20.4/32 ! -i br-3abd8e87d6f6 -o br-3abd8e87d6f6 -p tcp -m tcp --dport 8080 -j ACCEPT
+-A DOCKER -d 172.29.40.2/32 ! -i br-31c195e5ee63 -o br-31c195e5ee63 -p tcp -m tcp --dport 3100 -j ACCEPT
+-A DOCKER ! -i docker0 -o docker0 -j DROP
+-A DOCKER ! -i br-a90eeb82f8fd -o br-a90eeb82f8fd -j DROP
+-A DOCKER ! -i br-3abd8e87d6f6 -o br-3abd8e87d6f6 -j DROP
+-A DOCKER ! -i br-31c195e5ee63 -o br-31c195e5ee63 -j DROP
+-A DOCKER-BRIDGE -o docker0 -j DOCKER
+-A DOCKER-BRIDGE -o br-a90eeb82f8fd -j DOCKER
+-A DOCKER-BRIDGE -o br-3abd8e87d6f6 -j DOCKER
+-A DOCKER-BRIDGE -o br-31c195e5ee63 -j DOCKER
+-A DOCKER-CT -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-CT -o br-a90eeb82f8fd -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-CT -o br-3abd8e87d6f6 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-CT -o br-31c195e5ee63 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-FORWARD -j DOCKER-CT
+-A DOCKER-FORWARD -j DOCKER-INTERNAL
+-A DOCKER-FORWARD -j DOCKER-BRIDGE
+-A DOCKER-FORWARD -i docker0 -j ACCEPT
+-A DOCKER-FORWARD -i br-a90eeb82f8fd -j ACCEPT
+-A DOCKER-FORWARD -i br-3abd8e87d6f6 -j ACCEPT
+-A DOCKER-FORWARD -i br-31c195e5ee63 -j ACCEPT
+-A DOCKER-USER -d 172.31.101.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-USER -s 172.31.101.0/24 -o ens5 -j ACCEPT
+
+# Codigo de salida: 0

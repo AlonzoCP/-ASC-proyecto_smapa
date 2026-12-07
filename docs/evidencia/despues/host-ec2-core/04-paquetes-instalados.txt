@@ -1,0 +1,8 @@
+# Fecha:   2026-12-07T20:34:02+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c dpkg\ -l\ \|\ grep\ -c\ \"\^ii\"\;\ echo\ \"paquetes\ instalados\ \(total\)\"
+
+663
+paquetes instalados (total)
+
+# Codigo de salida: 0

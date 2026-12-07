@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T14:36:42+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy --version
+
+Version: 0.77.0
+
+# Codigo de salida: 0

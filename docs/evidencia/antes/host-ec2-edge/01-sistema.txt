@@ -1,0 +1,27 @@
+# Fecha:   2026-12-07T14:34:56+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c hostnamectl\;\ echo\;\ uname\ -r\;\ echo\;\ cat\ /etc/os-release\ \|\ head\ -4
+
+ Static hostname: ec2-edge
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: ec294793aa77264b8f927d55f5460d66
+         Boot ID: c1459af63aaa4200b096bcabefce05a6
+  Virtualization: amazon
+Operating System: Ubuntu 24.04.5 LTS
+          Kernel: Linux 7.0.0-1021-aws
+    Architecture: x86-64
+ Hardware Vendor: Amazon EC2
+  Hardware Model: t3.medium
+Firmware Version: 1.0
+   Firmware Date: Mon 2017-10-16
+    Firmware Age: 9y 1month 3w
+
+7.0.0-1021-aws
+
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+
+# Codigo de salida: 0

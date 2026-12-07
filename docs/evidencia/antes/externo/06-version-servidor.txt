@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T15:37:11+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: bash -c curl\ -sS\ -I\ --max-time\ 10\ -L\ http://32.201.244.8/\ \|\ grep\ -iE\ \'\^\(server\|x-powered-by\):\'\ \|\|\ echo\ \'No\ revela\ Server\ ni\ X-Powered-By\'
+
+Server: nginx
+
+# Codigo de salida: 0

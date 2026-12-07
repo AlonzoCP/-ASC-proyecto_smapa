@@ -1,0 +1,26 @@
+# Fecha:   2026-12-07T20:34:02+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: iptables -t nat -S
+
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N DOCKER
+-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER
+-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER
+-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE
+-A POSTROUTING -s 172.29.20.0/24 ! -o br-769591e3fe2d -j MASQUERADE
+-A POSTROUTING -s 172.29.40.0/24 ! -o br-1f4d91c76809 -j MASQUERADE
+-A DOCKER -d 172.31.101.10/32 ! -i br-1f4d91c76809 -p tcp -m tcp --dport 12345 -j DNAT --to-destination 172.29.40.4:12345
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 8000 -j DNAT --to-destination 172.29.20.2:8000
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9001 -j DNAT --to-destination 172.29.20.3:9000
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9002 -j DNAT --to-destination 172.29.20.4:9000
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9003 -j DNAT --to-destination 172.29.20.5:9000
+-A DOCKER -d 172.31.101.10/32 ! -i br-1f4d91c76809 -p tcp -m tcp --dport 9104 -j DNAT --to-destination 172.29.40.3:9104
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9005 -j DNAT --to-destination 172.29.20.6:9000
+-A DOCKER -d 172.31.101.10/32 ! -i br-1f4d91c76809 -p tcp -m tcp --dport 9105 -j DNAT --to-destination 172.29.40.5:9104
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9004 -j DNAT --to-destination 172.29.20.7:9000
+-A DOCKER -d 172.31.101.10/32 ! -i br-769591e3fe2d -p tcp -m tcp --dport 9006 -j DNAT --to-destination 172.29.20.8:9000
+
+# Codigo de salida: 0

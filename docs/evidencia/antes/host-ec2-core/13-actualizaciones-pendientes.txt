@@ -1,0 +1,8 @@
+# Fecha:   2026-12-07T14:35:16+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c apt-get\ -s\ upgrade\ 2\>/dev/null\ \|\ grep\ -c\ \"\^Inst\"\;\ echo\ \"paquetes\ con\ actualizacion\ pendiente\"
+
+7
+paquetes con actualizacion pendiente
+
+# Codigo de salida: 0

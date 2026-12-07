@@ -1,0 +1,16 @@
+# Fecha:   2026-12-07T20:33:54+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: docker ps --format table\ \{\{.Names\}\}\\t\{\{.Image\}\}\\t\{\{.Status\}\}\\t\{\{.Ports\}\}
+
+NAMES                         IMAGE                                   STATUS                    PORTS
+smapa-edge-gateway-1          c8a889fede90                            Up 19 minutes (healthy)   80/tcp, 8081/tcp, 0.0.0.0:80->8080/tcp, [::]:80->8080/tcp, 0.0.0.0:443->8443/tcp, [::]:443->8443/tcp
+smapa-edge-frontend-1         1984dc31259d                            Up 19 minutes (healthy)   80/tcp, 8080/tcp
+smapa-edge-nginx-exporter-1   nginx/nginx-prometheus-exporter:1.5.1   Up 23 minutes             
+smapa-edge-alertmanager-1     prom/alertmanager:v0.33.1               Up 19 minutes (healthy)   9093/tcp
+smapa-edge-alloy-1            grafana/alloy:v1.20.1                   Up 23 minutes             
+smapa-edge-prometheus-1       prom/prometheus:v3.13.4                 Up 19 minutes (healthy)   127.0.0.1:9090->9090/tcp
+smapa-edge-blackbox-1         prom/blackbox-exporter:v0.28.0          Up 23 minutes (healthy)   9115/tcp
+smapa-edge-grafana-1          grafana/grafana:13.2.3                  Up 23 minutes (healthy)   127.0.0.1:3000->3000/tcp
+smapa-edge-loki-1             grafana/loki:3.7.6                      Up 23 minutes             172.31.100.10:3100->3100/tcp
+
+# Codigo de salida: 0

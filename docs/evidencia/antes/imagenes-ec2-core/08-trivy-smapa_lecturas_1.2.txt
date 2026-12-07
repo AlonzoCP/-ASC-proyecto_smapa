@@ -1,0 +1,107 @@
+# Fecha:   2026-12-07T14:37:57+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy image --quiet --scanners vuln --severity HIGH\,CRITICAL --no-progress smapa/lecturas:1.2
+
+
+Report Summary
+
+┌─────────────────────────────────────────────┬─────────────────┬─────────────────┐
+│                   Target                    │      Type       │ Vulnerabilities │
+├─────────────────────────────────────────────┼─────────────────┼─────────────────┤
+│ smapa/lecturas:1.2 (alpine 3.24.4)          │     alpine      │       16        │
+├─────────────────────────────────────────────┼─────────────────┼─────────────────┤
+│ var/www/html/vendor/composer/installed.json │ composer-vendor │        2        │
+└─────────────────────────────────────────────┴─────────────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+smapa/lecturas:1.2 (alpine 3.24.4)
+==================================
+Total: 16 (HIGH: 16, CRITICAL: 0)
+
+┌───────────────┬─────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│    Library    │  Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │
+├───────────────┼─────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ busybox       │ CVE-2026-140044 │ HIGH     │ fixed  │ 1.37.0-r31        │ 1.37.0-r32    │ busybox: BusyBox: Information disclosure via unconfigured    │
+│               │                 │          │        │                   │               │ HTTP daemon document root                                    │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-140044                  │
+├───────────────┤                 │          │        │                   │               │                                                              │
+│ busybox-binsh │                 │          │        │                   │               │                                                              │
+│               │                 │          │        │                   │               │                                                              │
+│               │                 │          │        │                   │               │                                                              │
+├───────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libcrypto3    │ CVE-2026-107494 │          │        │ 3.5.9-r1          │ 3.5.10-r0     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│               │                 │          │        │                   │               │ queueing                                                     │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│               ├─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-124709 │          │        │                   │ 3.5.9-r2      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│               │                 │          │        │                   │               │ stream handling...                                           │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├───────────────┼─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3       │ CVE-2026-107494 │          │        │                   │ 3.5.10-r0     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│               │                 │          │        │                   │               │ queueing                                                     │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│               ├─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-124709 │          │        │                   │ 3.5.9-r2      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│               │                 │          │        │                   │               │ stream handling...                                           │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├───────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libxml2       │ CVE-2026-11979  │          │        │ 2.13.9-r2         │ 2.13.9-r5     │ libxml2: libxml2: Arbitrary code execution in xmlcatalog     │
+│               │                 │          │        │                   │               │ utility via buffer overflow                                  │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-11979                   │
+│               ├─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86138  │          │        │                   │ 2.13.9-r4     │ libxml2: libxml2: Arbitrary code execution via heap-based    │
+│               │                 │          │        │                   │               │ buffer overflow                                              │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86138                   │
+│               ├─────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86139  │          │        │                   │               │ libxml2: libxml2: Integer overflow in xmlURIEscapeStr may    │
+│               │                 │          │        │                   │               │ lead to arbitrary code execution...                          │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86139                   │
+│               ├─────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86140  │          │        │                   │               │ libxml2: libxml2: Arbitrary code execution via stack-based   │
+│               │                 │          │        │                   │               │ buffer overflow in xmlSnprintfElements                       │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86140                   │
+│               ├─────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86142  │          │        │                   │               │ libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval  │
+│               │                 │          │        │                   │               │ due to xpointer length saturation...                         │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86142                   │
+│               ├─────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86143  │          │        │                   │               │ libxml2: libxml2: Data integrity issues due to integer       │
+│               │                 │          │        │                   │               │ overflow in write callbacks...                               │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86143                   │
+│               ├─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-86144  │          │        │                   │ 2.13.9-r3     │ libxml2: libxml2: Information disclosure, SSRF, or denial of │
+│               │                 │          │        │                   │               │ service due to improper...                                   │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-86144                   │
+├───────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ openssl       │ CVE-2026-107494 │          │        │ 3.5.9-r1          │ 3.5.10-r0     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│               │                 │          │        │                   │               │ queueing                                                     │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│               ├─────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│               │ CVE-2026-124709 │          │        │                   │ 3.5.9-r2      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│               │                 │          │        │                   │               │ stream handling...                                           │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├───────────────┼─────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ ssl_client    │ CVE-2026-140044 │          │        │ 1.37.0-r31        │ 1.37.0-r32    │ busybox: BusyBox: Information disclosure via unconfigured    │
+│               │                 │          │        │                   │               │ HTTP daemon document root                                    │
+│               │                 │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-140044                  │
+└───────────────┴─────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
+
+var/www/html/vendor/composer/installed.json (composer-vendor)
+=============================================================
+Total: 2 (HIGH: 2, CRITICAL: 0)
+
+┌───────────────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────┬──────────────────────────────────────────────────────────┐
+│      Library      │  Vulnerability  │ Severity │ Status │ Installed Version │  Fixed Version   │                          Title                           │
+├───────────────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────┼──────────────────────────────────────────────────────────┤
+│ laravel/framework │ CVE-2026-142610 │ HIGH     │ fixed  │ v12.69.2          │ 12.74.0, 13.44.1 │ Laravel: Numeric validation can exhaust resources via    │
+│                   │                 │          │        │                   │                  │ extreme exponent input                                   │
+│                   │                 │          │        │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-142610              │
+│                   ├─────────────────┤          │        │                   ├──────────────────┼──────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-142612 │          │        │                   │ 13.38.0, 12.74.0 │ Laravel: Denial of service via crafted JSON request body │
+│                   │                 │          │        │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-142612              │
+└───────────────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────┴──────────────────────────────────────────────────────────┘
+
+# Codigo de salida: 0

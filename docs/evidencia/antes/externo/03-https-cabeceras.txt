@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T15:37:01+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: curl -sS -I --max-time 10 https://32.201.244.8/
+
+curl: (28) Connection timed out after 10002 milliseconds
+
+# Codigo de salida: 28

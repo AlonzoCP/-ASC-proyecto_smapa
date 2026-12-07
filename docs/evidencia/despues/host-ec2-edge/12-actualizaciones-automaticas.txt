@@ -1,0 +1,15 @@
+# Fecha:   2026-12-07T20:33:53+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c dpkg\ -s\ unattended-upgrades\ 2\>/dev/null\ \|\ grep\ -E\ \"\^\(Status\|Version\)\"\;\ echo\;\ cat\ /etc/apt/apt.conf.d/20auto-upgrades\ 2\>/dev/null\;\ echo\;\ systemctl\ is-enabled\ unattended-upgrades\ 2\>\&1
+
+Status: install ok installed
+Version: 2.9.1+nmu4ubuntu1
+
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+
+enabled
+
+# Codigo de salida: 0

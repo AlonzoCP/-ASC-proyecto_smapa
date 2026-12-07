@@ -1,0 +1,45 @@
+# Fecha:   2026-12-07T14:35:16+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: iptables -S
+
+-P INPUT ACCEPT
+-P FORWARD DROP
+-P OUTPUT ACCEPT
+-N DOCKER
+-N DOCKER-BRIDGE
+-N DOCKER-CT
+-N DOCKER-FORWARD
+-N DOCKER-INTERNAL
+-N DOCKER-USER
+-A FORWARD -j DOCKER-USER
+-A FORWARD -j DOCKER-FORWARD
+-A DOCKER -d 172.29.20.8/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.20.7/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.40.5/32 ! -i br-1f4d91c76809 -o br-1f4d91c76809 -p tcp -m tcp --dport 9104 -j ACCEPT
+-A DOCKER -d 172.29.40.4/32 ! -i br-1f4d91c76809 -o br-1f4d91c76809 -p tcp -m tcp --dport 9104 -j ACCEPT
+-A DOCKER -d 172.29.20.6/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.20.5/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.20.4/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.20.3/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 9000 -j ACCEPT
+-A DOCKER -d 172.29.20.2/32 ! -i br-769591e3fe2d -o br-769591e3fe2d -p tcp -m tcp --dport 8000 -j ACCEPT
+-A DOCKER -d 172.29.40.2/32 ! -i br-1f4d91c76809 -o br-1f4d91c76809 -p tcp -m tcp --dport 12345 -j ACCEPT
+-A DOCKER ! -i docker0 -o docker0 -j DROP
+-A DOCKER ! -i br-769591e3fe2d -o br-769591e3fe2d -j DROP
+-A DOCKER ! -i br-1f4d91c76809 -o br-1f4d91c76809 -j DROP
+-A DOCKER-BRIDGE -o docker0 -j DOCKER
+-A DOCKER-BRIDGE -o br-769591e3fe2d -j DOCKER
+-A DOCKER-BRIDGE -o br-1f4d91c76809 -j DOCKER
+-A DOCKER-CT -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-CT -o br-769591e3fe2d -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-CT -o br-1f4d91c76809 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A DOCKER-FORWARD -j DOCKER-CT
+-A DOCKER-FORWARD -j DOCKER-INTERNAL
+-A DOCKER-FORWARD -j DOCKER-BRIDGE
+-A DOCKER-FORWARD -i docker0 -j ACCEPT
+-A DOCKER-FORWARD -i br-6d6e299398ac -o br-6d6e299398ac -j ACCEPT
+-A DOCKER-FORWARD -i br-769591e3fe2d -j ACCEPT
+-A DOCKER-FORWARD -i br-1f4d91c76809 -j ACCEPT
+-A DOCKER-INTERNAL ! -s 172.29.30.0/24 -o br-6d6e299398ac -j DROP
+-A DOCKER-INTERNAL ! -d 172.29.30.0/24 -i br-6d6e299398ac -j DROP
+
+# Codigo de salida: 0

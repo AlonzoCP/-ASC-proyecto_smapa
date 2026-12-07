@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T20:41:04+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: /home/cloudshell-user/.cache/smapa-herramientas/gitleaks-8.30.1/gitleaks version
+
+8.30.1
+
+# Codigo de salida: 0

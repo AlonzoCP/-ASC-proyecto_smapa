@@ -1,0 +1,8 @@
+# Fecha:   2026-12-07T20:46:43+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: bash -c curl\ -sS\ -I\ --max-time\ 10\ -L\ http://smapa-web.duckdns.org/\ \|\ grep\ -iE\ \'\^\(server\|x-powered-by\):\'\ \|\|\ echo\ \'No\ revela\ Server\ ni\ X-Powered-By\'
+
+Server: nginx
+server: nginx
+
+# Codigo de salida: 0

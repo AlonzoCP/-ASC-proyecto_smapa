@@ -1,0 +1,20 @@
+# Fecha:   2026-12-07T20:39:07+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: aws ec2 describe-subnets --subnet-ids subnet-0feda942a07df9f01 subnet-065d0c4100faadca5 --query Subnets\[\].\{Nombre:Tags\[\?Key==\`Name\`\]\|\[0\].Value\,CIDR:CidrBlock\,Zona:AvailabilityZone\,IPPublicaAutomatica:MapPublicIpOnLaunch\}
+
+[
+    {
+        "Nombre": "equipo-2-smapa-subred-privada",
+        "CIDR": "172.31.101.0/24",
+        "Zona": "us-east-1a",
+        "IPPublicaAutomatica": false
+    },
+    {
+        "Nombre": "equipo-2-smapa-subred-publica",
+        "CIDR": "172.31.100.0/24",
+        "Zona": "us-east-1a",
+        "IPPublicaAutomatica": false
+    }
+]
+
+# Codigo de salida: 0

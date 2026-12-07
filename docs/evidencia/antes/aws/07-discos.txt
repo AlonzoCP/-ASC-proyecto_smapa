@@ -1,0 +1,24 @@
+# Fecha:   2026-12-07T14:35:39+00:00
+# Equipo:  desconocido (cloudshell-user)
+# Comando: aws ec2 describe-volumes --filters Name=attachment.instance-id\,Values=i-058c5ff2fa27a5e9d\,i-0266bbdb08ea6e14c --query Volumes\[\].\{Id:VolumeId\,Instancia:Attachments\[0\].InstanceId\,GB:Size\,Tipo:VolumeType\,Cifrado:Encrypted\,Llave:KmsKeyId\}
+
+[
+    {
+        "Id": "vol-0327f1c3d6d88e46e",
+        "Instancia": "i-0266bbdb08ea6e14c",
+        "GB": 40,
+        "Tipo": "gp3",
+        "Cifrado": false,
+        "Llave": null
+    },
+    {
+        "Id": "vol-04f625f7d050d877a",
+        "Instancia": "i-058c5ff2fa27a5e9d",
+        "GB": 30,
+        "Tipo": "gp3",
+        "Cifrado": false,
+        "Llave": null
+    }
+]
+
+# Codigo de salida: 0

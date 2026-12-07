@@ -1,0 +1,9 @@
+# Fecha:   2026-12-07T20:41:04+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: /home/cloudshell-user/.cache/smapa-herramientas/gitleaks-8.30.1/gitleaks git --redact --no-banner --no-color -v .
+
+8:41PM INF 61 commits scanned.
+8:41PM INF scanned ~14760627 bytes (14.76 MB) in 6.72s
+8:41PM INF no leaks found
+
+# Codigo de salida: 0

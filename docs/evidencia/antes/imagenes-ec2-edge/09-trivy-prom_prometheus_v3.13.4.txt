@@ -1,0 +1,96 @@
+# Fecha:   2026-12-07T14:37:03+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: /root/.cache/smapa-herramientas/trivy-0.77.0/trivy image --quiet --scanners vuln --severity HIGH\,CRITICAL --no-progress prom/prometheus:v3.13.4
+
+
+Report Summary
+
+┌────────────────┬──────────┬─────────────────┐
+│     Target     │   Type   │ Vulnerabilities │
+├────────────────┼──────────┼─────────────────┤
+│ bin/prometheus │ gobinary │        7        │
+├────────────────┼──────────┼─────────────────┤
+│ bin/promtool   │ gobinary │        7        │
+└────────────────┴──────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+bin/prometheus (gobinary)
+=========================
+Total: 7 (HIGH: 7, CRITICAL: 0)
+
+┌────────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬───────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│        Library         │  Vulnerability  │ Severity │ Status │ Installed Version │                       Fixed Version                       │                            Title                             │
+├────────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ golang.org/x/net       │ CVE-2026-78661  │ HIGH     │ fixed  │ v0.57.0           │ 0.62.0                                                    │ golang.org/x/net/html: golang.org/x/net/html: Denial of      │
+│                        │                 │          │        │                   │                                                           │ Service via crafted HTML input                               │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78661                   │
+│                        ├─────────────────┤          │        │                   ├───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78669  │          │        │                   │ 0.60.0                                                    │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                        │                 │          │        │                   │                                                           │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                        │                 │          │        │                   │                                                           │ frames...                                                    │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+├────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ google.golang.org/grpc │ CVE-2026-84445  │          │        │ v1.83.1           │ 1.82.2, 1.83.2, 1.84.0-dev.0.20260825144003-d5a41119e0e3, │ google.golang.org/grpc: gRPC-Go: Denial of Service via       │
+│                        │                 │          │        │                   │ 1.85.0-dev.0.20260825072537-93e31b48545e                  │ malformed RPC requests                                       │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-84445                   │
+├────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ stdlib                 │ CVE-2026-111943 │          │        │ v1.26.8           │ 1.26.10, 1.27.3                                           │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
+│                        │                 │          │        │                   │                                                           │ via untrusted intermediate certificates                      │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-111943                  │
+│                        ├─────────────────┤          │        │                   ├───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78667  │          │        │                   │ 1.26.9, 1.27.2                                            │ net/http: golang: golang: Denial of Service via crafted HTTP │
+│                        │                 │          │        │                   │                                                           │ Range headers                                                │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78667                   │
+│                        ├─────────────────┤          │        │                   │                                                           ├──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78669  │          │        │                   │                                                           │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                        │                 │          │        │                   │                                                           │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                        │                 │          │        │                   │                                                           │ frames...                                                    │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+│                        ├─────────────────┤          │        │                   │                                                           ├──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-97031  │          │        │                   │                                                           │ crypto/tls: golang: crypto/tls: Denial of Service via        │
+│                        │                 │          │        │                   │                                                           │ multiple ECH outer extension references...                   │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-97031                   │
+└────────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴───────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────┘
+
+bin/promtool (gobinary)
+=======================
+Total: 7 (HIGH: 7, CRITICAL: 0)
+
+┌────────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬───────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│        Library         │  Vulnerability  │ Severity │ Status │ Installed Version │                       Fixed Version                       │                            Title                             │
+├────────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ golang.org/x/net       │ CVE-2026-78661  │ HIGH     │ fixed  │ v0.57.0           │ 0.62.0                                                    │ golang.org/x/net/html: golang.org/x/net/html: Denial of      │
+│                        │                 │          │        │                   │                                                           │ Service via crafted HTML input                               │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78661                   │
+│                        ├─────────────────┤          │        │                   ├───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78669  │          │        │                   │ 0.60.0                                                    │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                        │                 │          │        │                   │                                                           │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                        │                 │          │        │                   │                                                           │ frames...                                                    │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+├────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ google.golang.org/grpc │ CVE-2026-84445  │          │        │ v1.83.1           │ 1.82.2, 1.83.2, 1.84.0-dev.0.20260825144003-d5a41119e0e3, │ google.golang.org/grpc: gRPC-Go: Denial of Service via       │
+│                        │                 │          │        │                   │ 1.85.0-dev.0.20260825072537-93e31b48545e                  │ malformed RPC requests                                       │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-84445                   │
+├────────────────────────┼─────────────────┤          │        ├───────────────────┼───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ stdlib                 │ CVE-2026-111943 │          │        │ v1.26.8           │ 1.26.10, 1.27.3                                           │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
+│                        │                 │          │        │                   │                                                           │ via untrusted intermediate certificates                      │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-111943                  │
+│                        ├─────────────────┤          │        │                   ├───────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78667  │          │        │                   │ 1.26.9, 1.27.2                                            │ net/http: golang: golang: Denial of Service via crafted HTTP │
+│                        │                 │          │        │                   │                                                           │ Range headers                                                │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78667                   │
+│                        ├─────────────────┤          │        │                   │                                                           ├──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-78669  │          │        │                   │                                                           │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
+│                        │                 │          │        │                   │                                                           │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
+│                        │                 │          │        │                   │                                                           │ frames...                                                    │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
+│                        ├─────────────────┤          │        │                   │                                                           ├──────────────────────────────────────────────────────────────┤
+│                        │ CVE-2026-97031  │          │        │                   │                                                           │ crypto/tls: golang: crypto/tls: Denial of Service via        │
+│                        │                 │          │        │                   │                                                           │ multiple ECH outer extension references...                   │
+│                        │                 │          │        │                   │                                                           │ https://avd.aquasec.com/nvd/cve-2026-97031                   │
+└────────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴───────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────┘
+
+# Codigo de salida: 0

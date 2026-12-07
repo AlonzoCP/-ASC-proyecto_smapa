@@ -1,0 +1,20 @@
+# Fecha:   2026-12-07T14:37:12+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: bash -c $'for f in /home/ubuntu/evidencia/antes/imagenes-ec2-edge/*-trivy-*.txt; do case "$f" in *trivy-version*) continue;; esac\n      img=$(sed -n "s/^# Comando:.* --no-progress //p" "$f")\n      grep -oE "Total: [0-9]+ \\(HIGH: [0-9]+, CRITICAL: [0-9]+\\)" "$f" \\\n        | awk -v img="$img" "{gsub(/[^0-9 ]/,\\" \\"); t+=\\$1; h+=\\$2; c+=\\$3} END {printf \\"%-60s HIGH: %d  CRITICAL: %d\\\\n\\", img, h, c}"\n    done'
+
+ghcr.io/google/cadvisor:0.56.1                               HIGH: 88  CRITICAL: 4
+grafana/alloy:v1.20.1                                        HIGH: 13  CRITICAL: 0
+grafana/grafana:13.2.3                                       HIGH: 111  CRITICAL: 1
+grafana/loki:3.7.6                                           HIGH: 20  CRITICAL: 0
+nginx/nginx-prometheus-exporter:1.5.1                        HIGH: 44  CRITICAL: 1
+prom/alertmanager:v0.33.1                                    HIGH: 68  CRITICAL: 0
+prom/blackbox-exporter:v0.28.0                               HIGH: 46  CRITICAL: 2
+prom/prometheus:v3.13.4                                      HIGH: 14  CRITICAL: 0
+smapa/frontend:1.2                                           HIGH: 77  CRITICAL: 3
+smapa/gateway:1.2                                            HIGH: 77  CRITICAL: 3
+//p" "$f")
+      grep -oE "Total: [0-9]+ \(HIGH: [0-9]+, CRITICAL: [0-9]+\)" "$f" \
+        | awk -v img="$img" "{gsub(/[^0-9 ]/,\" \"); t+=\$1; h+=\$2; c+=\$3} END {printf \"%-60s HIGH: %d  CRITICAL: %d\\n\", img, h, c}"
+    done' HIGH: 0  CRITICAL: 0
+
+# Codigo de salida: 0

@@ -1,0 +1,106 @@
+# Fecha:   2026-12-07T20:34:53+00:00
+# Equipo:  ec2-edge (ubuntu)
+# Comando: sudo nmap -Pn -sS -sV -p- --open --min-rate 1000 --max-retries 1 -T4 172.31.101.10
+
+Starting Nmap 7.94SVN ( https://nmap.org ) at 2026-12-07 20:34 UTC
+Nmap scan report for ip-172-31-101-10.ec2.internal (172.31.101.10)
+Host is up (0.00035s latency).
+Not shown: 65524 filtered tcp ports (no-response)
+Some closed ports may be reported as filtered due to --defeat-rst-ratelimit
+PORT      STATE SERVICE     VERSION
+22/tcp    open  ssh         OpenSSH 9.6p1 Ubuntu 3ubuntu13.20 (Ubuntu Linux; protocol 2.0)
+8000/tcp  open  http-alt    uvicorn
+9001/tcp  open  tor-orport?
+9002/tcp  open  dynamid?
+9003/tcp  open  unknown
+9004/tcp  open  unknown
+9005/tcp  open  golem?
+9006/tcp  open  unknown
+9104/tcp  open  jetdirect?
+9105/tcp  open  jetdirect?
+12345/tcp open  netbus?
+2 services unrecognized despite returning data. If you know the service/version, please submit the following fingerprints at https://nmap.org/cgi-bin/submit.cgi?new-service :
+==============NEXT SERVICE FINGERPRINT (SUBMIT INDIVIDUALLY)==============
+SF-Port8000-TCP:V=7.94SVN%I=7%D=12/7%Time=6B1718C8%P=x86_64-pc-linux-gnu%r
+SF:(GenericLines,76,"HTTP/1\.1\x20400\x20Bad\x20Request\r\ncontent-type:\x
+SF:20text/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\nInvalid\x
+SF:20HTTP\x20request\x20received\.")%r(GetRequest,AD,"HTTP/1\.1\x20404\x20
+SF:Not\x20Found\r\ndate:\x20Mon,\x2007\x20Dec\x202026\x2020:36:24\x20GMT\r
+SF:\nserver:\x20uvicorn\r\ncontent-length:\x2022\r\ncontent-type:\x20appli
+SF:cation/json\r\nConnection:\x20close\r\n\r\n{\"detail\":\"Not\x20Found\"
+SF:}")%r(FourOhFourRequest,AD,"HTTP/1\.1\x20404\x20Not\x20Found\r\ndate:\x
+SF:20Mon,\x2007\x20Dec\x202026\x2020:36:29\x20GMT\r\nserver:\x20uvicorn\r\
+SF:ncontent-length:\x2022\r\ncontent-type:\x20application/json\r\nConnecti
+SF:on:\x20close\r\n\r\n{\"detail\":\"Not\x20Found\"}")%r(Socks5,76,"HTTP/1
+SF:\.1\x20400\x20Bad\x20Request\r\ncontent-type:\x20text/plain;\x20charset
+SF:=utf-8\r\nConnection:\x20close\r\n\r\nInvalid\x20HTTP\x20request\x20rec
+SF:eived\.")%r(Socks4,76,"HTTP/1\.1\x20400\x20Bad\x20Request\r\ncontent-ty
+SF:pe:\x20text/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\nInva
+SF:lid\x20HTTP\x20request\x20received\.")%r(HTTPOptions,AD,"HTTP/1\.1\x204
+SF:04\x20Not\x20Found\r\ndate:\x20Mon,\x2007\x20Dec\x202026\x2020:36:29\x2
+SF:0GMT\r\nserver:\x20uvicorn\r\ncontent-length:\x2022\r\ncontent-type:\x2
+SF:0application/json\r\nConnection:\x20close\r\n\r\n{\"detail\":\"Not\x20F
+SF:ound\"}")%r(RTSPRequest,76,"HTTP/1\.1\x20400\x20Bad\x20Request\r\nconte
+SF:nt-type:\x20text/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\
+SF:nInvalid\x20HTTP\x20request\x20received\.")%r(DNSVersionBindReqTCP,76,"
+SF:HTTP/1\.1\x20400\x20Bad\x20Request\r\ncontent-type:\x20text/plain;\x20c
+SF:harset=utf-8\r\nConnection:\x20close\r\n\r\nInvalid\x20HTTP\x20request\
+SF:x20received\.")%r(DNSStatusRequestTCP,76,"HTTP/1\.1\x20400\x20Bad\x20Re
+SF:quest\r\ncontent-type:\x20text/plain;\x20charset=utf-8\r\nConnection:\x
+SF:20close\r\n\r\nInvalid\x20HTTP\x20request\x20received\.")%r(SSLSessionR
+SF:eq,76,"HTTP/1\.1\x20400\x20Bad\x20Request\r\ncontent-type:\x20text/plai
+SF:n;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\nInvalid\x20HTTP\x20r
+SF:equest\x20received\.")%r(TerminalServerCookie,76,"HTTP/1\.1\x20400\x20B
+SF:ad\x20Request\r\ncontent-type:\x20text/plain;\x20charset=utf-8\r\nConne
+SF:ction:\x20close\r\n\r\nInvalid\x20HTTP\x20request\x20received\.");
+==============NEXT SERVICE FINGERPRINT (SUBMIT INDIVIDUALLY)==============
+SF-Port12345-TCP:V=7.94SVN%I=7%D=12/7%Time=6B1718D0%P=x86_64-pc-linux-gnu%
+SF:r(OfficeScan,A3,"HTTP/1\.1\x20400\x20Bad\x20Request:\x20missing\x20requ
+SF:ired\x20Host\x20header\r\nContent-Type:\x20text/plain;\x20charset=utf-8
+SF:\r\nConnection:\x20close\r\n\r\n400\x20Bad\x20Request:\x20missing\x20re
+SF:quired\x20Host\x20header")%r(GetRequest,4B9,"HTTP/1\.0\x20200\x20OK\r\n
+SF:Accept-Ranges:\x20bytes\r\nContent-Length:\x201069\r\nContent-Type:\x20
+SF:text/html;\x20charset=utf-8\r\nDate:\x20Mon,\x2007\x20Dec\x202026\x2020
+SF::36:37\x20GMT\r\n\r\n<!doctype\x20html>\n<html\x20lang=\"en\">\n\x20\x2
+SF:0<head>\n\x20\x20\x20\x20<meta\n\x20\x20\x20\x20\x20\x20http-equiv=\"Co
+SF:ntent-Security-Policy\"\n\x20\x20\x20\x20\x20\x20content=\"default-src\
+SF:x20'self';\x20style-src\x20'self'\x20'unsafe-inline';\x20img-src\x20'se
+SF:lf'\x20data:;\x20font-src\x20'self'\x20data:\"\n\x20\x20\x20\x20/>\n\n\
+SF:x20\x20\x20\x20<base\x20href=\"/\"\x20/>\n\x20\x20\x20\x20<meta\x20char
+SF:set=\"UTF-8\"\x20/>\n\x20\x20\x20\x20<meta\x20name=\"viewport\"\x20cont
+SF:ent=\"width=device-width,\x20initial-scale=1\.0,\x20shrink-to-fit=no\"\
+SF:x20/>\n\x20\x20\x20\x20<meta\x20name=\"theme-color\"\x20content=\"#0000
+SF:00\"\x20/>\n\x20\x20\x20\x20<!--\n\x20\x20\x20\x20\x20\x20manifest\.jso
+SF:n\x20provides\x20metadata\x20used\x20when\x20your\x20web\x20app\x20is\x
+SF:20installed\x20on\x20a\n\x20\x20\x20\x20\x20\x20user's\x20mobile\x20dev
+SF:ice\x20or\x20desktop\.\x20See\x20https://developers\.google\.com/web/fu
+SF:ndamentals/web-app-manifest/\n\x20\x20\x20\x20\x20\x20-->\n\x20\x20\x20
+SF:\x20<link\x20rel=\"manifest\"\x20crossorigin=\"use-credentials\"\x20hre
+SF:f=\"\./manifest\.json\"\x20/>\n\x20\x20\x20\x20<link\x20rel=\"icon\"\x2
+SF:0href=\"\./favicon\.ico\"\x20/>\n\x20\x20\x20\x20<title>Graf")%r(HTTPOp
+SF:tions,4B9,"HTTP/1\.0\x20200\x20OK\r\nAccept-Ranges:\x20bytes\r\nContent
+SF:-Length:\x201069\r\nContent-Type:\x20text/html;\x20charset=utf-8\r\nDat
+SF:e:\x20Mon,\x2007\x20Dec\x202026\x2020:36:37\x20GMT\r\n\r\n<!doctype\x20
+SF:html>\n<html\x20lang=\"en\">\n\x20\x20<head>\n\x20\x20\x20\x20<meta\n\x
+SF:20\x20\x20\x20\x20\x20http-equiv=\"Content-Security-Policy\"\n\x20\x20\
+SF:x20\x20\x20\x20content=\"default-src\x20'self';\x20style-src\x20'self'\
+SF:x20'unsafe-inline';\x20img-src\x20'self'\x20data:;\x20font-src\x20'self
+SF:'\x20data:\"\n\x20\x20\x20\x20/>\n\n\x20\x20\x20\x20<base\x20href=\"/\"
+SF:\x20/>\n\x20\x20\x20\x20<meta\x20charset=\"UTF-8\"\x20/>\n\x20\x20\x20\
+SF:x20<meta\x20name=\"viewport\"\x20content=\"width=device-width,\x20initi
+SF:al-scale=1\.0,\x20shrink-to-fit=no\"\x20/>\n\x20\x20\x20\x20<meta\x20na
+SF:me=\"theme-color\"\x20content=\"#000000\"\x20/>\n\x20\x20\x20\x20<!--\n
+SF:\x20\x20\x20\x20\x20\x20manifest\.json\x20provides\x20metadata\x20used\
+SF:x20when\x20your\x20web\x20app\x20is\x20installed\x20on\x20a\n\x20\x20\x
+SF:20\x20\x20\x20user's\x20mobile\x20device\x20or\x20desktop\.\x20See\x20h
+SF:ttps://developers\.google\.com/web/fundamentals/web-app-manifest/\n\x20
+SF:\x20\x20\x20\x20\x20-->\n\x20\x20\x20\x20<link\x20rel=\"manifest\"\x20c
+SF:rossorigin=\"use-credentials\"\x20href=\"\./manifest\.json\"\x20/>\n\x2
+SF:0\x20\x20\x20<link\x20rel=\"icon\"\x20href=\"\./favicon\.ico\"\x20/>\n\
+SF:x20\x20\x20\x20<title>Graf");
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 195.56 seconds
+
+# Codigo de salida: 0

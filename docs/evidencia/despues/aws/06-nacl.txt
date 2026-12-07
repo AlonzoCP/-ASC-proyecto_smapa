@@ -1,0 +1,42 @@
+# Fecha:   2026-12-07T20:39:09+00:00
+# Equipo:  cloudshell (cloudshell-user)
+# Comando: aws ec2 describe-network-acls --filters Name=association.subnet-id\,Values=subnet-0feda942a07df9f01\,subnet-065d0c4100faadca5 --query NetworkAcls\[\].\{Id:NetworkAclId\,PorDefecto:IsDefault\,Reglas:Entries\}
+
+[
+    {
+        "Id": "acl-03ac2b24808c35b3c",
+        "PorDefecto": true,
+        "Reglas": [
+            {
+                "CidrBlock": "0.0.0.0/0",
+                "Egress": true,
+                "Protocol": "-1",
+                "RuleAction": "allow",
+                "RuleNumber": 100
+            },
+            {
+                "CidrBlock": "0.0.0.0/0",
+                "Egress": true,
+                "Protocol": "-1",
+                "RuleAction": "deny",
+                "RuleNumber": 32767
+            },
+            {
+                "CidrBlock": "0.0.0.0/0",
+                "Egress": false,
+                "Protocol": "-1",
+                "RuleAction": "allow",
+                "RuleNumber": 100
+            },
+            {
+                "CidrBlock": "0.0.0.0/0",
+                "Egress": false,
+                "Protocol": "-1",
+                "RuleAction": "deny",
+                "RuleNumber": 32767
+            }
+        ]
+    }
+]
+
+# Codigo de salida: 0
