@@ -1,17 +1,20 @@
 // =============================================================
 // SMAPA - Recolector de logs (Grafana Alloy)
 //
-// Lee los logs de TODOS los contenedores del proyecto a través de la API
-// de Docker (lo mismo que muestra "docker compose logs") y los envía a
-// Loki con etiquetas para filtrarlos en Grafana:
+// Lee los logs de TODOS los contenedores del nodo y los envía a Loki con
+// etiquetas para filtrarlos en Grafana:
 //   servicio   = nombre del servicio en docker-compose.yml (gateway, reclamos...)
 //   contenedor = nombre del contenedor (smapa-reclamos-2: distingue réplicas)
 //   flujo      = stdout o stderr
 //   nodo       = edge o core (Unidad 3: el sistema corre en dos instancias)
 //
-// Unidad 3: la misma configuración corre en EC2-Edge y en EC2-Core. Las
-// variables de entorno del contenedor (compose.edge.yml / compose.core.yml)
-// indican qué proyecto de Compose leer y a qué Loki enviar:
+// Unidad 3 (Parte B): ya NO usa la API de Docker (el socket da control
+// total del host). Lee en solo lectura los archivos de log que Docker
+// escribe en /var/lib/docker/containers/<id>/<id>-json.log. El driver
+// json-file agrega a cada linea, en "attrs", las etiquetas de Compose
+// (servicio, proyecto y numero de replica): ver x-logging en los compose.
+//
+// La misma configuración corre en EC2-Edge y en EC2-Core:
 //   SMAPA_PROYECTO  smapa-edge | smapa-core
 //   SMAPA_NODO      edge | core
 //   LOKI_URL        http://loki:3100/... (edge) o la IP privada de edge (core)
@@ -19,48 +22,78 @@
 // estándar, que es la práctica recomendada para contenedores.
 // =============================================================
 
-// 1. Descubre los contenedores del proyecto
-discovery.docker "smapa" {
-  host = "unix:///var/run/docker.sock"
-
-  filter {
-    name   = "label"
-    values = ["com.docker.compose.project=" + sys.env("SMAPA_PROYECTO")]
-  }
+// 1. Archivos de log de los contenedores (montados en solo lectura)
+local.file_match "contenedores" {
+  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*-json.log"}]
 }
 
-// 2. Etiquetas legibles a partir de los datos de Docker
-discovery.relabel "smapa" {
-  targets = []
-
-  rule {
-    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-    target_label  = "servicio"
-  }
-
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/(.*)"
-    target_label  = "contenedor"
-  }
-
-  rule {
-    source_labels = ["__meta_docker_container_log_stream"]
-    target_label  = "flujo"
-  }
-
-  rule {
-    target_label = "nodo"
-    replacement  = sys.env("SMAPA_NODO")
-  }
+// 2. Los lee desde el final (no reenvia el historial al reiniciar)
+loki.source.file "contenedores" {
+  targets       = local.file_match.contenedores.targets
+  forward_to    = [loki.process.smapa.receiver]
+  tail_from_end = true
 }
 
-// 3. Lee los logs de cada contenedor
-loki.source.docker "smapa" {
-  host          = "unix:///var/run/docker.sock"
-  targets       = discovery.docker.smapa.targets
-  relabel_rules = discovery.relabel.smapa.rules
-  forward_to    = [loki.write.loki.receiver]
+// 3. Cada linea es JSON: {"log": "...", "stream": "stdout", "attrs": {...}, "time": "..."}
+loki.process "smapa" {
+  forward_to = [loki.write.loki.receiver]
+
+  stage.json {
+    expressions = {
+      linea  = "log",
+      flujo  = "stream",
+      hora   = "time",
+      attrs  = "attrs",
+    }
+  }
+
+  stage.json {
+    source      = "attrs"
+    expressions = {
+      servicio = "\"com.docker.compose.service\"",
+      proyecto = "\"com.docker.compose.project\"",
+      replica  = "\"com.docker.compose.container-number\"",
+    }
+  }
+
+  stage.template {
+    source   = "contenedor"
+    template = "{{ .proyecto }}-{{ .servicio }}-{{ .replica }}"
+  }
+
+  stage.labels {
+    values = {
+      servicio   = "",
+      contenedor = "",
+      flujo      = "",
+      proyecto   = "",
+    }
+  }
+
+  // Solo los contenedores del proyecto de Compose de este nodo
+  stage.match {
+    selector = "{proyecto!=\"" + sys.env("SMAPA_PROYECTO") + "\"}"
+    action   = "drop"
+  }
+
+  stage.static_labels {
+    values = {
+      nodo = sys.env("SMAPA_NODO"),
+    }
+  }
+
+  stage.timestamp {
+    source = "hora"
+    format = "RFC3339Nano"
+  }
+
+  stage.label_drop {
+    values = ["filename", "proyecto"]
+  }
+
+  stage.output {
+    source = "linea"
+  }
 }
 
 // 4. Los envía a Loki

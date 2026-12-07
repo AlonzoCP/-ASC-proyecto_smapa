@@ -16,6 +16,9 @@ x-logging: &logging
   options:
     max-size: "10m"
     max-file: "3"
+    # Unidad 3: cada linea de log lleva el servicio y la replica, para que
+    # Alloy etiquete los logs leyendo los archivos, sin el socket de Docker
+    labels: "com.docker.compose.service,com.docker.compose.project,com.docker.compose.container-number"
 
 x-laravel-env: &laravel-env
   APP_ENV: production
@@ -50,6 +53,11 @@ x-laravel-service: &laravel-service
     resources:
       limits:
         memory: 256M
+  # Unidad 3 (Parte B): sin capacidades de Linux y sin escalar privilegios
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
   logging: *logging
 
 services:
@@ -104,6 +112,11 @@ services:
       resources:
         limits:
           memory: 256M
+    # Unidad 3 (Parte B): sin capacidades de Linux y sin escalar privilegios
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *logging
 
   mysql:
@@ -146,6 +159,18 @@ services:
       resources:
         limits:
           memory: 768M
+    # Unidad 3 (Parte B): el entrypoint arranca como root y baja al usuario
+    # mysql con gosu; solo conserva las capacidades que eso necesita
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     logging: *logging
 
   mysql-replica:
@@ -186,6 +211,18 @@ services:
       resources:
         limits:
           memory: 512M
+    # Unidad 3 (Parte B): el entrypoint arranca como root y baja al usuario
+    # mysql con gosu; solo conserva las capacidades que eso necesita
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     logging: *logging
 
   backup:
@@ -212,6 +249,18 @@ services:
       resources:
         limits:
           memory: 128M
+    # Unidad 3 (Parte B): el entrypoint arranca como root y baja al usuario
+    # mysql con gosu; solo conserva las capacidades que eso necesita
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     logging: *logging
 
   mysqld-exporter:
@@ -239,6 +288,14 @@ services:
       resources:
         limits:
           memory: 32M
+    # Unidad 3 (Parte B): sin capacidades de Linux y sin escalar privilegios
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     logging: *logging
 
   mysqld-exporter-replica:
@@ -266,6 +323,14 @@ services:
       resources:
         limits:
           memory: 32M
+    # Unidad 3 (Parte B): sin capacidades de Linux y sin escalar privilegios
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     logging: *logging
 
   # Logs de los contenedores de EC2-Core: Alloy los envia al Loki de
@@ -289,7 +354,7 @@ services:
       - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:12345:12345"
     volumes:
       - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - alloy-data:/var/lib/alloy/data
     networks:
       - monitoring-net
@@ -297,6 +362,16 @@ services:
       resources:
         limits:
           memory: 256M
+    # Unidad 3 (Parte B): ya no monta el socket de Docker. Lee los archivos de
+    # log de los contenedores en solo lectura; corre como root solo porque esos
+    # archivos son de root (0640), sin ninguna capacidad adicional.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     logging: *logging
 
 networks:

@@ -29,7 +29,7 @@ Route::get('/health', function () {
 Route::prefix('auth')->group(function () {
     Route::post('/cliente/login', [AuthController::class, 'clienteLogin']);
     Route::post('/interno/login', [AuthController::class, 'internoLogin']);
-    Route::post('/login', [AuthController::class, 'login']);
+    // Unidad 3: se elimino POST /api/auth/login (login generico sin uso que respondia 500)
 });
 
 // -------------------------------------------------------------

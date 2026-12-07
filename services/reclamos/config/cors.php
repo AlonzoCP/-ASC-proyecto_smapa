@@ -6,7 +6,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:4200'],
+    // Unidad 3: sin CORS. El frontend y la API comparten origen (el gateway),
+    // asi que ningun otro sitio necesita leer la API con credenciales.
+    'allowed_origins' => [],
 
     'allowed_origins_patterns' => [],
 

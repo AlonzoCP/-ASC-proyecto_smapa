@@ -229,8 +229,7 @@ compose up --detach --wait --wait-timeout 240
 compose restart prometheus alertmanager
 compose up --detach --wait --wait-timeout 120 prometheus alertmanager
 ok "Servicios de edge healthy; Prometheus y Alertmanager con la configuración vigente"
-if docker compose -f "$ARCHIVO" --profile recursos up --detach cadvisor > /dev/null 2>&1; then ok "cAdvisor iniciado (opcional)"
-else aviso "cAdvisor no pudo iniciar (opcional): docker compose -f $ARCHIVO --profile recursos logs cadvisor"; fi
+# Unidad 3 (Parte B): cAdvisor se retiro (corria en modo privileged).
 
 paso "5/5" "Verificando la aplicación y el monitoreo"
 BASE="http://127.0.0.1:$PUERTO"
