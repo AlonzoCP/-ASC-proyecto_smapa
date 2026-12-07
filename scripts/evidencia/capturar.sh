@@ -46,6 +46,11 @@ VERSION_TRIVY="${VERSION_TRIVY:-0.77.0}"
 VERSION_GITLEAKS="${VERSION_GITLEAKS:-8.30.1}"
 VERSION_TESTSSL="${VERSION_TESTSSL:-v3.2.5}"
 HERRAMIENTAS="${HERRAMIENTAS:-$HOME/.cache/smapa-herramientas}"
+# Tipo de escaneo TCP de nmap: -sS (SYN, necesita root) o -sT (conexion completa,
+# para entornos sin sockets crudos). Velocidad minima para que -p- no tarde horas
+# contra puertos filtrados por el Security Group.
+NMAP_SCAN="${NMAP_SCAN:--sS}"
+NMAP_RAPIDO=(--min-rate 1000 --max-retries 1 -T4)
 
 EQUIPO=$(hostname -s 2>/dev/null || echo desconocido)
 USUARIO_REAL="${SUDO_USER:-$(id -un)}"
@@ -195,15 +200,15 @@ imagenes)
 interno)
   command -v nmap >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq nmap >/dev/null; }
   echo "    nmap hacia $IP_CORE (todos los puertos TCP, tarda unos minutos)..."
-  ev nmap-core-tcp sudo nmap -Pn -sS -sV -p- --open -T4 "$IP_CORE"
+  ev nmap-core-tcp sudo nmap -Pn "$NMAP_SCAN" -sV -p- --open "${NMAP_RAPIDO[@]}" "$IP_CORE"
   ev nmap-core-udp-comunes sudo nmap -Pn -sU --top-ports 20 "$IP_CORE"
   empaquetar ;;
 
 externo)
   [ -n "$DESTINO" ] || { echo "Indica la IP publica o el dominio: $0 $FASE externo <destino>"; exit 1; }
-  command -v nmap >/dev/null || { echo "Instala nmap: sudo apt install nmap"; exit 1; }
+  command -v nmap >/dev/null || { echo "Instala nmap (CloudShell: sudo dnf install -y nmap; Ubuntu: sudo apt install nmap)"; exit 1; }
   echo "    nmap hacia $DESTINO (todos los puertos TCP, tarda unos minutos)..."
-  ev nmap-tcp sudo nmap -Pn -sS -sV -p- --open -T4 "$DESTINO"
+  ev nmap-tcp sudo nmap -Pn "$NMAP_SCAN" -sV -p- --open "${NMAP_RAPIDO[@]}" "$DESTINO"
   ev http-cabeceras curl -sS -I --max-time 10 "http://$DESTINO/"
   ev https-cabeceras curl -sS -I --max-time 10 "https://$DESTINO/"
   ev api-health curl -sS -i --max-time 10 -L "http://$DESTINO/api/health"
