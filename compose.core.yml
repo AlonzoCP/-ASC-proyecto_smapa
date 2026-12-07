@@ -104,7 +104,7 @@ services:
       - "${EC2_CORE_PRIVATE_IP:-172.31.101.10}:8000:8000"
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     networks:
       - backend-net
       - monitoring-net
@@ -295,7 +295,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   mysqld-exporter-replica:
@@ -330,7 +330,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   # Logs de los contenedores de EC2-Core: Alloy los envia al Loki de
@@ -343,7 +343,10 @@ services:
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
-      - --storage.path=/var/lib/alloy/data
+      # Unidad 3: posiciones de lectura en memoria (tmpfs). Con la raiz de solo
+      # lectura y sin capacidades, root no puede escribir en el volumen anterior
+      # (es del usuario alloy); al reiniciar lee desde el final (tail_from_end).
+      - --storage.path=/tmp/alloy-data
       - --disable-reporting
       - /etc/alloy/config.alloy
     environment:
@@ -355,7 +358,6 @@ services:
     volumes:
       - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - alloy-data:/var/lib/alloy/data
     networks:
       - monitoring-net
     deploy:
@@ -371,7 +373,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
 networks:

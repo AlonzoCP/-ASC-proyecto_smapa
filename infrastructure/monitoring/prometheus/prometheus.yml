@@ -41,15 +41,7 @@ scrape_configs:
     static_configs:
       - targets: ['alertmanager:9093']
 
-  # CPU, memoria y red de cada contenedor (cAdvisor es opcional).
-  # Se descubre por DNS: si no está iniciado, el nombre no existe y no
-  # aparece como objetivo caído, así no genera alertas falsas.
-  - job_name: cadvisor
-    dns_sd_configs:
-      - names: ['cadvisor']
-        type: A
-        port: 8080
-        refresh_interval: 30s
+  # Unidad 3 (Parte B): cAdvisor se retiro (corria en modo privileged).
 
   # Estado de MySQL
   - job_name: mysql

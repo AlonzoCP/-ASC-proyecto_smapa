@@ -47,9 +47,9 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
-      - /var/cache/nginx
-      - /var/run
+      - /tmp:mode=1777
+      - /var/cache/nginx:uid=101,gid=101,mode=0755
+      - /var/run:uid=101,gid=101,mode=0755
     logging: *logging
 
   frontend:
@@ -70,9 +70,9 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
-      - /var/cache/nginx
-      - /var/run
+      - /tmp:mode=1777
+      - /var/cache/nginx:uid=101,gid=101,mode=0755
+      - /var/run:uid=101,gid=101,mode=0755
     logging: *logging
 
   prometheus:
@@ -108,7 +108,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   alertmanager:
@@ -143,7 +143,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   grafana:
@@ -222,13 +222,15 @@ services:
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
-      - --storage.path=/var/lib/alloy/data
+      # Unidad 3: posiciones de lectura en memoria (tmpfs). Con la raiz de solo
+      # lectura y sin capacidades, root no puede escribir en el volumen anterior
+      # (es del usuario alloy); al reiniciar lee desde el final (tail_from_end).
+      - --storage.path=/tmp/alloy-data
       - --disable-reporting
       - /etc/alloy/config.alloy
     volumes:
       - ./infrastructure/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - alloy-data:/var/lib/alloy/data
     depends_on:
       - loki
     networks:
@@ -246,7 +248,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   blackbox:
@@ -276,7 +278,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
   nginx-exporter:
@@ -300,7 +302,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:mode=1777
     logging: *logging
 
 networks:
