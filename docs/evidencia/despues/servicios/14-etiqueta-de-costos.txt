@@ -1,0 +1,6 @@
+# Fecha:   2026-12-04T19:14:08+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws ce list-cost-allocation-tags --tag-keys Equipo
+
+
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the ListCostAllocationTags operation: User: arn:aws:iam::960589047484:user/equipo2 is not authorized to perform: ce:ListCostAllocationTags on resource: arn:aws:ce:us-east-1:960589047484:/ListCostAllocationTags because no identity-based policy allows the ce:ListCostAllocationTags action

@@ -1,0 +1,24 @@
+# Fecha:   2026-12-04T16:47:58+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws kms get-key-policy --key-id 7b982343-3a60-4ebf-87ce-e06f39590e97 --policy-name default --output text
+
+{
+  "Version" : "2012-10-17",
+  "Statement" : [ {
+    "Sid" : "AdministracionYUsoEquipo2",
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::960589047484:user/equipo2"
+    },
+    "Action" : "kms:*",
+    "Resource" : "*"
+  }, {
+    "Sid" : "UsoRolInstancia",
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::960589047484:role/equipo-2-smapa-ec2"
+    },
+    "Action" : [ "kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey" ],
+    "Resource" : "*"
+  } ]
+}	default

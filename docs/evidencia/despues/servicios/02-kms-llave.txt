@@ -1,0 +1,12 @@
+# Fecha:   2026-12-04T16:47:57+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws kms describe-key --key-id 7b982343-3a60-4ebf-87ce-e06f39590e97 --query KeyMetadata.\{Id:KeyId\,Arn:Arn\,Estado:KeyState\,Uso:KeyUsage\,Tipo:KeySpec\,Origen:Origin\}
+
+{
+    "Id": "7b982343-3a60-4ebf-87ce-e06f39590e97",
+    "Arn": "arn:aws:kms:us-east-1:960589047484:key/7b982343-3a60-4ebf-87ce-e06f39590e97",
+    "Estado": "Enabled",
+    "Uso": "ENCRYPT_DECRYPT",
+    "Tipo": "SYMMETRIC_DEFAULT",
+    "Origen": "AWS_KMS"
+}

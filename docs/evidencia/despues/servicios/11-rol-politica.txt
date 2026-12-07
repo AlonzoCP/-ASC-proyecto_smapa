@@ -1,0 +1,71 @@
+# Fecha:   2026-12-04T16:49:37+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws iam get-role-policy --role-name equipo-2-smapa-ec2 --policy-name equipo-2-smapa-ec2-minimo
+
+{
+    "RoleName": "equipo-2-smapa-ec2",
+    "PolicyName": "equipo-2-smapa-ec2-minimo",
+    "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "ListarSoloElBucketDeRespaldos",
+                "Effect": "Allow",
+                "Action": [
+                    "s3:ListBucket",
+                    "s3:ListBucketVersions"
+                ],
+                "Resource": "arn:aws:s3:::equipo-2-smapa-respaldos-960589047484"
+            },
+            {
+                "Sid": "SubirYLeerRespaldosSinBorrar",
+                "Effect": "Allow",
+                "Action": [
+                    "s3:PutObject",
+                    "s3:GetObject",
+                    "s3:GetObjectVersion"
+                ],
+                "Resource": "arn:aws:s3:::equipo-2-smapa-respaldos-960589047484/*"
+            },
+            {
+                "Sid": "UsarSoloLaLlaveDelEquipo",
+                "Effect": "Allow",
+                "Action": [
+                    "kms:Encrypt",
+                    "kms:Decrypt",
+                    "kms:GenerateDataKey",
+                    "kms:DescribeKey"
+                ],
+                "Resource": "arn:aws:kms:us-east-1:960589047484:key/7b982343-3a60-4ebf-87ce-e06f39590e97"
+            },
+            {
+                "Sid": "LeerSoloLosParametrosDeSmapa",
+                "Effect": "Allow",
+                "Action": [
+                    "ssm:GetParameter",
+                    "ssm:GetParameters",
+                    "ssm:GetParametersByPath"
+                ],
+                "Resource": "arn:aws:ssm:us-east-1:960589047484:parameter/smapa/*"
+            },
+            {
+                "Sid": "SessionManagerSinRecursoEspecifico",
+                "Effect": "Allow",
+                "Action": [
+                    "ssm:UpdateInstanceInformation",
+                    "ssmmessages:CreateControlChannel",
+                    "ssmmessages:CreateDataChannel",
+                    "ssmmessages:OpenControlChannel",
+                    "ssmmessages:OpenDataChannel",
+                    "ec2messages:AcknowledgeMessage",
+                    "ec2messages:DeleteMessage",
+                    "ec2messages:FailMessage",
+                    "ec2messages:GetEndpoint",
+                    "ec2messages:GetMessages",
+                    "ec2messages:SendReply"
+                ],
+                "Resource": "*"
+            }
+        ]
+    }
+}

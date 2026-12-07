@@ -1,0 +1,17 @@
+# Fecha:   2026-12-07T21:37:40+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c docker\ compose\ -f\ compose.core.yml\ exec\ -T\ mysql\ sh\ -c\ \'MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\"\ mysql\ -uroot\ -e\ \"SELECT\ user\,\ host\,\ ssl_type\ FROM\ mysql.user\ WHERE\ user\ NOT\ LIKE\ \\\"mysql.%\\\"\ ORDER\ BY\ user\;\ SHOW\ GLOBAL\ VARIABLES\ LIKE\ \\\"tls_version\\\"\;\ SHOW\ GLOBAL\ STATUS\ LIKE\ \\\"Ssl_server_not_after\\\"\"\'
+
+user	host	ssl_type
+backup	172.29.30.%	
+exporter	172.29.30.%	
+replicador	172.29.30.%	ANY
+root	%	
+root	localhost	
+smapa_app	%	ANY
+Variable_name	Value
+tls_version	TLSv1.2,TLSv1.3
+Variable_name	Value
+Ssl_server_not_after	Mar 11 21:33:22 2029 GMT
+
+# Codigo de salida: 0

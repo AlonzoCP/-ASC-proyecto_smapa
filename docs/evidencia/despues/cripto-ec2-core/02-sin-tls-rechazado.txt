@@ -1,0 +1,7 @@
+# Fecha:   2026-12-07T21:37:40+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c docker\ compose\ -f\ compose.core.yml\ exec\ -T\ auth-clientes\ php\ -r\ \'try\ \{\ new\ PDO\(\"mysql:host=\".getenv\(\"DB_HOST\"\)\,\ getenv\(\"DB_USERNAME\"\)\,\ getenv\(\"DB_PASSWORD\"\)\)\;\ echo\ \"CONECTO\ SIN\ TLS\ \(no\ deberia\)\\n\"\;\ \}\ catch\ \(Throwable\ \$e\)\ \{\ echo\ \"Rechazado\ sin\ TLS:\ \"\,\ \$e-\>getMessage\(\)\,\ \"\\n\"\;\ \}\'
+
+Rechazado sin TLS: SQLSTATE[HY000] [1045] Access denied for user 'smapa_app'@'172.29.30.3' (using password: YES)
+
+# Codigo de salida: 0

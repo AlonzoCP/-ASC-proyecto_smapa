@@ -1,0 +1,32 @@
+# Fecha:   2026-12-04T16:47:19+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws iam get-role --role-name equipo-2-smapa-ec2 --query Role.\{Rol:RoleName\,Arn:Arn\,Boundary:PermissionsBoundary.PermissionsBoundaryArn\,Confianza:AssumeRolePolicyDocument\,Etiquetas:Tags\}
+
+{
+    "Rol": "equipo-2-smapa-ec2",
+    "Arn": "arn:aws:iam::960589047484:role/equipo-2-smapa-ec2",
+    "Boundary": "arn:aws:iam::960589047484:policy/BoundaryEstudiantes",
+    "Confianza": {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "SoloInstanciasEC2",
+                "Effect": "Allow",
+                "Principal": {
+                    "Service": "ec2.amazonaws.com"
+                },
+                "Action": "sts:AssumeRole"
+            }
+        ]
+    },
+    "Etiquetas": [
+        {
+            "Key": "Proyecto",
+            "Value": "SMAPA"
+        },
+        {
+            "Key": "Equipo",
+            "Value": "equipo2"
+        }
+    ]
+}

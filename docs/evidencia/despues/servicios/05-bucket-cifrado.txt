@@ -1,0 +1,22 @@
+# Fecha:   2026-12-04T19:09:18+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws s3api get-bucket-encryption --bucket equipo-2-smapa-respaldos-960589047484
+
+{
+    "ServerSideEncryptionConfiguration": {
+        "Rules": [
+            {
+                "ApplyServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": "arn:aws:kms:us-east-1:960589047484:key/7b982343-3a60-4ebf-87ce-e06f39590e97"
+                },
+                "BucketKeyEnabled": true,
+                "BlockedEncryptionTypes": {
+                    "EncryptionType": [
+                        "SSE-C"
+                    ]
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,26 @@
+# Fecha:   2026-12-04T19:14:07+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws budgets describe-notifications-for-budget --account-id 960589047484 --budget-name equipo-2-smapa
+
+{
+    "Notifications": [
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 50.0,
+            "NotificationState": "OK"
+        },
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 80.0,
+            "NotificationState": "OK"
+        },
+        {
+            "NotificationType": "FORECASTED",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 100.0,
+            "NotificationState": "OK"
+        }
+    ]
+}

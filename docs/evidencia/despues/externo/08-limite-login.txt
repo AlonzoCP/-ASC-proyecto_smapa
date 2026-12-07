@@ -1,0 +1,20 @@
+# Fecha:   2026-12-07, alrededor de las 21:33 UTC (salida copiada de la terminal de CloudShell)
+# Equipo:  cloudshell (equipo2)
+# Comando: for i in $(seq 1 12); do curl -s -o /dev/null -w "%{http_code}\n" -X POST -H 'Content-Type: application/json' -d '{}' https://smapa-web.duckdns.org/api/auth/cliente/login; done | tee ~/evidencia-429.txt
+#
+# Esperado: limit_req zone=smapa_login (10 r/min por IP, burst=5 nodelay) deja pasar
+# 1 + 5 peticiones y rechaza el resto con 429. Las que pasan reciben 302 porque Laravel
+# rechaza el login vacio con una redireccion (la peticion no envia Accept: application/json).
+
+302
+302
+302
+302
+302
+302
+429
+429
+429
+429
+429
+429

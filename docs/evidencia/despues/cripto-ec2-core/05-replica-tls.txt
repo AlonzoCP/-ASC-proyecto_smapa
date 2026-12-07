@@ -1,0 +1,11 @@
+# Fecha:   2026-12-07T21:37:40+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c docker\ compose\ -f\ compose.core.yml\ exec\ -T\ mysql-replica\ sh\ -c\ \'MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\"\ mysql\ -uroot\ -e\ \"SHOW\ REPLICA\ STATUS\\G\"\'\ \|\ grep\ -E\ \"Source_Host\|Source_SSL_Allowed\|Replica_IO_Running\|Replica_SQL_Running:\|Seconds_Behind\"
+
+                  Source_Host: mysql
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+           Source_SSL_Allowed: Yes
+        Seconds_Behind_Source: 0
+
+# Codigo de salida: 0

@@ -1,0 +1,12 @@
+# Fecha:   2026-12-04T19:09:19+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws s3api get-public-access-block --bucket equipo-2-smapa-respaldos-960589047484
+
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}

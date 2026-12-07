@@ -11,6 +11,8 @@ La solución de la Unidad 2 (Docker Compose) se migró a AWS, se midió tal como
 | Índice Lynis Edge / Core | 60 / 60 | 68 / 74 |
 | Trivy HIGH / CRITICAL (todas las imágenes) | 1271 / 50 | 847 / 17 |
 | Discos EBS | sin cifrar | cifrados con KMS (llave propia) |
+| Aplicación → MySQL | sin TLS | TLS 1.3 obligatorio, servidor verificado con la CA del equipo |
+| Secretos | solo en `.env` | Parameter Store (SecureString con KMS), rotación probada |
 
 Contenido: [1. Arquitectura](#1-arquitectura-en-aws-y-migración) · [2. Hardening](#2-hardening-de-instancias-y-contenedores) · [3. Criptografía y datos](#3-mapa-criptográfico-e-inventario-de-datos-ley-21719) · [4. Firewalls](#4-firewalls-y-perímetro) · [5. Antes y después](#5-comparativa-antes--después) · [6. Responsabilidad compartida](#6-modelo-de-responsabilidad-compartida) · [7. Limitaciones y apagado](#7-limitaciones-riesgos-residuales-y-apagado) · [Anexo](#anexo-cómo-reproducir-el-despliegue)
 
@@ -46,7 +48,7 @@ flowchart LR
     CORE -.-> KMS{{KMS alias/equipo-2-smapa}}
 ```
 
-**Dónde termina TLS:** en el contenedor `gateway` de EC2-Edge (puerto 443 → 8443). Desde ahí al backend el tráfico viaja sin TLS por la red privada (FastCGI a Core), pero solo entre las dos IPs del equipo y filtrado por tres capas ([sección 4](#4-firewalls-y-perímetro)). La réplica MySQL usa TLS (`SOURCE_SSL=1`, usuario `replicador` con `REQUIRE SSL`). Las llamadas a S3 y a KMS usan HTTPS (la política del bucket rechaza conexiones sin TLS).
+**Dónde termina TLS:** en el contenedor `gateway` de EC2-Edge (puerto 443 → 8443). Desde ahí al backend el tráfico viaja sin TLS por la red privada (FastCGI a Core), pero solo entre las dos IPs del equipo y filtrado por tres capas ([sección 4](#4-firewalls-y-perímetro)). Los microservicios hablan con MySQL por **TLS 1.3**, verificando el certificado del servidor con la CA del equipo, y la réplica también usa TLS (`SOURCE_SSL=1`, usuario `replicador` con `REQUIRE SSL`). Las llamadas a S3 y a KMS usan HTTPS (la política del bucket rechaza conexiones sin TLS).
 
 | Elemento | Valor | Evidencia |
 | --- | --- | --- |
@@ -73,9 +75,9 @@ El Compose de la Unidad 2 se dividió en dos: [`compose.edge.yml`](../compose.ed
 
 ### 1.4 Identidad de las instancias y gobierno
 
-- **Rol de instancia `equipo-2-smapa-ec2`** (con el permissions boundary `BoundaryEstudiantes` que exige la cuenta), asociado a ambas instancias. Su política `equipo-2-smapa-ec2-minimo` no usa `*` en acciones de datos: listar y leer/escribir objetos **de un solo bucket** (sin `DeleteObject`), cifrar/descifrar **con una sola llave KMS** y leer parámetros `/smapa/*`. Solo las acciones de Session Manager usan recurso `*`, porque AWS no permite acotarlas. Script: [`preparar-servicios.sh`](../infrastructure/aws/preparar-servicios.sh).
+- **Rol de instancia `equipo-2-smapa-ec2`** (con el permissions boundary `BoundaryEstudiantes` que exige la cuenta), asociado a ambas instancias. Su política `equipo-2-smapa-ec2-minimo` no usa `*` en acciones de datos: listar y leer/escribir objetos **de un solo bucket** (sin `DeleteObject`), cifrar/descifrar **con una sola llave KMS** y leer parámetros `/smapa/*`. Solo las acciones de Session Manager usan recurso `*`, porque AWS no permite acotarlas. Script: [`preparar-servicios.sh`](../infrastructure/aws/preparar-servicios.sh); evidencia en `despues/servicios/01` y `11`.
 - **IMDSv2 obligatorio** (`HttpTokens=required`) en ambas; límite de saltos **1 en Edge** (ningún contenedor de Edge puede obtener las credenciales del rol) y **2 en Core** (se dejó por si un contenedor de Core necesita el rol; hoy la copia a S3 corre en el host, así que podría bajarse a 1). Comprobado desde el host: IMDSv1 → HTTP 401, IMDSv2 → 200 (`despues/host-ec2-*/14-imds.txt`).
-- **Alerta de presupuesto:** AWS Budgets `equipo-2-smapa` de US$ 30 mensuales, filtrado por la etiqueta `Equipo=equipo2`, con avisos por correo al 50 % y 80 % del gasto real y al 100 % del pronosticado. Limitación en la [sección 7](#71-limitaciones-del-entorno).
+- **Alerta de presupuesto:** AWS Budgets `equipo-2-smapa` de US$ 30 mensuales, filtrado por la etiqueta `Equipo=equipo2`, con avisos por correo al 50 % y 80 % del gasto real y al 100 % del pronosticado (`despues/servicios/12` y `13`). Limitación en la [sección 7](#71-limitaciones-del-entorno).
 
 ### 1.5 Costo estimado (on-demand, us-east-1)
 
@@ -172,14 +174,14 @@ Las imágenes propias que exponen la aplicación (gateway y frontend) quedaron s
 | --- | --- | --- | --- |
 | Navegador ↔ gateway (Edge) | Toda la aplicación y la API | **TLS 1.2 y 1.3** (1.0/1.1 y SSL desactivados), solo ECDHE + AEAD, curvas X25519/P-256/P-384, sin session tickets, HTTP/2, **HSTS 1 año** con subdominios. Certificado Let's Encrypt ECDSA P-256, emisor YE2. testssl.sh: **A+**, sin vulnerabilidades conocidas | Llave privada en `/opt/smapa/secrets/tls` (0400, uid del contenedor, fuera de Git). Renovación automática con `certbot.timer`; un gancho copia el certificado nuevo y recarga Nginx (`renew --dry-run` probado) |
 | Administración ↔ instancias | Acceso SSH | Ed25519; Kex `sntrup761x25519` (poscuántico híbrido) / `curve25519`; `chacha20-poly1305` / `aes-gcm`; MAC `-etm` | Llaves privadas solo en el PC de cada integrante, con frase de contraseña. Rotación: generar llave nueva, agregarla a `authorized_keys` y quitar la antigua (se hizo el 04-12) |
-| Discos EBS de Edge y Core | Sistema, `.env`, datos de MySQL, respaldos locales | AES-256 de EBS con la llave KMS del equipo `alias/equipo-2-smapa` | Llave KMS simétrica con **rotación anual automática**; su política no delega en la cuenta: solo el usuario `equipo2` y el rol de las instancias pueden usarla (los otros equipos no) |
-| Respaldos en S3 | Respaldos completos y binlogs de MySQL | **SSE-KMS** con la misma llave (obligatorio por política del bucket), transporte solo por TLS (`aws:SecureTransport`), versionado, Block Public Access, acceso solo para `equipo2` y el rol | Integridad: cada archivo lleva su SHA-256, que se verifica antes de restaurar |
-| Réplica MySQL | Binlogs entre primario y réplica | TLS (`SOURCE_SSL=1`); el usuario `replicador` tiene `REQUIRE SSL` | Contraseña en `.env` (0600) en Core |
-| Microservicios ↔ MySQL | Consultas de la aplicación | **Sin TLS**: la red `smapa-data-net` es `internal` y no sale del host | Contraseña en `.env`. Riesgo residual (7.2) |
+| Discos EBS de Edge y Core | Sistema, `.env`, datos de MySQL, respaldos locales | AES-256 de EBS con la llave KMS del equipo `alias/equipo-2-smapa` | Llave KMS simétrica con **rotación anual automática** (próxima: 04-12-2027); su política no delega en la cuenta: solo el usuario `equipo2` y el rol de las instancias pueden usarla, los otros equipos no (`despues/servicios/02` a `04`) |
+| Respaldos en S3 | Respaldos completos y binlogs de MySQL | **SSE-KMS** con la misma llave (obligatorio por política del bucket), transporte solo por TLS (`aws:SecureTransport`), versionado, Block Public Access, acceso solo para `equipo2` y el rol | Integridad: cada archivo lleva su SHA-256, que se verifica antes de restaurar. Configuración del bucket: `despues/servicios/05` a `10` |
+| Réplica MySQL | Binlogs entre primario y réplica | TLS (`SOURCE_SSL=1`) con el certificado del equipo; el usuario `replicador` tiene `REQUIRE SSL`. La réplica no verifica el certificado del primario (riesgo residual, 7.2) | Contraseña en Parameter Store (3.3) |
+| Microservicios ↔ MySQL | Consultas de la aplicación | **TLS 1.3** (`TLS_AES_256_GCM_SHA384`). MySQL usa un certificado ECDSA P-256 firmado por una CA propia, válido para `mysql` y `mysql-replica` (también tras un failover). Laravel lo verifica con `MYSQL_ATTR_SSL_CA`, incluido el nombre del servidor; el usuario de la aplicación tiene `REQUIRE SSL`, así que sin TLS la conexión se rechaza. Solo TLS 1.2 y 1.3 | Certificados en `/opt/smapa/secrets/mysql-tls` (llave 0400, dueño `mysql`). La llave de la CA no se guarda: para renovar se generan CA y certificado nuevos con `deploy.sh core --renovar-tls-mysql`; `deploy.sh` también los renueva solo si faltan menos de 30 días para su vencimiento (el actual vence el 11-03-2029) |
 | Contraseñas de usuarios | Clientes y funcionarios | **bcrypt** (`Hash::make` de Laravel, costo 12) | — |
 | Sesiones de la API | Autenticación | Tokens de Laravel Sanctum (aleatorios; en la base solo se guarda su SHA-256) | Sin expiración (`expiration => null`): riesgo residual (7.2) |
-| Cookies y datos cifrados de Laravel | Sesión y cifrado simétrico | `APP_KEY` AES-256-CBC + HMAC-SHA256 | Generada con `openssl rand` por `deploy.sh`, solo en `.env` |
-| Contraseñas de servicio (MySQL root, app, réplica, backup, exporter, Grafana) | Acceso a servicios | Aleatorias de 24 caracteres (`openssl rand`) | Archivo `.env` (0600) en cada host, fuera de Git (`.gitignore`). gitleaks 8.30.1: **0 hallazgos** en todo el historial (61 commits escaneados) |
+| Cookies y datos cifrados de Laravel | Sesión y cifrado simétrico | `APP_KEY` AES-256-CBC + HMAC-SHA256 | Generada con `openssl rand`; guardada en Parameter Store (3.3) |
+| Contraseñas de servicio (MySQL root, app, réplica, backup, exporter, Grafana) | Acceso a servicios | Aleatorias de 24 caracteres (`openssl rand`) | **Parameter Store**, SecureString cifrado con la llave KMS del equipo (3.3); copia generada en `.env` (0600, disco cifrado) al desplegar. Nunca en Git: gitleaks 8.30.1, **0 hallazgos** en todo el historial (61 commits escaneados) |
 | Repositorio de paquetes e imágenes | Cadena de suministro | Repos APT firmados; Trivy y gitleaks descargados de GitHub y verificados con SHA-256 | — |
 
 ### 3.2 Inventario de datos personales
@@ -197,7 +199,27 @@ SMAPA trata datos de clientes de un servicio sanitario. Todos los datos del ento
 | Reclamos y notificaciones | `tickets`, `notificaciones` | Personal (texto libre) | MySQL | Ídem |
 | Registros de acceso | Logs de Nginx y de los servicios | Personal (IP, agente de usuario) | Loki en Edge (disco cifrado) | Acceso a Grafana solo por túnel SSH |
 
-### 3.3 Relación con la Ley 21.719
+### 3.3 Gestión de secretos (Parameter Store) y rotación
+
+**Dónde viven.** Cada secreto es un parámetro `SecureString` de AWS Systems Manager Parameter Store, cifrado con la llave `alias/equipo-2-smapa`, con el nombre `/smapa/<instancia>/<VARIABLE>`: 6 en Core (`APP_KEY`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_BACKUP_PASSWORD`, `MYSQL_REPLICATION_PASSWORD`) y 1 en Edge (`GRAFANA_ADMIN_PASSWORD`). Parameter Store es la fuente de verdad: `deploy.sh` los lee con el rol de la instancia y los escribe en `.env` (permisos 600, disco cifrado) justo antes de levantar los contenedores. Ningún script muestra los valores.
+
+**Quién puede qué.** El rol de las instancias solo puede **leer** `/smapa/*` y descifrar con la llave del equipo. Para la migración inicial (subir lo que ya estaba en `.env` sin que pasara por la consola ni por un chat) se le dio un permiso de escritura **temporal** (`preparar-servicios.sh secretos-abrir`), que se quitó al terminar (`secretos-cerrar`): el rol volvió a tener solo `equipo-2-smapa-ec2-minimo` (`despues/servicios/15` a `17`). Los cambios de valor se hacen desde CloudShell con el usuario `equipo2`.
+
+**Rotación.** Un valor nuevo se genera en Parameter Store y se aplica con un despliegue:
+
+| Secreto | Procedimiento | Estado |
+| --- | --- | --- |
+| `MYSQL_EXPORTER_PASSWORD`, `MYSQL_BACKUP_PASSWORD` | CloudShell: `./scripts/ops/secretos.sh rotar core <VARIABLE>`. Core: `./scripts/ops/deploy.sh core --sin-construir` (escribe `.env`, recrea MySQL y el contenedor afectado; `usuarios.sh` hace `ALTER USER`). Verificar con `./scripts/ops/secretos.sh comprobar core` | Exporter **probado el 07-12**: versión 2, exporters `healthy` |
+| `DB_PASSWORD` (usuario de la aplicación) | Valor nuevo en Parameter Store (`aws ssm put-parameter --overwrite`); desplegar Core; luego `ALTER USER` del usuario de la aplicación con root dentro del contenedor `mysql`, usando su variable `MYSQL_PASSWORD` ya actualizada; verificar con `tls_app_mysql` | Documentado, no ejecutado |
+| `MYSQL_ROOT_PASSWORD` | `ALTER USER root` con la contraseña actual, luego el valor nuevo en Parameter Store y desplegar (el cambio se replica a la réplica) | Documentado, no ejecutado |
+| `MYSQL_REPLICATION_PASSWORD` | `ALTER USER replicador`; en la réplica `STOP REPLICA`, `CHANGE REPLICATION SOURCE TO SOURCE_PASSWORD=…`, `START REPLICA`; valor nuevo en Parameter Store | Documentado, no ejecutado |
+| `GRAFANA_ADMIN_PASSWORD` | Valor nuevo en Parameter Store, desplegar Edge y `grafana cli admin reset-admin-password` dentro del contenedor (Grafana solo lee la variable al crear su base) | Documentado, no ejecutado |
+| `APP_KEY` | Agregar la llave anterior a `APP_PREVIOUS_KEYS` antes de cambiarla, para no perder lo cifrado; las sesiones activas se cierran | Documentado, no ejecutado |
+| Certificados TLS de MySQL | `./scripts/ops/deploy.sh core --sin-construir --renovar-tls-mysql` | Generación probada localmente |
+
+Evidencia: `despues/cripto-ec2-core/06-secretos-parameter-store.txt` y `despues/cripto-ec2-edge/01-secretos-parameter-store.txt` (`.env` igual a Parameter Store, sin valores) y `despues/servicios/17-secretos-parametros.txt` (los 7 parámetros, tipo, llave y versión).
+
+### 3.4 Relación con la Ley 21.719
 
 La Ley 21.719 reforma la Ley 19.628 sobre protección de datos personales. **Su entrada en vigencia, prevista para el 1 de diciembre de 2026, fue postergada al 15 de octubre de 2027 por la Ley 21.855** (Diario Oficial, 23 de noviembre de 2026), que no cambió sus obligaciones. SMAPA, como servicio municipal, quedará sujeto a ella; estas medidas preparan ese cumplimiento:
 
@@ -263,7 +285,7 @@ Efecto visible en el escaneo interno desde Edge (`*/interno/01-nmap-core-tcp.txt
 
 - **Redirección:** HTTP → `301` a HTTPS, salvo `/health` interno y la validación ACME.
 - **Cabeceras** en todas las respuestas (`despues/externo/03-https-cabeceras.txt`): `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `Content-Security-Policy` restrictiva (solo el propio origen, Google Fonts y el logo; un solo script en línea autorizado por su hash; `object-src 'none'`; `frame-ancestors 'self'`); `X-Content-Type-Options: nosniff`; `X-Frame-Options: SAMEORIGIN`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` sin cámara, micrófono, geolocalización ni pagos; `Cross-Origin-Opener-Policy: same-origin`. `Server: nginx` sin versión. La CSP se probó en el navegador sin violaciones.
-- **Límite de peticiones** (`limit_req`, respuesta **429**): 30 peticiones por segundo por IP con ráfaga de 60 para toda la API, y **10 por minuto con ráfaga de 5** para los dos logins (`/api/auth/cliente/login` y `/api/auth/interno/login`), contra fuerza bruta.
+- **Límite de peticiones** (`limit_req`, respuesta **429**): 30 peticiones por segundo por IP con ráfaga de 60 para toda la API, y **10 por minuto con ráfaga de 5** para los dos logins (`/api/auth/cliente/login` y `/api/auth/interno/login`), contra fuerza bruta. Prueba del 07-12 desde CloudShell, 12 intentos seguidos: los 6 primeros pasan (1 más la ráfaga de 5) y los 6 siguientes reciben **429** (`despues/externo/08-limite-login.txt`).
 
 ### 4.5 Escaneo externo (desde CloudShell)
 
@@ -307,6 +329,9 @@ Mismo script y mismos nombres de archivo en [`evidencia/antes/`](evidencia/antes
 | `cap_drop: ALL` + `no-new-privileges` | 0 de 23 | 22 de 22 | ídem |
 | Trivy HIGH / CRITICAL | 1271 / 50 | 847 / 17 | `imagenes-ec2-*/*-trivy-resumen.txt` |
 | Secretos en Git (gitleaks) | 0 (54 commits escaneados) | 0 (61 commits escaneados) | `gitleaks/03-gitleaks.txt` |
+| Gestión de secretos | `.env` en cada host | Parameter Store, SecureString con la llave del equipo; rol de solo lectura; rotación probada | `despues/cripto-ec2-*/`, `despues/servicios/15-17` |
+| Aplicación → MySQL | sin TLS | TLS 1.3, servidor verificado, `REQUIRE SSL`; sin TLS se rechaza | `despues/cripto-ec2-core/01` a `05` |
+| Fuerza bruta al login | sin límite | 429 desde el 7.º intento por minuto | `despues/externo/08-limite-login.txt` |
 
 **Restauración desde S3** (`despues/s3/01-restauracion-desde-s3.txt`, 07-12): se descargó el último respaldo completo por TLS, se verificó su SHA-256 y se importó en un MySQL temporal sin red (producción no se toca). Conteos restaurados vs producción: clientes 21/21, cuentas 21/21, lecturas 45/45, facturas 21/21, tickets 11/11, usuarios 7/7. El bucket tenía 24 objetos, todos con `aws:kms` y la llave del equipo.
 
@@ -352,8 +377,9 @@ La frontera práctica: AWS garantiza que nadie entre a nuestras instancias por d
 | --- | --- | --- |
 | Puertos de Core publicados en la VPC (PHP-FPM no tiene autenticación) | Arquitectura de dos hosts (sección 1.3) | Solo en la IP privada + SG-Core + `DOCKER-USER` desde una sola IP. Siguiente paso: TLS o autenticación mutua entre gateway y backend |
 | `smapa-backend-net` no es `internal` | Docker no puede publicar puertos de una red `internal`, y Core debe publicar los puertos de los microservicios hacia Edge | Salida del host limitada a 80/443 por el SG-Core |
-| Conexión app → MySQL sin TLS | El tráfico no sale del host (`data-net` interna) | Siguiente paso: `REQUIRE SSL` para el usuario de la app y CA en el PDO de Laravel |
-| Secretos en `.env` (0600) en vez de Parameter Store o Secrets Manager | No alcanzó el tiempo; el rol ya tiene permiso de lectura sobre `/smapa/*` | Disco cifrado, fuera de Git, gitleaks limpio. Siguiente paso: SecureString cifrado con la llave del equipo y lectura al desplegar |
+| Los secretos se materializan en `.env` y en las variables de los contenedores | Docker Compose los necesita al levantar; Parameter Store es la fuente, pero el valor queda en el host | `.env` 0600 en disco cifrado, generado en cada despliegue. Siguiente paso: Docker secrets (archivos en tmpfs) en los servicios que aceptan `*_FILE` |
+| Rotación manual de root, aplicación, replicador, Grafana y `APP_KEY` | Cambiar solo el parámetro dejaría la base o Grafana con la clave antigua | Procedimientos en 3.3; automatizados solo los del exporter y backup |
+| La réplica no verifica el certificado del primario | `replica.sh` usa `SOURCE_SSL=1` sin CA | Tráfico cifrado dentro de `data-net` (interna). Siguiente paso: `SOURCE_SSL_CA` y `SOURCE_SSL_VERIFY_SERVER_CERT=1` |
 | Tokens de Sanctum sin expiración | Configuración de la Unidad 2 | Siguiente paso: `expiration` de algunas horas |
 | mysql:8.0.40 (263 HIGH / 5 CRITICAL) | Versión fijada en la Unidad 2; la llave del repositorio APT de MySQL dentro de la imagen está vencida (EXPKEYSIG), por eso la imagen de backup se parchea solo desde Debian | Sin puertos publicados, en red interna. Siguiente paso: subir a la última 8.0.x/8.4 LTS con prueba de restauración |
 | Imágenes de monitoreo de terceros con vulnerabilidades | Versiones fijadas; actualizarlas a días de la defensa podía romper el monitoreo | Grafana y Prometheus solo en 127.0.0.1; ninguna publicada a Internet |
@@ -402,4 +428,6 @@ Desde CloudShell, en la raíz del repositorio (rama `unidad-3`):
 | 8. Contenedores e imágenes | `git pull` y `./scripts/ops/deploy.sh core|edge` | Core y Edge |
 | 9. HTTPS | `sudo ./infrastructure/proxy/habilitar-https.sh smapa-web.duckdns.org <correo>` | Edge |
 | 10. Respaldos a S3 | `sudo ./scripts/ops/respaldos-s3.sh instalar` y `… restaurar-prueba` | Core |
-| 11. Evidencia "después" | los mismos comandos del paso 4 con `despues` | — |
+| 11. Secretos a Parameter Store | CloudShell: `preparar-servicios.sh secretos-abrir`; en cada instancia `./scripts/ops/secretos.sh subir core|edge`; CloudShell: `secretos-cerrar` | CloudShell e instancias |
+| 12. TLS a MySQL y secretos en uso | `./scripts/ops/deploy.sh core --sin-construir` y `… edge --sin-construir` | Core y Edge |
+| 13. Evidencia "después" | los mismos comandos del paso 4 con `despues`, más `capturar.sh despues cripto` en cada instancia | — |

@@ -1,0 +1,10 @@
+# Fecha:   2026-12-04T16:47:58+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws kms get-key-rotation-status --key-id 7b982343-3a60-4ebf-87ce-e06f39590e97
+
+{
+    "KeyRotationEnabled": true,
+    "KeyId": "arn:aws:kms:us-east-1:960589047484:key/7b982343-3a60-4ebf-87ce-e06f39590e97",
+    "RotationPeriodInDays": 365,
+    "NextRotationDate": "2027-12-04T16:47:56.876000+00:00"
+}

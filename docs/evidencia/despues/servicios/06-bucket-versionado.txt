@@ -1,0 +1,7 @@
+# Fecha:   2026-12-04T19:09:18+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws s3api get-bucket-versioning --bucket equipo-2-smapa-respaldos-960589047484
+
+{
+    "Status": "Enabled"
+}

@@ -1,0 +1,13 @@
+# Fecha:   2026-12-07T21:37:40+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c openssl\ x509\ -in\ secrets/mysql-tls/server-cert.pem\ -noout\ -subject\ -issuer\ -dates\ -ext\ subjectAltName\;\ openssl\ verify\ -CAfile\ secrets/mysql-tls/ca.pem\ secrets/mysql-tls/server-cert.pem
+
+subject=O = SMAPA, CN = mysql
+issuer=O = SMAPA, CN = SMAPA MySQL CA
+notBefore=Dec  7 21:33:22 2026 GMT
+notAfter=Mar 11 21:33:22 2029 GMT
+X509v3 Subject Alternative Name: 
+    DNS:mysql, DNS:mysql-replica, DNS:smapa-mysql-primary, DNS:smapa-mysql-replica
+secrets/mysql-tls/server-cert.pem: OK
+
+# Codigo de salida: 0

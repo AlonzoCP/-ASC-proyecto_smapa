@@ -1,0 +1,22 @@
+# Fecha:   2026-12-04T19:09:21+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws s3api get-bucket-lifecycle-configuration --bucket equipo-2-smapa-respaldos-960589047484
+
+{
+    "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
+    "Rules": [
+        {
+            "ID": "versiones-antiguas-30-dias",
+            "Filter": {
+                "Prefix": ""
+            },
+            "Status": "Enabled",
+            "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 30
+            },
+            "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7
+            }
+        }
+    ]
+}

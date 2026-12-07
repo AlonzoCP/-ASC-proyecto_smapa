@@ -1,0 +1,9 @@
+# Fecha:   2026-12-07T21:37:39+00:00
+# Equipo:  ec2-core (ubuntu)
+# Comando: bash -c source\ scripts/ops/comun.sh\;\ for\ s\ in\ auth-clientes\ reclamos\ lecturas\;\ do\ printf\ \"%-14s\ \"\ \"\$s:\"\;\ tls_app_mysql\ \"\$s\"\;\ done
+
+auth-clientes: TLSv1.3 TLS_AES_256_GCM_SHA384
+reclamos:      TLSv1.3 TLS_AES_256_GCM_SHA384
+lecturas:      TLSv1.3 TLS_AES_256_GCM_SHA384
+
+# Codigo de salida: 0

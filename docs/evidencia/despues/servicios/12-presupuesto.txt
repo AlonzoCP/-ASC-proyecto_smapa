@@ -1,0 +1,48 @@
+# Fecha:   2026-12-04T19:14:06+00:00
+# Usuario: arn:aws:iam::960589047484:user/equipo2
+# Comando: aws budgets describe-budget --account-id 960589047484 --budget-name equipo-2-smapa
+
+{
+    "Budget": {
+        "BudgetName": "equipo-2-smapa",
+        "BudgetLimit": {
+            "Amount": "30.0",
+            "Unit": "USD"
+        },
+        "CostFilters": {
+            "TagKeyValue": [
+                "user:Equipo$equipo2"
+            ]
+        },
+        "CostTypes": {
+            "IncludeTax": true,
+            "IncludeSubscription": true,
+            "UseBlended": false,
+            "IncludeRefund": true,
+            "IncludeCredit": true,
+            "IncludeUpfront": true,
+            "IncludeRecurring": true,
+            "IncludeOtherSubscription": true,
+            "IncludeSupport": true,
+            "IncludeDiscount": true,
+            "UseAmortized": false
+        },
+        "TimeUnit": "MONTHLY",
+        "TimePeriod": {
+            "Start": "2026-12-01T00:00:00+00:00",
+            "End": "2087-06-15T00:00:00+00:00"
+        },
+        "CalculatedSpend": {
+            "ActualSpend": {
+                "Amount": "0.0",
+                "Unit": "USD"
+            }
+        },
+        "BudgetType": "COST",
+        "LastUpdatedTime": "2026-12-04T19:14:06.904000+00:00",
+        "HealthStatus": {
+            "Status": "HEALTHY",
+            "LastUpdatedTime": "2026-12-04T19:14:06.506000+00:00"
+        }
+    }
+}
